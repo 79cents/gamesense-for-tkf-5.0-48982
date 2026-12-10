@@ -479,7 +479,105 @@
 
   /* ---------- Demo Button ---------- */
   document.getElementById("demoBtn").addEventListener("click", () => showToast("Demo Button 触发（预览占位）"));
-  document.getElementById("settingsBtn").addEventListener("click", () => showToast("设置（预览占位）"));
+
+  /* ---------- i18n 语言（默认 English，可切中文） ---------- */
+  const I18N = {
+    en: {
+      groupVisuals:"VISUALS", tabPlayers:"Players", tabLoot:"Loot", tabWorld:"World", tabCrosshair:"Crosshair",
+      groupGame:"GAME", tabCombat:"Combat", tabMap:"Map", tabTrader:"Trader", tabMisc:"Misc",
+      cardPlayers:"PLAYERS", pEsp:"Player ESP", pOutline:"Character Outline", pSkeleton:"Bone Skeleton",
+      pHealth:"Health Bar", pDist:"Distance Label", pName:"Name / Role Tag", pColor:"Outline Color", pRender:"Render Distance",
+      cardLoot:"LOOT", lEsp:"Loot ESP", lTint:"Item Value Tint", lStash:"Hidden Stash Marker",
+      lBackpack:"Backpack Marker", lCorpse:"Corpse Marker", lFilter:"Loot Filter", lMinValue:"Min Item Value",
+      cardCombat:"COMBAT", cNoRecoil:"No Recoil", cNoSpread:"No Spread", cAutoFire:"Auto Fire Mode",
+      cHeal:"Continuous Heal", cMedical:"Medical Enhance", cReload:"Quick Reload", cFix:"Malfunction Auto Fix", cInteract:"Interact Distance",
+      cardMap:"MAP", mExtract:"Extract Markers", mBtr:"BTR Marker", mAirdrop:"Airdrop Marker",
+      mQuest:"Quest Marker", mTransit:"Transit Marker", mSecret:"Secret / Heli Crash", mLootSense:"Loot Sense", mSound:"Sound Indicators",
+      axisShowMode:"Show Mode", axisRare:"Only Rare Items", axisRange:"Range", axisTextDist:"Text Distance",
+      searchPlaceholder:"Search options…",
+      setTitle:"Settings", setLanguage:"Language", setMenuScale:"Menu Scale", setSafeMode:"Safe Mode",
+      setDisabled:"Disabled", setSync:"Synchronization"
+    },
+    zh: {
+      groupVisuals:"视觉", tabPlayers:"玩家", tabLoot:"物资", tabWorld:"世界", tabCrosshair:"准星",
+      groupGame:"游戏", tabCombat:"战斗", tabMap:"地图", tabTrader:"商人", tabMisc:"杂项",
+      cardPlayers:"玩家", pEsp:"玩家透视", pOutline:"角色轮廓", pSkeleton:"骨骼",
+      pHealth:"血条", pDist:"距离标签", pName:"名称 / 身份标签", pColor:"轮廓颜色", pRender:"渲染距离",
+      cardLoot:"物资", lEsp:"物资透视", lTint:"物品价值着色", lStash:"隐藏储物点标记",
+      lBackpack:"背包标记", lCorpse:"尸体标记", lFilter:"物资过滤", lMinValue:"最低物品价值",
+      cardCombat:"战斗", cNoRecoil:"无后坐", cNoSpread:"无扩散", cAutoFire:"自动开火模式",
+      cHeal:"持续治疗", cMedical:"医疗增强", cReload:"快速换弹", cFix:"故障自动修复", cInteract:"交互距离",
+      cardMap:"地图", mExtract:"撤离点标记", mBtr:"BTR 标记", mAirdrop:"空投标记",
+      mQuest:"任务点标记", mTransit:"转场标记", mSecret:"秘密点 / 坠机", mLootSense:"物资感知", mSound:"声音指示",
+      axisShowMode:"显示模式", axisRare:"仅稀有物品", axisRange:"范围", axisTextDist:"文字距离",
+      searchPlaceholder:"搜索选项…",
+      setTitle:"设置", setLanguage:"语言", setMenuScale:"菜单缩放", setSafeMode:"安全模式",
+      setDisabled:"已禁用", setSync:"同步"
+    }
+  };
+  let currentLang = "en";
+  const langVal = document.getElementById("langVal");
+  const langOpts = document.getElementById("langOpts");
+
+  function applyLang(lang){
+    currentLang = lang;
+    const dict = I18N[lang];
+    document.querySelectorAll("[data-i18n]").forEach(el => {
+      const k = el.dataset.i18n;
+      if (dict[k] !== undefined) el.textContent = dict[k];
+    });
+    const ph = document.querySelector("[data-placeholder]");
+    if (ph) ph.placeholder = dict.searchPlaceholder;
+    langVal.textContent = lang === "zh" ? "中文" : "English";
+    document.querySelectorAll("#langOpts .set-opt").forEach(o => {
+      const on = o.dataset.lang === lang;
+      o.classList.toggle("sel", on);
+      o.querySelector(".check")?.remove();
+      if (on) o.insertAdjacentHTML("beforeend", '<span class="check">✓</span>');
+    });
+    document.documentElement.lang = lang;
+  }
+
+  /* ---------- 设置面板（齿轮呼出） ---------- */
+  const settingsBtn = document.getElementById("settingsBtn");
+  const settingsPanel = document.getElementById("settingsPanel");
+  const langRow = document.getElementById("langRow");
+
+  function closeSettings(){
+    settingsPanel.classList.remove("open");
+    settingsBtn.classList.remove("active");
+    langOpts.style.display = "none";
+  }
+  settingsBtn.addEventListener("click", e => {
+    e.stopPropagation();
+    const willOpen = !settingsPanel.classList.contains("open");
+    document.querySelectorAll(".popup.open").forEach(p=>p.classList.remove("open"));
+    document.querySelectorAll("[data-axis]").forEach(r=>r.classList.remove("open"));
+    axisPopup.classList.remove("open");
+    settingsPanel.classList.toggle("open", willOpen);
+    settingsBtn.classList.toggle("active", willOpen);
+    if (willOpen){
+      const host = document.querySelector(".main").getBoundingClientRect();
+      const r = settingsBtn.getBoundingClientRect();
+      settingsPanel.style.left = (r.right - host.left - 250) + "px";
+      settingsPanel.style.top = (r.bottom - host.top + 8) + "px";
+    }
+  });
+  langRow.addEventListener("click", e => {
+    e.stopPropagation();
+    langOpts.style.display = langOpts.style.display === "block" ? "none" : "block";
+  });
+  document.querySelectorAll("#langOpts .set-opt").forEach(o => {
+    o.addEventListener("click", e => {
+      e.stopPropagation();
+      applyLang(o.dataset.lang);
+      langOpts.style.display = "none";
+      axisPopup.classList.remove("open");
+      document.querySelectorAll("[data-axis]").forEach(r=>r.classList.remove("open"));
+      showToast(o.dataset.lang === "zh" ? "语言：中文" : "Language: English");
+    });
+  });
+  applyLang("en");
 
   /* ---------- 轴行弹窗 ---------- */
   const axisPopup = document.getElementById("axisPopup");
@@ -491,6 +589,7 @@
       document.querySelectorAll("[data-axis]").forEach(r=>r.classList.remove("open"));
       if (!wasOpen){
         row.classList.add("open");
+        closeSettings();
         axisTitle.textContent = row.querySelector(".label").textContent;
         const rect = row.getBoundingClientRect();
         const host = document.querySelector(".main").getBoundingClientRect();
@@ -505,9 +604,11 @@
 
   /* ---------- 关闭外部点击 ---------- */
   document.addEventListener("click", e => {
-    if (!e.target.closest(".combo") && !e.target.closest("[data-axis]") && !e.target.closest("#preset")){
+    if (!e.target.closest(".combo") && !e.target.closest("[data-axis]") && !e.target.closest("#preset")
+        && !e.target.closest("#settingsPanel") && !e.target.closest("#settingsBtn")){
       document.querySelectorAll(".popup.open").forEach(p=>p.classList.remove("open"));
       document.querySelectorAll("[data-axis]").forEach(r=>r.classList.remove("open"));
+      closeSettings();
     }
   });
 
