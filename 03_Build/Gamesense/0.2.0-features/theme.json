@@ -1,0 +1,30 @@
+{
+  "window":  { "width": 800, "height": 600, "sidebar": 170, "radius": 16 },
+  "color": {
+    "bg":          "#0B0E16",
+    "side":        "#12141D",
+    "cardBg":      "#12141D",
+    "fieldBg":     "#191B24",
+    "cardOutline": "#1E212C",
+    "popupBorder": "#2A2E3C",
+    "accent":      "#517CFD",
+    "button":      "#1A1A22",
+    "link":        "#6C84BA",
+    "text":        "#EBECF0",
+    "textMuted":   "#82858F",
+    "textDim":     "#969696",
+    "textSoft":    "#C2C6CF",
+    "caption":     "#82858F",
+    "switchOff":   "#0E1219",
+    "knobOff":     "#7F878E",
+    "progressFill":"#517CFD"
+  },
+  "space":   { "xs": 8, "sm": 12, "md": 18, "lg": 20, "gapSm": 8, "gapMd": 16, "gapLg": 35 },
+  "radius":  { "card": 8, "child": 8, "frame": 6, "popup": 8, "grab": 4 },
+  "border":  { "card": 1 },
+  "motion": {
+    "open": 0.32, "contentFade": 0.40, "exit": 0.28,
+    "hover": 0.15, "toggle": 0.15, "page": 0.50,
+    "easing": "outQuint", "stagger": 0.018
+  }
+}

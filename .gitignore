@@ -1,0 +1,17 @@
+# ==== 本项目特有 ====
+# 参考库：third-party 反编译产物，体积大（约 130 MB），不纳入版本库
+01_References/
+
+# ==== 编译中间产物 ====
+[Bb]in/
+[Oo]bj/
+*.user
+*.cache
+.vs/
+.vscode/
+.idea/
+
+# ==== 系统垃圾 ====
+Thumbs.db
+desktop.ini
+.DS_Store
