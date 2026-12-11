@@ -6,6 +6,14 @@
 _logs/
 *.log
 
+# 历史备份：按时间戳留档，不是项目内容
+_backup/
+
+# 离线校验工装的二进制与生成物（check.ps1 本身入库）
+_offlinecheck/extract/
+_offlinecheck/obj/
+_offlinecheck/bin/
+
 # ==== 06_Preview_Unity（Unity 预览工程）====
 # 只入库 Assets / Packages / ProjectSettings，其余为编辑器自动生成
 06_Preview_Unity/[Ll]ibrary/
@@ -22,9 +30,6 @@ _logs/
 06_Preview_Unity/Assets/Resources/Fonts/msyh.ttc
 # TextMesh Pro 包内示例资源（284 个文件 / 5.6 MB），随时可在 Package Manager 里重新导入
 06_Preview_Unity/Assets/TextMesh Pro/Examples & Extras/
-
-# 本地备份副本：手工留档，不是项目内容
-Backup/
 
 # ==== 编译中间产物 ====
 [Bb]in/
