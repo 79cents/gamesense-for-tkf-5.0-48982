@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.UI;
@@ -6,115 +7,137 @@ using TMPro;
 namespace Gamesense.Preview
 {
     /// <summary>
-    /// 通用下拉弹出层（参照 HTML .popup/.opt）：单选点选即关闭，多选切换不关闭、preview 拼接已选项。
-    /// 点击浮层外区域由全屏遮罩关闭；同一时间只允许一个浮层。
+    /// 通用下拉/多选弹层（对应 HTML .popup / .opt）：
+    /// 宽 = 锚点宽（不小于 150），项高 28，选中项文字 accent + 右侧勾；
+    /// 多选点选不关闭、预览按已选项拼接（全空时显示 emptyText，例如「关」）。
     /// </summary>
     public static class GsCombo
     {
-        private static readonly List<GameObject> _popups = new List<GameObject>();
+        private static readonly List<GameObject> _open = new List<GameObject>();
         private static GameObject _mask;
 
-        public static void Open(RectTransform anchor, string[] options, bool multi,
-            int singleSel, bool[] checkedInit, TMP_Text preview,
-            System.Action<int> onSingle, System.Action<bool[]> onMulti, string[] display = null)
+        public static void Close()
         {
-            CloseAll();
-            // display 为各选项译文；为空则按 i18n 自动翻译 options。回调仍用原始 index。
-            string[] disp = display;
-            if (disp == null)
-            {
-                disp = new string[options.Length];
-                for (int i = 0; i < options.Length; i++) disp[i] = GsI18n.T(options[i]);
-            }
+            foreach (var p in _open) if (p != null) UnityEngine.Object.Destroy(p);
+            _open.Clear();
+            if (_mask != null) { UnityEngine.Object.Destroy(_mask); _mask = null; }
+        }
+
+        private static Transform Layer(RectTransform anchor)
+        {
             var canvas = anchor.GetComponentInParent<Canvas>();
-            var canvasRt = canvas.GetComponent<RectTransform>();
+            return canvas.transform;
+        }
 
-            // 全屏透明遮罩：点浮层外即关闭
-            _mask = UiFactory.CreateRectChild(canvasRt, "ComboMask");
-            UiFactory.Stretch(_mask);
-            UiFactory.CreateImage(_mask, new Color(0, 0, 0, 0), true);
-            var maskBtn = _mask.AddComponent<Button>();
-            maskBtn.transition = Selectable.Transition.None;
-            maskBtn.onClick.AddListener(CloseAll);
+        private static RectTransform BuildPopup(RectTransform anchor, int count, float rowH = 28f, float minW = 150f)
+        {
+            Close();
+            var layer = Layer(anchor);
 
-            // 浮层：锚定 combo 左下角下方
-            var pop = UiFactory.CreateRectChild(canvasRt, "ComboPopup");
-            _popups.Add(pop);
-            var pr = pop.GetComponent<RectTransform>();
-            Vector3[] corn = new Vector3[4];
-            anchor.GetWorldCorners(corn);
-            Vector2 screen = RectTransformUtility.WorldToScreenPoint(null, corn[0]);
-            // 归一化到全屏（左下 0,0），不用画布中心坐标系，避免弹出层飞出窗口
-            float nx = Mathf.Clamp01(screen.x / Screen.width);
-            float ny = Mathf.Clamp01(screen.y / Screen.height);
-            pr.anchorMin = pr.anchorMax = new Vector2(nx, ny);
-            pr.pivot = new Vector2(0, 1);
-            pr.anchoredPosition = new Vector2(0, -6);
-            const float rowH = 28;
-            pr.sizeDelta = new Vector2(150, rowH * options.Length + 12);
-            UiFactory.CreateRounded(pop, PreviewTheme.Group, false, 8);
-            var popCg = pop.AddComponent<CanvasGroup>();
+            var mask = UiFactory.Image(layer, "ComboMask", new Color(0, 0, 0, 0), true);
+            UiFactory.Stretch(mask.gameObject);
+            mask.gameObject.transform.SetAsLastSibling();
+            UiFactory.Button(mask.gameObject, Close);
+            _mask = mask.gameObject;
 
-            var list = UiFactory.CreateRectChild(pop.transform, "List");
-            UiFactory.Stretch(list);
-            UiFactory.AddVLayout(list, 4, 4, 6, 6, 2, TextAnchor.UpperLeft);
+            var pop = UiFactory.Round(layer, "ComboPopup", PreviewTheme.Field, PreviewTheme.RPopup, true);
+            var pr = (RectTransform)pop.transform;
+            pr.pivot = new Vector2(0f, 1f);
+            pr.anchorMin = pr.anchorMax = new Vector2(0f, 1f);
+            float w = Mathf.Max(anchor.rect.width, minW);
+            float h = count * rowH + 12f;
+            pr.sizeDelta = new Vector2(w, h);
 
-            bool[] checkedState = checkedInit != null ? (bool[])checkedInit.Clone() : new bool[options.Length];
-            int sel = singleSel;
+            // 定位：锚点左下（屏幕坐标）→ 是否超出底部
+            Vector3[] c = new Vector3[4];
+            anchor.GetWorldCorners(c);
+            Vector2 bl = RectTransformUtility.WorldToScreenPoint(null, c[0]);
+            Vector2 tl = RectTransformUtility.WorldToScreenPoint(null, c[1]);
+            float x = bl.x;
+            float y = bl.y - 6f;          // 屏幕坐标（左下原点）
+            float sw = Screen.width, sh = Screen.height;
+            if (y - h < 8f) y = tl.y + 6f + h;    // 下方放不下 → 翻到上方
+            if (x + w > sw - 8f) x = sw - 8f - w;
+            if (x < 8f) x = 8f;
+            UiFactory.PlaceScreenTopLeft(pr, layer, x, y);   // pivot 在左上，按屏幕坐标放到锚点下方（或翻到上方）
+            pr.SetAsLastSibling();
+            _open.Add(pop.gameObject);
+            GsAnim.PopIn(pop.gameObject);
+            return pr;
+        }
+
+        /// <summary>单选：点选即关闭。</summary>
+        public static void OpenSingle(RectTransform anchor, string[] options, int index, Action<int> onPick)
+        {
+            var pr = BuildPopup(anchor, options.Length);
+            for (int i = 0; i < options.Length; i++)
+            {
+                int idx = i;
+                bool sel = i == index;
+                var row = UiFactory.Panel(pr, "Opt" + i, 6f, 6f + i * 28f, pr.sizeDelta.x - 12f, 28f);
+                var bg = UiFactory.Round(row, "Bg", sel ? PreviewTheme.AccentA(0.10f) : Color.clear, 4f, true);
+                UiFactory.Stretch(bg.gameObject);
+                var tx = UiFactory.Text(row, "T", GsI18n.T(options[i]), PreviewTheme.FsCombo,
+                    sel ? PreviewTheme.Accent : PreviewTheme.TextSoft,
+                    TextAlignmentOptions.Left, 8f, 0f, row.sizeDelta.x - 30f, 28f);
+                var ck = UiFactory.Text(row, "Check", "✓", 11f, PreviewTheme.Accent,
+                    TextAlignmentOptions.Right, row.sizeDelta.x - 24f, 0f, 16f, 28f);
+                ck.gameObject.SetActive(sel);
+                UiFactory.Button(row.gameObject, () =>
+                {
+                    onPick?.Invoke(idx);
+                    Close();
+                });
+                GsHover.Attach(bg, sel ? PreviewTheme.AccentA(0.10f) : Color.clear, PreviewTheme.AccentA(0.14f),
+                    tx, sel ? PreviewTheme.Accent : PreviewTheme.TextSoft, PreviewTheme.Text, PreviewTheme.DurFast);
+            }
+        }
+
+        /// <summary>多选：点选切换不关闭，预览拼接已选项，空选显示 emptyText。</summary>
+        public static void OpenMulti(RectTransform anchor, string[] options, bool[] state, string emptyText,
+            TMP_Text preview, Action<bool[]> onChanged)
+        {
+            var pr = BuildPopup(anchor, options.Length);
+            var rows = new List<Image>();
+            var labels = new List<TMP_Text>();
+            var checks = new List<TMP_Text>();
+
+            Action refresh = () =>
+            {
+                for (int i = 0; i < rows.Count; i++)
+                {
+                    bool on = state[i];
+                    labels[i].color = on ? PreviewTheme.Accent : PreviewTheme.TextSoft;
+                    checks[i].gameObject.SetActive(on);
+                }
+                var names = new List<string>();
+                for (int i = 0; i < options.Length; i++) if (state[i]) names.Add(GsI18n.T(options[i]));
+                preview.text = names.Count > 0 ? string.Join(", ", names) : GsI18n.T(emptyText);
+                GsAnim.PulsePreview(preview);
+            };
 
             for (int i = 0; i < options.Length; i++)
             {
                 int idx = i;
-                var row = UiFactory.CreateRectChild(list.transform, "Opt_" + options[i]);
-                UiFactory.AddHLayout(row, 10, 8, 0, 0, 6, TextAnchor.MiddleLeft);
-                UiFactory.AddLayoutElement(row, height: rowH);
-                var rowBg = UiFactory.CreateImage(row, Color.clear, true);
-                var label = UiFactory.CreateTextChild(row.transform, "OptText", disp[i], 13, TextAnchor.MiddleLeft);
-                UiFactory.AddLayoutElement(label.gameObject, flexW: 1);
-                var check = UiFactory.CreateTextChild(row.transform, "Check", "v", 12, TextAnchor.MiddleRight);
-                check.color = PreviewTheme.Accent;
-
-                System.Action refresh = () =>
+                var row = UiFactory.Panel(pr, "Opt" + i, 6f, 6f + i * 28f, pr.sizeDelta.x - 12f, 28f);
+                var bg = UiFactory.Round(row, "Bg", Color.clear, 4f, true);
+                UiFactory.Stretch(bg.gameObject);
+                var tx = UiFactory.Text(row, "T", GsI18n.T(options[i]), PreviewTheme.FsCombo,
+                    PreviewTheme.TextSoft, TextAlignmentOptions.Left, 8f, 0f, row.sizeDelta.x - 30f, 28f);
+                var ck = UiFactory.Text(row, "Check", "✓", 11f, PreviewTheme.Accent,
+                    TextAlignmentOptions.Right, row.sizeDelta.x - 24f, 0f, 16f, 28f);
+                rows.Add(bg); labels.Add(tx); checks.Add(ck);
+                UiFactory.Button(row.gameObject, () =>
                 {
-                    bool on = multi ? checkedState[idx] : (sel == idx);
-                    label.color = on ? PreviewTheme.Accent : PreviewTheme.TextSoft;
-                    check.gameObject.SetActive(on);
-                };
-                refresh();
-
-                var rowBtn = row.AddComponent<Button>();
-                rowBtn.targetGraphic = rowBg;
-                rowBtn.transition = Selectable.Transition.None;
-                rowBtn.onClick.AddListener(() =>
-                {
-                    if (multi)
-                    {
-                        checkedState[idx] = !checkedState[idx];
-                        var selNames = new List<string>();
-                        for (int k = 0; k < options.Length; k++)
-                            if (checkedState[k]) selNames.Add(disp[k]);
-                        preview.text = selNames.Count > 0 ? string.Join(", ", selNames) : "Select";
-                        onMulti?.Invoke(checkedState);
-                        refresh();
-                    }
-                    else
-                    {
-                        sel = idx;
-                        preview.text = disp[idx];
-                        onSingle?.Invoke(idx);
-                        CloseAll();
-                    }
+                    state[idx] = !state[idx];
+                    refresh();
+                    onChanged?.Invoke(state);
+                    GsSettings.RequestAutoSave();
                 });
-                GsHover.Attach(rowBg, Color.clear, PreviewTheme.Hover);
+                var hov = row.gameObject.AddComponent<GsHover>();
+                hov.Target = bg; hov.Normal = Color.clear; hov.Hover = new Color(1, 1, 1, 0.06f);
             }
-            GsAnim.PanelIn(popCg, pr);
-        }
-
-        public static void CloseAll()
-        {
-            foreach (var p in _popups) if (p != null) Object.Destroy(p);
-            _popups.Clear();
-            if (_mask != null) { Object.Destroy(_mask); _mask = null; }
+            refresh();
         }
     }
 }

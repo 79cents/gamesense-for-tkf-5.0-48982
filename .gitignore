@@ -28,6 +28,10 @@ _offlinecheck/bin/
 06_Preview_Unity/*.user
 # 微软雅黑体积 19 MB，且本机 C:\Windows\Fonts 可随时拷回，不入库
 06_Preview_Unity/Assets/Resources/Fonts/msyh.ttc
+# 等线 / Segoe UI / Segoe UI Symbol：Windows 自带、微软授权，不宜随公开仓库分发；
+# 需要时从 C:\Windows\Fonts 拷同名文件到 Assets/Gamesense/Resources/Fonts/ 即可
+06_Preview_Unity/Assets/Gamesense/Resources/Fonts/*.ttf
+06_Preview_Unity/Assets/Gamesense/Resources/Fonts/*.ttf.meta
 # TextMesh Pro 包内示例资源（284 个文件 / 5.6 MB），随时可在 Package Manager 里重新导入
 06_Preview_Unity/Assets/TextMesh Pro/Examples & Extras/
 

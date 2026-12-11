@@ -1,14 +1,11 @@
 using System.Collections;
 using UnityEngine;
 using UnityEngine.UI;
-using UnityEngine.EventSystems;
+using TMPro;
 
 namespace Gamesense.Preview
 {
-    /// <summary>
-    /// 预览台轻量补间运行器：开关滑动 / 颜色过渡用协程 easeOut，避免瞬间跳变的生硬感。
-    /// 回灌插件时可换成 DOTween 或原生补间，调用点不变。
-    /// </summary>
+    /// <summary>补间运行器（需要一个常驻 MonoBehaviour）。</summary>
     public class GsAnimRunner : MonoBehaviour
     {
         public static GsAnimRunner Instance;
@@ -16,116 +13,261 @@ namespace Gamesense.Preview
         public void Run(IEnumerator c) { StartCoroutine(c); }
     }
 
+    /// <summary>
+    /// 补间：时长与曲线全部对齐 CSS——时长 = CSS 值 / AnimSpeed，
+    /// 曲线 = cubic-bezier(.22,1,.36,1)（GsEase 精确求解，不用 OutQuint 近似）。
+    /// </summary>
     public static class GsAnim
     {
-        public const float Dur = 0.18f;
-        // NL 主曲线 cubic-bezier(0.22,1,0.36,1) 的 OutQuint 近似：起手快、收尾柔，比 cubic 顺滑。
-        public static float EaseOut(float t)
-        {
-            t = Mathf.Clamp01(t);
-            return 1f - Mathf.Pow(1f - t, 5f);
-        }
+        public static float Speed => Mathf.Max(0.1f, GsSettings.AnimSpeed);
 
-        /// <summary>开关：旋钮水平滑动 + 轨道颜色 + 圆点颜色同步过渡。</summary>
-        public static void Switch(RectTransform knob, Image track, Image knobDot,
-            float fromX, float toX, Color trackFrom, Color trackTo, Color dotFrom, Color dotTo)
+        public static float EaseOut(float t) => GsEase.OutQuint01(t);
+
+        public static float Dur(float cssSeconds) => cssSeconds / Speed;
+
+        // ---------------- 开关 ----------------
+        public static void Knob(RectTransform knob, Image fill, float fromX, float toX,
+            Color fillFrom, Color fillTo, Image dot, Color dotFrom, Color dotTo)
         {
             if (GsAnimRunner.Instance == null)
             {
-                knob.anchoredPosition = new Vector2(toX, 0);
-                track.color = trackTo;
-                knobDot.color = dotTo;
+                knob.anchoredPosition = new Vector2(toX, knob.anchoredPosition.y);
+                if (fill != null) fill.color = fillTo;
+                if (dot != null) dot.color = dotTo;
                 return;
             }
-            GsAnimRunner.Instance.Run(SwitchCo(knob, track, knobDot, fromX, toX, trackFrom, trackTo, dotFrom, dotTo));
+            GsAnimRunner.Instance.Run(KnobCo(knob, fill, fromX, toX, fillFrom, fillTo, dot, dotFrom, dotTo));
         }
 
-        private static IEnumerator SwitchCo(RectTransform knob, Image track, Image knobDot,
-            float fromX, float toX, Color trackFrom, Color trackTo, Color dotFrom, Color dotTo)
+        private static IEnumerator KnobCo(RectTransform knob, Image fill, float fromX, float toX,
+            Color fillFrom, Color fillTo, Image dot, Color dotFrom, Color dotTo)
         {
-            float effDur = Dur / Mathf.Max(0.1f, GsSettings.AnimSpeed);
+            float d = Dur(PreviewTheme.DurSwitch);
             float t = 0f;
-            while (t < effDur)
+            float y = knob.anchoredPosition.y;
+            while (t < d)
             {
-                t += Time.deltaTime;
-                float k = EaseOut(t / effDur);
-                knob.anchoredPosition = new Vector2(Mathf.Lerp(fromX, toX, k), 0);
-                track.color = Color.Lerp(trackFrom, trackTo, k);
-                knobDot.color = Color.Lerp(dotFrom, dotTo, k);
+                if (knob == null) yield break;
+                t += Time.unscaledDeltaTime;
+                float k = EaseOut(t / d);
+                knob.anchoredPosition = new Vector2(Mathf.Lerp(fromX, toX, k), y);
+                if (fill != null) fill.color = Color.Lerp(fillFrom, fillTo, k);
+                if (dot != null) dot.color = Color.Lerp(dotFrom, dotTo, k);
                 yield return null;
             }
-            knob.anchoredPosition = new Vector2(toX, 0);
-            track.color = trackTo;
-            knobDot.color = dotTo;
+            knob.anchoredPosition = new Vector2(toX, y);
+            if (fill != null) fill.color = fillTo;
+            if (dot != null) dot.color = dotTo;
         }
 
-        /// <summary>面板/弹出层淡入：alpha 0→1 + 轻微缩放(0.96→1)，OutQuint。</summary>
-        public static void PanelIn(CanvasGroup cg, RectTransform rt, float dur = 0.16f)
+        // ---------------- 面板/弹层 ----------------
+        public static void PanelIn(CanvasGroup cg, RectTransform rt, float cssDur = PreviewTheme.DurPanel)
         {
+            if (cg == null) return;
             if (GsAnimRunner.Instance == null) { cg.alpha = 1f; return; }
-            GsAnimRunner.Instance.Run(PanelInCo(cg, rt, dur));
+            GsAnimRunner.Instance.Run(PanelInCo(cg, rt, Dur(cssDur)));
         }
 
-        private static IEnumerator PanelInCo(CanvasGroup cg, RectTransform rt, float dur)
+        private static IEnumerator PanelInCo(CanvasGroup cg, RectTransform rt, float d)
         {
-            float effDur = dur / Mathf.Max(0.1f, GsSettings.AnimSpeed);
             cg.alpha = 0f;
-            rt.localScale = new Vector3(0.96f, 0.96f, 1f);
+            Vector3 baseScale = rt != null ? rt.localScale : Vector3.one;
+            if (rt != null) rt.localScale = baseScale * 0.97f;
             float t = 0f;
-            while (t < effDur)
+            while (t < d)
             {
-                t += Time.deltaTime;
-                float k = EaseOut(t / effDur);
+                if (cg == null) yield break;
+                t += Time.unscaledDeltaTime;
+                float k = EaseOut(t / d);
                 cg.alpha = k;
-                float s = Mathf.Lerp(0.96f, 1f, k);
-                rt.localScale = new Vector3(s, s, 1f);
+                if (rt != null) rt.localScale = baseScale * Mathf.Lerp(0.97f, 1f, k);
                 yield return null;
             }
             cg.alpha = 1f;
-            rt.localScale = Vector3.one;
-        }
-    }
-
-    /// <summary>滑条拖拽/点击：把命中区鼠标 x 映射到 0~1，驱动填充与圆点。</summary>
-    public class GsSlider : MonoBehaviour, IDragHandler, IBeginDragHandler, IPointerClickHandler
-    {
-        private RectTransform _track;
-        private RectTransform _dot;
-        private Image _fill;
-        private float _frac;
-        public System.Action<float> OnChanged;
-
-        public void Init(RectTransform track, RectTransform dot, Image fill, float frac)
-        {
-            _track = track; _dot = dot; _fill = fill; _frac = Mathf.Clamp01(frac);
-            ApplyVisual();
+            if (rt != null) rt.localScale = baseScale;
         }
 
-        public void OnBeginDrag(PointerEventData e) { Map(e); }
-        public void OnDrag(PointerEventData e) { Map(e); }
-        public void OnPointerClick(PointerEventData e) { Map(e); }
-
-        private void Map(PointerEventData e)
+        /// <summary>弹层出现：淡入 + 上移 4px（对应 @keyframes popIn）。</summary>
+        public static void PopIn(GameObject go)
         {
-            if (!RectTransformUtility.ScreenPointToLocalPointInRectangle(
-                _track, e.position, e.pressEventCamera, out var p)) return;
-            float w = _track.rect.width;
-            if (w < 1f) return;
-            SetFrac((p.x + w * 0.5f) / w); // track 居中锚点，local x 范围 [-w/2, w/2]
+            if (go == null) return;
+            var cg = go.GetComponent<CanvasGroup>();
+            if (cg == null) cg = go.AddComponent<CanvasGroup>();
+            if (GsAnimRunner.Instance == null) { cg.alpha = 1f; return; }
+            GsAnimRunner.Instance.Run(PopInCo(cg, go.transform as RectTransform, Dur(PreviewTheme.DurPanel)));
         }
 
-        public void SetFrac(float f)
+        private static IEnumerator PopInCo(CanvasGroup cg, RectTransform rt, float d)
         {
-            _frac = Mathf.Clamp01(f);
-            ApplyVisual();
-            OnChanged?.Invoke(_frac);
+            cg.alpha = 0f;
+            Vector2 basePos = rt != null ? rt.anchoredPosition : Vector2.zero;
+            float t = 0f;
+            while (t < d)
+            {
+                if (cg == null) yield break;
+                t += Time.unscaledDeltaTime;
+                float k = EaseOut(t / d);
+                cg.alpha = k;
+                if (rt != null) rt.anchoredPosition = basePos + new Vector2(0f, Mathf.Lerp(-4f, 0f, k));
+                yield return null;
+            }
+            cg.alpha = 1f;
+            if (rt != null) rt.anchoredPosition = basePos;
         }
 
-        private void ApplyVisual()
+        /// <summary>从下方升起（对应 .esp-manage 的 translateY(16px) → 0）。</summary>
+        public static void SlideUp(GameObject go, float px = 16f)
         {
-            _fill.rectTransform.anchorMax = new Vector2(_frac, 0.5f);
-            _dot.anchorMin = new Vector2(_frac, 0.5f);
-            _dot.anchorMax = new Vector2(_frac, 0.5f);
+            if (go == null) return;
+            var cg = go.GetComponent<CanvasGroup>();
+            if (cg == null) cg = go.AddComponent<CanvasGroup>();
+            if (GsAnimRunner.Instance == null) { cg.alpha = 1f; return; }
+            GsAnimRunner.Instance.Run(SlideUpCo(cg, go.transform as RectTransform, Dur(PreviewTheme.DurPanel), px));
+        }
+
+        private static IEnumerator SlideUpCo(CanvasGroup cg, RectTransform rt, float d, float px)
+        {
+            cg.alpha = 0f;
+            Vector2 basePos = rt != null ? rt.anchoredPosition : Vector2.zero;
+            float t = 0f;
+            while (t < d)
+            {
+                if (cg == null) yield break;
+                t += Time.unscaledDeltaTime;
+                float k = EaseOut(t / d);
+                cg.alpha = k;
+                if (rt != null) rt.anchoredPosition = basePos + new Vector2(0f, Mathf.Lerp(-px, 0f, k));
+                yield return null;
+            }
+            cg.alpha = 1f;
+            if (rt != null) rt.anchoredPosition = basePos;
+        }
+
+        /// <summary>页切换入场（@keyframes pageIn：opacity 0→1、上移 10px、scale .994→1，0.30s）。</summary>
+        public static void PageIn(GameObject go)
+        {
+            if (go == null) return;
+            var cg = go.GetComponent<CanvasGroup>();
+            if (cg == null) cg = go.AddComponent<CanvasGroup>();
+            cg.blocksRaycasts = true;
+            if (GsAnimRunner.Instance == null) { cg.alpha = 1f; return; }
+            GsAnimRunner.Instance.Run(PageInCo(cg, go.transform as RectTransform, Dur(PreviewTheme.DurPage)));
+        }
+
+        private static IEnumerator PageInCo(CanvasGroup cg, RectTransform rt, float d)
+        {
+            cg.alpha = 0f;
+            Vector2 basePos = rt != null ? rt.anchoredPosition : Vector2.zero;
+            Vector3 baseScale = rt != null ? rt.localScale : Vector3.one;
+            float t = 0f;
+            while (t < d)
+            {
+                if (cg == null) yield break;
+                t += Time.unscaledDeltaTime;
+                float k = EaseOut(t / d);
+                cg.alpha = k;
+                if (rt != null)
+                {
+                    rt.anchoredPosition = basePos + new Vector2(0f, Mathf.Lerp(10f, 0f, k));
+                    rt.localScale = baseScale * Mathf.Lerp(0.994f, 1f, k);
+                }
+                yield return null;
+            }
+            cg.alpha = 1f;
+            if (rt != null) { rt.anchoredPosition = basePos; rt.localScale = baseScale; }
+        }
+
+        /// <summary>浮层从上方落下（.esp-pop / .esp-tip：translateY(-7px) + scale(.985)）。</summary>
+        public static void DropIn(GameObject go, float px = 7f, float scaleFrom = 0.985f)
+        {
+            if (go == null) return;
+            var cg = go.GetComponent<CanvasGroup>();
+            if (cg == null) cg = go.AddComponent<CanvasGroup>();
+            if (GsAnimRunner.Instance == null) { cg.alpha = 1f; return; }
+            GsAnimRunner.Instance.Run(DropInCo(cg, go.transform as RectTransform, Dur(PreviewTheme.DurPanel), px, scaleFrom));
+        }
+
+        private static IEnumerator DropInCo(CanvasGroup cg, RectTransform rt, float d, float px, float scaleFrom)
+        {
+            cg.alpha = 0f;
+            Vector2 basePos = rt != null ? rt.anchoredPosition : Vector2.zero;
+            Vector3 baseScale = rt != null ? rt.localScale : Vector3.one;
+            float t = 0f;
+            while (t < d)
+            {
+                if (cg == null) yield break;
+                t += Time.unscaledDeltaTime;
+                float k = EaseOut(t / d);
+                cg.alpha = k;
+                if (rt != null)
+                {
+                    rt.anchoredPosition = basePos + new Vector2(0f, Mathf.Lerp(px, 0f, k));
+                    rt.localScale = baseScale * Mathf.Lerp(scaleFrom, 1f, k);
+                }
+                yield return null;
+            }
+            cg.alpha = 1f;
+            if (rt != null) { rt.anchoredPosition = basePos; rt.localScale = baseScale; }
+        }
+
+        /// <summary>本子页之外的状态复位：把残留的 CanvasGroup 清掉（避免多次进场叠加 alpha）。</summary>
+        public static void ResetPage(GameObject go)
+        {
+            if (go == null) return;
+            var cg = go.GetComponent<CanvasGroup>();
+            if (cg == null) return;
+            cg.alpha = 1f;
+            var rt = go.transform as RectTransform;
+            if (rt != null) rt.localScale = Vector3.one;
+        }
+
+        /// <summary>下拉预览文字变化时轻微淡入（对应 .preview.anim-in）。</summary>
+        public static void PulsePreview(TMP_Text text)
+        {
+            if (text == null) return;
+            if (GsAnimRunner.Instance == null) return;
+            GsAnimRunner.Instance.Run(PulseCo(text, Dur(PreviewTheme.DurPreview)));
+        }
+
+        private static IEnumerator PulseCo(TMP_Text text, float d)
+        {
+            Color c = text.color;
+            float t = 0f;
+            while (t < d)
+            {
+                if (text == null) yield break;
+                t += Time.unscaledDeltaTime;
+                float k = EaseOut(t / d);
+                var cc = c; cc.a = Mathf.Lerp(0.35f, 1f, k);
+                text.color = cc;
+                yield return null;
+            }
+            text.color = c;
+        }
+
+        /// <summary>整窗出现（对应 @keyframes windowIn：opacity + translateY 6px）。</summary>
+        public static void WindowIn(CanvasGroup cg, RectTransform rt)
+        {
+            if (GsAnimRunner.Instance == null || cg == null) return;
+            GsAnimRunner.Instance.Run(WindowInCo(cg, rt, Dur(PreviewTheme.DurWindow)));
+        }
+
+        private static IEnumerator WindowInCo(CanvasGroup cg, RectTransform rt, float d)
+        {
+            cg.alpha = 0f;
+            Vector2 basePos = rt.anchoredPosition;
+            float t = 0f;
+            while (t < d)
+            {
+                if (cg == null || rt == null) yield break;
+                t += Time.unscaledDeltaTime;
+                float k = EaseOut(t / d);
+                cg.alpha = k;
+                rt.anchoredPosition = basePos + new Vector2(0f, Mathf.Lerp(6f, 0f, k));
+                yield return null;
+            }
+            cg.alpha = 1f;
+            rt.anchoredPosition = basePos;
         }
     }
 }
