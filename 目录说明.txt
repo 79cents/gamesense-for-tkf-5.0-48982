@@ -1,0 +1,224 @@
+================================================================================
+Gamesense 目录说明 / Directory Guide（D:\Gamesense）
+项目 / Project：Escape from Tarkov SPT 5.0 / 客户端 48982 菜单 mod（BepInEx + IL2CPP）
+整理日期 / Updated：2026-12-10
+================================================================================
+
+本文件为中英对照，中文在前、English 在后。
+This file is bilingual: Chinese first, English second.
+
+每个子目录各管一件事，编号即执行顺序：参考 → 写码 → 编译 → 测试 → 发布。
+Each subfolder owns one job; the numbering follows the workflow:
+reference → code → build → test → release.
+下面按目录逐个说明：用途、内容、可否修改、是否同步 GitHub。
+Each entry below covers purpose, contents, editability, and GitHub sync.
+
+
+--------------------------------------------------------------------------------
+00_Docs        项目文档 / Project Docs（11 个 .md）
+--------------------------------------------------------------------------------
+中：所有方案、规范、记录都在这儿，先读文档再动手。
+EN: All plans, specs, and notes live here. Read the docs before coding.
+内容 / Contents：
+  00_README.md             项目总说明 / Overview
+  01_现状与技术环境.md      游戏版本/引擎/框架/已装 mod 实测结论 / Game version, engine, framework, installed-mod findings
+  02_项目大纲.md            阶段 -1~5 任务表 + 进度统计（当前进度看这里）/ Milestone -1~5 task list & progress
+  03_目录与文件规则.md      各目录职责正式版 / Formal folder-responsibility rules
+  04_UI技术栈方案对比.md    uGUI / UI Toolkit / HTML 方案比较 / UI-stack comparison
+  05_功能清单与实现路径.md  各功能模块实现思路 / Feature list & implementation path
+  06_环境安装与初始化指令.md .NET SDK / ILSpy / 目录搭建记录 / Env setup log
+  07_清理mod与建目录指令.md 清空旧 mod、重建目录步骤 / Cleanup & rebuild steps
+  08_工具安装记录与验证.md  工具链版本与验证 / Toolchain versions & verification
+  09_UI设计规范_NL风格.md   Neverlose 风格外观规范（配色/圆角/间距/控件）/ NL-style visual spec
+  10_UI技术定稿_48982实测.md UI 技术最终定稿与实测接口清单 / Final UI tech decision & tested APIs
+可否修改 / Editable：能，自己的文档 / Yes, our own docs。
+GitHub：会同步 / Synced。
+
+
+--------------------------------------------------------------------------------
+01_References  只读参考库 / Read-only Reference Library（2030 个文件 / 129.1 MB）
+--------------------------------------------------------------------------------
+中：放反编译参考 mod、社区 UI 模板、资料，用来"照着看"，不是本项目代码。
+EN: Decompiled reference mods, community UI templates, and material for reading only;
+    not project code.
+内容 / Contents：
+  _bin                    参考 mod 原始程序集 / Raw reference assemblies
+  decompiled              10 个参考 mod 反编译源码（582 文件）/ Decompiled source of 10 mods
+                          NPC-RaidTools / LostMod / QuickPrice / DynamicMaps / Hakkero 等
+  github                  GitHub 收集的同类项目（153 文件）/ Collected GitHub projects
+  neverlose-docs          Neverlose 文档（42 文件）/ Neverlose docs
+  neverlose-reloaded-zip  Neverlose-Reloaded 模板整包（1234 文件）/ Full template pack
+  neverlose-ui-zip        Neverlose UI 素材包（8 文件）/ UI asset pack
+  neverlose-script        单脚本参考 / Single-script reference
+可否修改 / Editable：禁止修改、删除、写入新代码，只读 / Read-only; no edits, deletes, or new code。
+GitHub：不同步（.gitignore 已排除）；体积大且属第三方 / Excluded; large & third-party。
+
+
+--------------------------------------------------------------------------------
+02_Source      源码区 / Source Area（199 个文件 / 134.2 MB，含 bin/obj）
+--------------------------------------------------------------------------------
+中：本项目唯一写代码的地方。
+EN: The only place to write project code.
+  _work\Gamesense\        唯一工作目录，所有改动都在这里 / Sole working directory
+      Gamesense.csproj    工程文件（引用游戏 interop 程序集，net10.0）/ csproj, net10.0
+      Plugin.cs           BepInEx 入口：初始化、INSERT 呼出、总开关 / Entry: init, INSERT toggle, master switch
+      Ui\UiHost.cs        常驻 Canvas + 面板显隐；开关 OutQuint 动画、下拉弹出、设置面板、i18n 挂载 / Persistent Canvas; toggle tween, popups, settings panel, i18n
+      Ui\UiFactory.cs     控件工厂：按钮/开关/滑条统一构建 / Widget factory
+      Ui\ThemeConfig.cs   主题读取（colors/圆角/间距）/ Theme config reader
+      Ui\TweenRunner.cs   缓动动画曲线 / Easing runner
+      Ui\FontProvider.cs  中文字体加载（TMP fallback）/ CJK font provider
+      Ui\I18n.cs          中英翻译表（英文为 key，中文译文）/ EN-ZH translation table
+      Ui\SettingsState.cs 动画速度/AutoSave/语言状态与持久化 / AnimSpeed, AutoSave & language state
+      Ui\ComboPopup.cs    单选/多选弹出层，归一化锚定 / Single/multi popup, normalized anchor
+      Ui\SliderDrag.cs    滑条点击/拖拽组件 / Slider drag component
+      theme.json          UI 主题配置，随插件拷进游戏 / Theme config shipped with plugin
+      PreviewRef\         Unity 预览台脚本快照（参考用；csproj 已 Compile Remove 排除，不参与编译）/
+                          Preview script snapshot; excluded from compile via Compile Remove
+      bin\  obj\          编译中间产物，可删，不进 Git / Build intermediates, deletable, git-excluded
+  snapshots\              里程碑快照（当前为空）/ Milestone snapshots (empty)
+                          规则：每测通一个里程碑，新建文件夹完整复制，不覆盖旧快照。
+                          Rule: after each milestone passes, copy everything into a new folder; never overwrite。
+可否修改 / Editable：只有 _work\Gamesense 可以改 / Only _work\Gamesense。
+GitHub：_work 源码同步；bin/obj 不同步 / Source synced; bin/obj excluded。
+
+
+--------------------------------------------------------------------------------
+03_Build       编译产物 / Build Output（13 个文件 / 0.2 MB）
+--------------------------------------------------------------------------------
+中：dotnet build 输出先落这里，确认无误后再复制进游戏。
+EN: dotnet build output lands here first; copy into the game only after verification.
+内容 / Contents：
+  Gamesense\0.1.0-skeleton\  第一版骨架：dll / .pdb / theme.json / v1 skeleton
+  Gamesense\0.2.0-features\  第二版：另带 index.html 原型与源码副本 / v2 with HTML prototype & source copy
+部署去向 / Deploy to：<游戏目录>\BepInEx\plugins\Gamesense\
+可否修改 / Editable：输出目录，可随时清空重建；禁止从 IDE 直接编译到游戏目录。
+EN: Output folder, clear/rebuild anytime; never build straight into the game folder。
+GitHub：会同步（体积小，留作历史版本）/ Synced (small, kept for history)。
+
+
+--------------------------------------------------------------------------------
+04_Test        部署与测试记录 / Deploy & Test Logs（当前为空 / empty）
+--------------------------------------------------------------------------------
+中：记录每次部署进游戏后测了什么、结果如何（能否呼出、字体正常否、掉帧否）。
+EN: Record each in-game deployment: what was tested and result (opens? fonts? frame drops?).
+注意：空目录 Git 不保存，放个记录文件才会进仓库。
+Note: Git does not track empty folders; add a record file first。
+
+
+--------------------------------------------------------------------------------
+05_Release     发布打包 / Release Packaging（当前为空 / empty）
+--------------------------------------------------------------------------------
+中：只从 02_Source\snapshots 的定版快照打包，产出对外压缩包。
+EN: Package public archives only from final snapshots in 02_Source\snapshots.
+规则：不从 _work 直接打包，必须走快照 / Never package from _work; always via snapshots。
+
+
+--------------------------------------------------------------------------------
+05_UI_Preview  UI 网页预览 / Web UI Preview（1 个文件 / 52 KB）
+--------------------------------------------------------------------------------
+中：单文件 index.html，浏览器打开即看 Neverlose 风格菜单，不用进游戏；已带中英切换(i18n)、
+    OutQuint 丝滑动画（时长受 Anim Speed 缩放）、Anim Speed / Menu Scale / Auto Save 设置面板、
+    语言 localStorage 独立持久化、下拉选项中文。
+EN: Single index.html; open in a browser to see the NL-style menu without launching the game;
+    includes i18n (EN/中文), OutQuint animation (scaled by Anim Speed), Anim Speed / Menu Scale /
+    Auto Save panel, persistent language, and translated dropdown options.
+用途：调样式/配色先在这看效果，定稿后落到 Ui\*.cs。
+Use: tune style/color here first, then port the final result into Ui\*.cs。
+GitHub：会同步 / Synced。
+
+
+--------------------------------------------------------------------------------
+06_Preview_Unity  Unity 预览工程 / Unity Preview Project（3074 个文件 / 92.6 MB）
+--------------------------------------------------------------------------------
+中：新建 Unity 6000.5.7f1（与游戏同版本）工程，在编辑器里跑菜单真实渲染，验证 uGUI+TMP，
+    比网页预览更接近游戏内表现。
+EN: A fresh Unity 6000.5.7f1 project (same version as the game) that renders the menu
+    in-editor to validate uGUI + TMP; closer to the in-game look than the web preview.
+内容 / Contents：
+  Assets\Gamesense\       手写部分，11 个脚本按功能分四个分支（不再平铺）/
+                          11 hand-written scripts in four functional branches (no longer flat):
+      Core\                   入口与基础 / Entry & base
+        PreviewBootstrap.cs   场景启动、Canvas/EventSystem、tab 互斥切页、切语言整窗重建 / Boot, Canvas/EventSystem, tab switching, language rebuild
+        PreviewTheme.cs       配色与几何常量 / Color & geometry constants
+        UiFactory.cs          控件工厂（圆角图/文本/布局组）+ 动态中文字体 / Widget factory + dynamic CJK font
+        GsI18n.cs             中英翻译表（英文为 key，中文译文）/ EN-ZH translation table
+      UI\                     各面板内容 / Panels
+        MainContent.cs        主网格：开关 OutQuint 补间、滑条拖拽、单选/多选下拉 / Main grid: toggle tween, slider drag, dropdowns
+        ConfigPanel.cs       配置列表页（Load 高亮、排序下拉）/ Config list: Load highlight, sort dropdown
+        Overlays.cs           齿轮设置面板（Language/Anim Speed/Menu Scale/Auto Save，已删 Safe Mode）/ Gear settings panel
+      Components\             可复用交互件 / Reusable components
+        GsAnim.cs             OutQuint 补间（开关滑动/面板淡入，时长受 AnimSpeed 缩放）/ OutQuint tween (toggle, panel fade)
+        GsCombo.cs            单选/多选弹出层，屏幕归一化锚定、选项走 i18n / Popup, normalized anchor, i18n options
+        GsSettings.cs        自动保存与语言状态（与 Core 同名合并于此处）/ Autosave & language state
+        GsUI.cs               hover 染色、Toast（套中文字体）/ Hover tint, CJK Toast
+      Resources\              外置资源约定：图标/字体运行时直接调用，不写死代码 /
+                              External asset contract: icons/fonts loaded at runtime, not hard-coded
+        Icons\  Fonts\        图标 PNG / 字体占位，规则见 RESOURCES.md / Placeholders; see RESOURCES.md
+        RESOURCES.md          资源命名、Resources.Load 加载与打包说明 / Naming, Resources.Load, packaging
+  Assets\Resources\Fonts\msyh.ttc   微软雅黑 18.8 MB，中文显示测试 / Microsoft YaHei for CJK test
+                          （注意：这是 Assets 根下旧 Resources，与 Assets\Gamesense\Resources 脚本分支不同）
+                          Note: legacy Assets-root Resources; distinct from the Gamesense\Resources branch。
+  Library\  Packages\  ProjectSettings\  UserSettings\  Logs\
+                          Unity 自动生成缓存与配置，不要手改 / Auto-generated; do not edit。
+可否修改 / Editable：只改 Assets\Gamesense 下脚本；Library/UserSettings/Logs 自动生成。
+EN: Edit only scripts under Assets\Gamesense; Library/UserSettings/Logs are auto-generated。
+GitHub：只入库 Assets + Packages + ProjectSettings（41 文件 / 约 0.1 MB）；
+        Library/、Logs/、UserSettings/、Temp/、*.csproj、*.sln 和 19 MB 字体已被 .gitignore 排除。
+EN: Only Assets + Packages + ProjectSettings are committed; caches, solution files, and the 19 MB font are excluded。
+
+
+--------------------------------------------------------------------------------
+_logs          过程日志归档 / Process Logs（47 个文件）
+--------------------------------------------------------------------------------
+中：原来散落根目录的 06_*.log 统一收到这里，临时记录，随时可删。
+EN: Root-scattered 06_*.log collected here; temporary, safe to delete anytime。
+内容 / Contents：
+  06_create.log      建工程/建目录执行日志 / Project & folder creation log
+  06_compile*.log   dotnet build 早期编译输出（4 份）/ Early dotnet build output (4)
+  06_c5~c45.log     各轮 Unity batchmode 构建/调试日志（按编号递增，用于查 error CS）/
+                    Per-round Unity batchmode build logs, numbered, used to check error CS
+可否修改 / Editable：随便删，不影响代码与构建 / Delete freely; does not affect code or builds。
+GitHub：不同步（.gitignore 已排除）/ Excluded。
+
+
+--------------------------------------------------------------------------------
+Backup         成果备份 / Snapshot Backups
+--------------------------------------------------------------------------------
+中：按时间戳保存的成果快照，供回滚对照；不参与编译与发布。
+EN: Timestamped result snapshots for rollback reference; not built or shipped.
+内容 / Contents：
+  20261210-preview\   当晚预览台脚本/主题/说明快照 / Tonight's preview scripts, theme & docs snapshot
+可否修改 / Editable：只读留存，需要时另开新时间戳目录 / Read-only; make a new timestamped folder.
+GitHub：不同步（历史留存）/ Excluded。
+
+
+--------------------------------------------------------------------------------
+.git           版本库 / Git Repository（勿手改 / do not hand-edit）
+--------------------------------------------------------------------------------
+中：Git 元数据目录，记录所有提交历史。
+EN: Git metadata; holds full commit history。
+远端 / Remote：https://github.com/79cents/gamesense-for-tkf-5.0-48982
+分支 / Branch：main（本地 main 跟踪 origin/main / local main tracks origin/main）
+说明 / Note：Windows 凭据管理器已存 GitHub 凭据，push 无需重新登录 /
+          Credentials saved in Windows Credential Manager; no re-login on push。
+
+
+--------------------------------------------------------------------------------
+根目录文件 / Root Files
+--------------------------------------------------------------------------------
+_RULES.md          项目硬性规则（目录职责、编译去向、禁动目录），开工先读 / Hard rules; read first
+README.md          GitHub 仓库首页说明（安装说明与"仅限单机离线"声明待补）/ Repo front page
+目录说明.txt        本文件：各目录职责速查 / This file: folder quick reference
+.gitignore         已排除：01_References/、_logs/、*.log、06_Preview_Unity 的
+                   Library/Logs/UserSettings、19 MB 字体、bin/、obj/、系统垃圾 / Excludes above
+
+
+--------------------------------------------------------------------------------
+一句话记忆 / One-line Memory
+--------------------------------------------------------------------------------
+中：00 看文档 → 01 查参考(只读) → 02 写代码(只改 _work) → 03 编译出 dll → 04 记测试 → 05 打包发布；
+    05_UI_Preview 与 06_Preview_Unity 是"先看效果"的两个预览环境，不参与游戏内运行；_logs 放过程日志，随时可删。
+EN: 00 read docs → 01 reference (read-only) → 02 code (edit _work only) → 03 build dll →
+    04 record tests → 05 release package. 05_UI_Preview & 06_Preview_Unity are preview-only and
+    never run in-game; _logs holds temporary logs, deletable anytime。
+================================================================================

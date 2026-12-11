@@ -68,6 +68,8 @@
   </ItemGroup>
 
   <ItemGroup>
+    <!-- PreviewRef 是 Unity 预览台参考快照（命名空间 Gamesense.Preview），不参与本插件编译 -->
+    <Compile Remove="PreviewRef\**\*.cs" />
     <!-- 配置随插件目录部署，运行时读取 -->
     <None Update="theme.json">
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>

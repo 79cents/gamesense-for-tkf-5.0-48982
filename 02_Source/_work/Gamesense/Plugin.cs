@@ -34,6 +34,8 @@ public sealed class Plugin : BasePlugin
         _sortingOrder = Config.Bind("3. 渲染", "SortingOrder", 30000, "主 Canvas 渲染层级，越大越靠前。");
         _debugLog = Config.Bind("4. 诊断", "DebugLog", false, "输出详细调试日志。");
 
+        Ui.SettingsState.Bind(Config);
+
         _host = new Ui.UiHost();
         _harmony = new Harmony(Guid);
 

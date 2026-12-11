@@ -2,6 +2,30 @@
 # 参考库：third-party 反编译产物，体积大（约 130 MB），不纳入版本库
 01_References/
 
+# 日志归档：编译/建工程的过程日志，属临时记录
+_logs/
+*.log
+
+# ==== 06_Preview_Unity（Unity 预览工程）====
+# 只入库 Assets / Packages / ProjectSettings，其余为编辑器自动生成
+06_Preview_Unity/[Ll]ibrary/
+06_Preview_Unity/[Tt]emp/
+06_Preview_Unity/[Ll]ogs/
+06_Preview_Unity/[Uu]serSettings/
+06_Preview_Unity/[Bb]uild/
+06_Preview_Unity/[Bb]uilds/
+06_Preview_Unity/[Oo]bj/
+06_Preview_Unity/*.csproj
+06_Preview_Unity/*.sln
+06_Preview_Unity/*.user
+# 微软雅黑体积 19 MB，且本机 C:\Windows\Fonts 可随时拷回，不入库
+06_Preview_Unity/Assets/Resources/Fonts/msyh.ttc
+# TextMesh Pro 包内示例资源（284 个文件 / 5.6 MB），随时可在 Package Manager 里重新导入
+06_Preview_Unity/Assets/TextMesh Pro/Examples & Extras/
+
+# 本地备份副本：手工留档，不是项目内容
+Backup/
+
 # ==== 编译中间产物 ====
 [Bb]in/
 [Oo]bj/

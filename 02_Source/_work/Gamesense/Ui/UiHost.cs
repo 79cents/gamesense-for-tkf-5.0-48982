@@ -4,6 +4,7 @@ using System.IO;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
+using UnityEngine.EventSystems;
 
 namespace Gamesense.Ui;
 
@@ -24,6 +25,7 @@ public sealed class UiHost
     private GameObject _root;
     private Canvas _canvas;
     private GameObject _panel;
+    private GameObject _settingsPanel;
 
     // 光标状态备份
     private bool _cursorPrevVisible;
@@ -47,6 +49,15 @@ public sealed class UiHost
             _canvas.sortingOrder = sortingOrder;
             _canvas.referencePixelsPerUnit = 100f;
             _root.AddComponent<GraphicRaycaster>();
+
+            // uGUI 点击事件需要 EventSystem；游戏内缺失时自建，已有则复用。
+            if (UnityEngine.Object.FindObjectOfType<EventSystem>() == null)
+            {
+                var es = new GameObject("GamesenseEventSystem");
+                UnityEngine.Object.DontDestroyOnLoad(es);
+                es.AddComponent<EventSystem>();
+                es.AddComponent<StandaloneInputModule>();
+            }
 
             BuildPanel();
 
@@ -124,6 +135,7 @@ public sealed class UiHost
 
         BuildTopbar(main.transform, theme);
         BuildContent(main.transform, theme);
+        BuildSettingsPanel(_panel.transform, theme);
     }
 
     // ---- 侧栏 ----
@@ -187,7 +199,7 @@ public sealed class UiHost
     {
         var title = UiFactory.CreateRectChild(parent, "Title_" + text);
         UiFactory.AddLayoutElement(title, height: 26);
-        var tmp = UiFactory.CreateTextChild(title.transform, "Label", text, 11);
+        var tmp = UiFactory.CreateTextChild(title.transform, "Label", I18n.T(text), 11);
         tmp.fontWeight = TMPro.FontWeight.Bold;
         tmp.color = theme.TextMuted;
     }
@@ -205,7 +217,7 @@ public sealed class UiHost
         iconTmp.color = active ? theme.Accent : theme.TextMuted;
         iconTmp.alignment = TMPro.TextAlignmentOptions.Center;
 
-        var txt = UiFactory.CreateTextChild(tab.transform, "Label", label, 14);
+        var txt = UiFactory.CreateTextChild(tab.transform, "Label", I18n.T(label), 14);
         txt.color = active ? theme.Text : theme.TextMuted;
     }
 
@@ -223,7 +235,7 @@ public sealed class UiHost
         var preset = UiFactory.CreateRectChild(bar.transform, "Preset");
         UiFactory.AddHLayout(preset, 0, 0, 0, 0, 0, TextAnchor.MiddleLeft);
         UiFactory.AddLayoutElement(preset, 160, 30);
-        UiFactory.CreateRoundedImage(preset, theme.FieldBg, 6, true);
+        var presetBg = UiFactory.CreateRoundedImage(preset, theme.FieldBg, 6, true);
 
         var saveIcon = UiFactory.CreateTextChild(preset.transform, "SaveIcon", "▣", 13);
         saveIcon.color = theme.Text;
@@ -233,6 +245,14 @@ public sealed class UiHost
         var dropLabel = UiFactory.CreateTextChild(preset.transform, "DropLabel", "This", 13);
         dropLabel.color = theme.Text;
         UiFactory.AddLayoutElement(dropLabel.gameObject, flexW: 1);
+
+        var presetBtn = preset.AddComponent<Button>();
+        presetBtn.targetGraphic = presetBg;
+        presetBtn.transition = Selectable.Transition.None;
+        presetBtn.onClick.AddListener(() => ComboPopup.Open(
+            preset.GetComponent<RectTransform>(),
+            new[] { "Default", "Legit", "Rage", "Stealth" }, false, 0, null, dropLabel,
+            _ => { }, null));
 
         var demo = UiFactory.CreateRectChild(bar.transform, "DemoButton");
         UiFactory.AddLayoutElement(demo, 110, 30);
@@ -251,10 +271,18 @@ public sealed class UiHost
         var settings = UiFactory.CreateRectChild(bar.transform, "SettingsBtn");
         UiFactory.AddHLayout(settings, 0, 0, 0, 0, 0, TextAnchor.MiddleCenter);
         UiFactory.AddLayoutElement(settings, 28, 28);
-        UiFactory.CreateRoundedImage(settings, theme.FieldBg, 6, false);
+        var settingsBg = UiFactory.CreateRoundedImage(settings, theme.FieldBg, 6, true);
         var settingsIcon = UiFactory.CreateTextChild(settings.transform, "SettingsIcon", "⚙", 15);
         settingsIcon.color = theme.TextMuted;
         settingsIcon.alignment = TMPro.TextAlignmentOptions.Center;
+        var settingsBtn = settings.AddComponent<Button>();
+        settingsBtn.targetGraphic = settingsBg;
+        settingsBtn.transition = Selectable.Transition.None;
+        settingsBtn.onClick.AddListener(() =>
+        {
+            if (_settingsPanel != null)
+                _settingsPanel.SetActive(!_settingsPanel.activeSelf);
+        });
     }
 
     // ---- 内容区双栏 ----
@@ -283,6 +311,140 @@ public sealed class UiHost
         BuildMapCard(colR.transform, theme);
     }
 
+    // ---- 设置面板（齿轮呼出）----
+    private void BuildSettingsPanel(Transform parent, ThemeConfig theme)
+    {
+        var sp = UiFactory.CreateRectChild(parent, "SettingsPanel");
+        var sr = sp.GetComponent<RectTransform>();
+        sr.anchorMin = new Vector2(1, 1);
+        sr.anchorMax = new Vector2(1, 1);
+        sr.pivot = new Vector2(1, 1);
+        sr.anchoredPosition = new Vector2(-6, -34);
+        sr.sizeDelta = new Vector2(250, 200);
+        UiFactory.AddVLayout(sp, 8, 8, 8, 8, 4, TextAnchor.UpperLeft);
+        UiFactory.CreateRoundedImage(sp, new Color(0.09f, 0.10f, 0.14f, 0.98f), 10, false);
+
+        var title = UiFactory.CreateTextChild(sp.transform, "Title", I18n.T("Settings"), 13);
+        title.fontWeight = TMPro.FontWeight.Bold;
+        title.color = theme.Text;
+        UiFactory.AddLayoutElement(title.gameObject, height: 30);
+
+        // 语言：独立持久化，切 cfg / 重启不变
+        EnumRow(sp.transform, theme, "A", "Language", new[] { "English", "中文" },
+            () => SettingsState.Language,
+            v => SettingsState.SetLanguage(v));
+        // 动画速度：实时缩放所有补间时长
+        EnumRow(sp.transform, theme, "S", "Anim Speed", new[] { "0.5x", "1x", "1.5x", "2x" },
+            SpeedLabel,
+            v => SettingsState.AnimSpeed = SpeedValue(v));
+        // 菜单缩放（占位，后期接 CanvasScale）
+        EnumRow(sp.transform, theme, "M", "Menu Scale", new[] { "100%", "110%", "125%" },
+            () => "100%", v => { });
+        // 自动保存：开关
+        AutoSaveRow(sp.transform, theme);
+
+        _settingsPanel = sp;
+        sp.SetActive(false);
+    }
+
+    private static string SpeedLabel()
+    {
+        float[] all = { 0.5f, 1f, 1.5f, 2f };
+        string[] labels = { "0.5x", "1x", "1.5x", "2x" };
+        int best = 1; float diff = float.MaxValue;
+        for (int i = 0; i < all.Length; i++)
+        {
+            float d = Mathf.Abs(all[i] - SettingsState.AnimSpeed);
+            if (d < diff) { diff = d; best = i; }
+        }
+        return labels[best];
+    }
+
+    private static float SpeedValue(string label) => label switch
+    {
+        "0.5x" => 0.5f,
+        "1.5x" => 1.5f,
+        "2x" => 2f,
+        _ => 1f,
+    };
+
+    /// <summary>循环枚举行：点击切到下一选项并回写右侧值。</summary>
+    private void EnumRow(Transform parent, ThemeConfig theme, string ico, string label, string[] options,
+        System.Func<string> current, System.Action<string> apply)
+    {
+        var row = UiFactory.CreateRectChild(parent, "Set_" + label);
+        UiFactory.AddHLayout(row, 8, 8, 6, 6, 10, TextAnchor.MiddleLeft);
+        UiFactory.AddLayoutElement(row, height: 36);
+        var bg = UiFactory.CreateImage(row, Color.clear, true);
+        var ic = UiFactory.CreateTextChild(row.transform, "Ico", ico, 13);
+        UiFactory.AddLayoutElement(ic.gameObject, 18, 20);
+        ic.color = theme.TextMuted;
+        var lb = UiFactory.CreateTextChild(row.transform, "Label", I18n.T(label), 13);
+        lb.color = theme.Text;
+        UiFactory.AddLayoutElement(lb.gameObject, flexW: 1);
+        var val = UiFactory.CreateTextChild(row.transform, "Val", current(), 12);
+        val.color = theme.TextSoft;
+
+        var btn = row.AddComponent<Button>();
+        btn.targetGraphic = bg;
+        btn.transition = Selectable.Transition.None;
+        btn.onClick.AddListener(() =>
+        {
+            int idx = System.Array.IndexOf(options, current());
+            idx = (idx + 1) % options.Length;
+            apply(options[idx]);
+            val.text = options[idx];
+        });
+    }
+
+    /// <summary>Auto Save 开关行：切换并持久化，不触发 NotifyValueChanged 自递归。</summary>
+    private void AutoSaveRow(Transform parent, ThemeConfig theme)
+    {
+        var row = UiFactory.CreateRectChild(parent, "Set_AutoSave");
+        UiFactory.AddHLayout(row, 8, 8, 6, 6, 10, TextAnchor.MiddleLeft);
+        UiFactory.AddLayoutElement(row, height: 36);
+        var bg = UiFactory.CreateImage(row, Color.clear, true);
+        var ic = UiFactory.CreateTextChild(row.transform, "Ico", "R", 13);
+        UiFactory.AddLayoutElement(ic.gameObject, 18, 20);
+        ic.color = theme.TextMuted;
+        var lb = UiFactory.CreateTextChild(row.transform, "Label", I18n.T("Auto Save"), 13);
+        lb.color = theme.Text;
+        UiFactory.AddLayoutElement(lb.gameObject, flexW: 1);
+
+        bool state = SettingsState.AutoSave;
+        var sw = UiFactory.CreateRectChild(row.transform, "Switch");
+        UiFactory.AddLayoutElement(sw, 34, 19);
+        var trackImg = UiFactory.CreateRoundedImage(sw, state ? theme.Accent : theme.SwitchOff, 9, true);
+        var knob = UiFactory.CreateRectChild(sw.transform, "Knob");
+        var kRect = knob.GetComponent<RectTransform>();
+        kRect.anchorMin = new Vector2(0, 0.5f);
+        kRect.anchorMax = new Vector2(0, 0.5f);
+        kRect.pivot = new Vector2(0, 0.5f);
+        kRect.sizeDelta = new Vector2(15, 15);
+        var knobImg = UiFactory.CreateImage(knob, state ? Color.white : theme.KnobOff, false);
+        kRect.anchoredPosition = new Vector2(state ? 17 : 2, 0);
+
+        var btn = sw.AddComponent<Button>();
+        btn.targetGraphic = trackImg;
+        btn.transition = Selectable.Transition.None;
+        btn.onClick.AddListener(() =>
+        {
+            state = !state;
+            SettingsState.SetAutoSave(state);
+            float fromX = kRect.anchoredPosition.x;
+            float toX = state ? 17 : 2;
+            Color tFrom = trackImg.color, tTo = state ? theme.Accent : theme.SwitchOff;
+            Color kFrom = knobImg.color, kTo = state ? Color.white : theme.KnobOff;
+            float dur = theme.ToggleDur / Mathf.Max(0.1f, SettingsState.AnimSpeed);
+            _tween.To(dur, TweenRunner.EaseOutNl, p =>
+            {
+                kRect.anchoredPosition = new Vector2(Mathf.Lerp(fromX, toX, p), 0);
+                trackImg.color = Color.Lerp(tFrom, tTo, p);
+                knobImg.color = Color.Lerp(kFrom, kTo, p);
+            });
+        });
+    }
+
     // ---- 卡片骨架 ----
     private GameObject BuildCard(Transform parent, string title, ThemeConfig theme)
     {
@@ -290,7 +452,7 @@ public sealed class UiHost
         UiFactory.AddVLayout(card, 14, 14, 12, 10, 0, TextAnchor.UpperLeft);
         UiFactory.CreateRoundedImage(card, theme.CardBg, theme.RadiusCard, true);
 
-        var head = UiFactory.CreateTextChild(card.transform, "Head", title, 11);
+        var head = UiFactory.CreateTextChild(card.transform, "Head", I18n.T(title), 11);
         head.fontWeight = TMPro.FontWeight.Bold;
         head.color = theme.TextMuted;
         UiFactory.AddLayoutElement(head.gameObject, height: 20);
@@ -370,13 +532,13 @@ public sealed class UiHost
         UiFactory.AddHLayout(row, 0, 0, 6, 6, 12, TextAnchor.MiddleLeft);
         UiFactory.AddLayoutElement(row, height: 38);
 
-        var txt = UiFactory.CreateTextChild(row.transform, "Label", label, 13);
+        var txt = UiFactory.CreateTextChild(row.transform, "Label", I18n.T(label), 13);
         txt.color = theme.Text;
         UiFactory.AddLayoutElement(txt.gameObject, flexW: 1);
 
         var sw = UiFactory.CreateRectChild(row.transform, "Switch");
         UiFactory.AddLayoutElement(sw, 34, 19);
-        var swImg = UiFactory.CreateRoundedImage(sw, on ? theme.Accent : theme.SwitchOff, 9, true);
+        var trackImg = UiFactory.CreateRoundedImage(sw, on ? theme.Accent : theme.SwitchOff, 9, true);
 
         var knob = UiFactory.CreateRectChild(sw.transform, "Knob");
         var kRect = knob.GetComponent<RectTransform>();
@@ -384,8 +546,29 @@ public sealed class UiHost
         kRect.anchorMax = new Vector2(0, 0.5f);
         kRect.pivot = new Vector2(0, 0.5f);
         kRect.sizeDelta = new Vector2(15, 15);
+        var knobImg = UiFactory.CreateImage(knob, on ? Color.white : theme.KnobOff, false);
         kRect.anchoredPosition = new Vector2(on ? 17 : 2, 0);
-        UiFactory.CreateImage(knob, on ? Color.white : theme.KnobOff, false);
+
+        bool state = on;
+        var btn = sw.AddComponent<Button>();
+        btn.targetGraphic = trackImg;
+        btn.transition = Selectable.Transition.None;
+        btn.onClick.AddListener(() =>
+        {
+            state = !state;
+            SettingsState.NotifyValueChanged(); // 开关属于值变更 → 静默保存
+            float fromX = kRect.anchoredPosition.x;
+            float toX = state ? 17 : 2;
+            Color tFrom = trackImg.color, tTo = state ? theme.Accent : theme.SwitchOff;
+            Color kFrom = knobImg.color, kTo = state ? Color.white : theme.KnobOff;
+            float dur = theme.ToggleDur / Mathf.Max(0.1f, SettingsState.AnimSpeed);
+            _tween.To(dur, TweenRunner.EaseOutNl, p =>
+            {
+                kRect.anchoredPosition = new Vector2(Mathf.Lerp(fromX, toX, p), 0);
+                trackImg.color = Color.Lerp(tFrom, tTo, p);
+                knobImg.color = Color.Lerp(kFrom, kTo, p);
+            });
+        });
     }
 
     private void AddSliderRow(Transform body, string label, int lo, int hi, int val, string suffix, ThemeConfig theme)
@@ -394,13 +577,40 @@ public sealed class UiHost
         UiFactory.AddHLayout(row, 0, 0, 6, 6, 12, TextAnchor.MiddleLeft);
         UiFactory.AddLayoutElement(row, height: 38);
 
-        var txt = UiFactory.CreateTextChild(row.transform, "Label", label, 13);
+        var txt = UiFactory.CreateTextChild(row.transform, "Label", I18n.T(label), 13);
         txt.color = theme.Text;
         UiFactory.AddLayoutElement(txt.gameObject, flexW: 1);
 
-        var track = UiFactory.CreateRectChild(row.transform, "Track");
-        UiFactory.AddLayoutElement(track, flexW: 1, height: 3);
+        float frac = hi > lo ? (float)(val - lo) / (hi - lo) : 0f;
+
+        // 滑条弹性区：轨道/填充/圆点/命中层都相对它锚定
+        var area = UiFactory.CreateRectChild(row.transform, "SliderArea");
+        UiFactory.AddLayoutElement(area, flexW: 1, height: 24);
+        var ar = area.GetComponent<RectTransform>();
+
+        var track = UiFactory.CreateRectChild(area.transform, "Track");
+        var tr = track.GetComponent<RectTransform>();
+        tr.anchorMin = new Vector2(0, 0.5f);
+        tr.anchorMax = new Vector2(1, 0.5f);
+        tr.pivot = new Vector2(0.5f, 0.5f);
+        tr.sizeDelta = new Vector2(0, 4);
         UiFactory.CreateImage(track, new Color(1, 1, 1, 0.10f), false);
+
+        var fill = UiFactory.CreateRectChild(area.transform, "Fill");
+        var fr = fill.GetComponent<RectTransform>();
+        fr.anchorMin = new Vector2(0, 0.5f);
+        fr.anchorMax = new Vector2(frac, 0.5f);
+        fr.pivot = new Vector2(0, 0.5f);
+        fr.sizeDelta = new Vector2(0, 4);
+        var fillImg = UiFactory.CreateImage(fill, theme.ProgressFill, false);
+
+        var dot = UiFactory.CreateRectChild(area.transform, "Dot");
+        var dr = dot.GetComponent<RectTransform>();
+        dr.anchorMin = new Vector2(frac, 0.5f);
+        dr.anchorMax = new Vector2(frac, 0.5f);
+        dr.pivot = new Vector2(0.5f, 0.5f);
+        dr.sizeDelta = new Vector2(11, 11);
+        UiFactory.CreateImage(dot, Color.white, false);
 
         var valBox = UiFactory.CreateRectChild(row.transform, "Val");
         UiFactory.AddLayoutElement(valBox, 39, 23);
@@ -408,6 +618,19 @@ public sealed class UiHost
         var valTxt = UiFactory.CreateTextChild(valBox.transform, "ValText", val + suffix, 11);
         valTxt.color = theme.Text;
         valTxt.alignment = TMPro.TextAlignmentOptions.Center;
+
+        // 命中层：铺满滑条区，接收点击/拖拽驱动 SliderDrag
+        var hit = UiFactory.CreateRectChild(area.transform, "Hit");
+        UiFactory.Stretch(hit);
+        UiFactory.CreateImage(hit, new Color(0, 0, 0, 0), true);
+        var drag = hit.AddComponent<SliderDrag>();
+        drag.Init(ar, dr, fillImg, frac);
+        drag.OnChanged = f =>
+        {
+            int v = lo + (int)((hi - lo) * f);
+            valTxt.text = hi >= 1000f ? (v / 1000f).ToString("0") + "k" : v.ToString("0") + suffix;
+            SettingsState.NotifyValueChanged(); // 滑条拖动属于值变更 → 静默保存
+        };
     }
 
     private void AddComboRow(Transform body, string label, string[] options, int index, ThemeConfig theme, bool multi = false)
@@ -416,21 +639,29 @@ public sealed class UiHost
         UiFactory.AddHLayout(row, 0, 0, 6, 6, 12, TextAnchor.MiddleLeft);
         UiFactory.AddLayoutElement(row, height: 38);
 
-        var txt = UiFactory.CreateTextChild(row.transform, "Label", label, 13);
+        var txt = UiFactory.CreateTextChild(row.transform, "Label", I18n.T(label), 13);
         txt.color = theme.Text;
         UiFactory.AddLayoutElement(txt.gameObject, flexW: 1);
 
         var combo = UiFactory.CreateRectChild(row.transform, "Combo");
         UiFactory.AddHLayout(combo, 7, 7, 0, 0, 8, TextAnchor.MiddleLeft);
         UiFactory.AddLayoutElement(combo, 138, 24);
-        UiFactory.CreateRoundedImage(combo, theme.FieldBg, 5, true);
+        var comboBg = UiFactory.CreateRoundedImage(combo, theme.FieldBg, 5, true);
 
-        var preview = UiFactory.CreateTextChild(combo.transform, "Preview", options[index], 13);
+        var preview = UiFactory.CreateTextChild(combo.transform, "Preview", I18n.T(options[index]), 13);
         preview.color = theme.TextSoft;
         UiFactory.AddLayoutElement(preview.gameObject, flexW: 1);
 
         var chev = UiFactory.CreateTextChild(combo.transform, "Chev", "▾", 11);
         chev.color = theme.TextMuted;
+
+        var comboBtn = combo.AddComponent<Button>();
+        comboBtn.targetGraphic = comboBg;
+        comboBtn.transition = Selectable.Transition.None;
+        comboBtn.onClick.AddListener(() => ComboPopup.Open(
+            combo.GetComponent<RectTransform>(), options, multi, index, null, preview,
+            _ => SettingsState.NotifyValueChanged(),
+            _ => SettingsState.NotifyValueChanged()));
     }
 
     private void AddAxisRow(Transform body, string label, ThemeConfig theme)
@@ -439,7 +670,7 @@ public sealed class UiHost
         UiFactory.AddHLayout(row, 0, 0, 6, 6, 12, TextAnchor.MiddleLeft);
         UiFactory.AddLayoutElement(row, height: 38);
 
-        var txt = UiFactory.CreateTextChild(row.transform, "Label", label, 13);
+        var txt = UiFactory.CreateTextChild(row.transform, "Label", I18n.T(label), 13);
         txt.color = theme.TextSoft;
         UiFactory.AddLayoutElement(txt.gameObject, flexW: 1);
 
