@@ -16,13 +16,16 @@ param(
 $ErrorActionPreference = 'Stop'
 
 $game = 'D:\tkf\TKF-5.0.0-48982-26-12-CESHI'
-$plug = Join-Path $game 'BepInEx\plugins\Gamesense'
 
+# 正式版和测试版装在不同子目录，在资源管理器里一眼能看出当前装的是哪个。
+# 但两者共用同一个 BepInEx GUID，同时存在会被判「重复插件」导致整个不加载，
+# 所以切换时必须把两个目录都清掉，只留目标那一个。
 $map = @{
-    main = @{ Root = 'D:\Gamesense';      Cfg = 'Gamesense';      Label = '正式版' }
-    beta = @{ Root = 'D:\gamesense-beta'; Cfg = 'Gamesense-beta'; Label = '测试版' }
+    main = @{ Root = 'D:\Gamesense';      Cfg = 'Gamesense';      Label = '正式版'; Dir = 'Gamesense' }
+    beta = @{ Root = 'D:\gamesense-beta'; Cfg = 'Gamesense-beta'; Label = '测试版'; Dir = 'Gamesense-beta' }
 }
 $pick = $map[$Target]
+$plug = Join-Path $game ("BepInEx\plugins\" + $pick.Dir)
 $bin  = Join-Path $pick.Root '02_Source\_work\Gamesense\bin\Debug\net10.0'
 $dll  = Join-Path $bin 'Gamesense.dll'
 $pdb  = Join-Path $bin 'Gamesense.pdb'
@@ -40,8 +43,11 @@ $hit = Select-String -Path $srcPlugin -Pattern 'public const string Version = "(
 if (-not $hit) { throw "从 $srcPlugin 里读不到 Version" }
 $ver = $hit.Matches[0].Groups[1].Value
 
-# GUID 相同 -> 必须清干净再放，不能只覆盖 dll
-if (Test-Path $plug) { Remove-Item $plug -Recurse -Force }
+# GUID 相同 -> 两个目录都清，只留目标那一个，否则 BepInEx 会认成重复插件
+foreach ($d in @('Gamesense', 'Gamesense-beta')) {
+    $stale = Join-Path $game "BepInEx\plugins\$d"
+    if (Test-Path $stale) { Remove-Item $stale -Recurse -Force }
+}
 New-Item -ItemType Directory -Force -Path $plug | Out-Null
 Copy-Item $dll $plug
 if (Test-Path $pdb) { Copy-Item $pdb $plug }

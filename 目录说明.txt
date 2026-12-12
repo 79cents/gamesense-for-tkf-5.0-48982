@@ -125,7 +125,9 @@ Gamesense 目录说明 / Directory Guide
   用途：dotnet build 输出先落这里，再由 _switch.ps1 复制进游戏。
   命名：Gamesense\<版本号>-<主题>\Gamesense.dll + .pdb
         例 0.4.6-autosave（自动保存）、0.4.5-cfgrelease（出厂默认释放）
-  部署去向：<游戏目录>\BepInEx\plugins\Gamesense\
+  部署去向：正式版 → <游戏目录>\BepInEx\plugins\Gamesense\
+            测试版 → <游戏目录>\BepInEx\plugins\Gamesense-beta\
+            （两者 GUID 相同，同一时间只能存在一个）
   可否修改：输出目录，可随时清空重建；禁止从 IDE 直接编译到游戏目录
   入库：**否** —— 二进制体积大且每次编译都变，发布走 GitHub Release
 

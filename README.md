@@ -37,7 +37,7 @@
 
 | 想做的事 | 去哪儿 |
 | --- | --- |
-| 进游戏看菜单 | 把 dll 放进 `BepInEx\plugins\Gamesense\`，按 **F12** 呼出（备用 Insert） |
+| 进游戏看菜单 | 正式版放 `BepInEx\plugins\Gamesense\`，测试版放 `Gamesense-beta\`，按 **F12** 呼出（备用 Insert） |
 | 不进游戏看外观 | 双击 `06_UI_Preview_Web\index.html`（改过之后 Ctrl+F5 硬刷新） |
 | 在 Unity 里跑真实渲染 | Unity Hub 打开 `06_Preview_Unity`（6000.5.7f1），Play |
 | 切正式版 / 测试版 | `_switch.ps1 main` / `_switch.ps1 beta` |
@@ -102,7 +102,8 @@ _stamp.ps1 -Target beta -Version 1.0.2beta         # 只改版本标识（会自
 ```
 
 两个版本**共用同一个 BepInEx GUID**，所以同一时间只能装一个 —— `_switch.ps1`
-会先清空 `BepInEx\plugins\Gamesense\` 再放，手工只覆盖 dll 会留下旧 pdb。
+会先把 `plugins\Gamesense\` 和 `plugins\Gamesense-beta\` 都清掉，再按目标版本
+放进对应目录；手工只覆盖 dll 会留下旧 pdb，两个目录同时在则会被判成重复插件不加载。
 
 ### 身份怎么保证不串
 

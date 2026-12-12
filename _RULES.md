@@ -58,9 +58,10 @@
 12. 两个目录是**独立工作副本，不共享 git 历史**（beta 有意不纳入版本库）。
     新功能只在 beta 里写，验收通过后 `_sync.ps1 b2m -Version <新号> -Apply` 搬回正式版。
     正式版目录除发布动作外不手改代码。
-13. 两个 dll **GUID 相同**，不能同时装。换版本一律走 `_switch.ps1 main|beta`，
-    它会先清空 `BepInEx\plugins\Gamesense\` 再放；手工只覆盖 dll 会留旧 pdb，
-    BepInEx 也可能判成重复插件后整个不加载。
+13. 两个 dll **GUID 相同**，不能同时装。换版本一律走 `_switch.ps1 main|beta`：
+    它把 `plugins\Gamesense\` 和 `plugins\Gamesense-beta\` **都清掉**，再放进目标那个
+    （正式版进 `Gamesense\`，测试版进 `Gamesense-beta\`）。手工只覆盖 dll 会留旧 pdb，
+    两个目录同时在也会被 BepInEx 判成重复插件、整个不加载。
 14. 版本标识只由 `_stamp.ps1` 改（`Version`、csproj 的 `<Version>`、显示名、cfg 根，共四处）。
     手改必漏，漏 cfg 根会让测试版把配置写进正式版目录。
 15. 正式版的 cfg 目录不许给 beta 用：schema 一改 `schema=` 指纹就变，
