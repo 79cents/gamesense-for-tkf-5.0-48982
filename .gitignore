@@ -47,6 +47,10 @@ _offlinecheck/bin/
 .vscode/
 .idea/
 
+# ==== 截图 ====
+# 供 README 引用的成品图入库（已压到 100 KB 以内），原图和中间稿不入库
+screenshots/raw/
+
 # ==== 系统垃圾 ====
 Thumbs.db
 desktop.ini
