@@ -27,7 +27,19 @@
    **但平时不要主动清**：zhang 的磁盘空间够用，缓存不做定期清理，
    等整个项目完工时再统一敲定保留哪些。不要因为"看着大"就去删。
    不要往里放任何手写文件。
-9. `_offlinecheck` 里 `shot.py` 每次截图会留下 `<名字>.html` 注入副本，属临时文件，随手删。
+9. **验收不用自动截图、不用远程操作**：不跑无头 Edge 截图，不调 computer / browser 控制，
+   不主动启动 Unity，也不把产物经聊天卡片或附件推送。验收只靠三样——代码审查、
+   `check.ps1` 编译、`audit.ps1` 结构审计，成效由 zhang 自己打开看。
+   （原 `_offlinecheck\shot.py`、`06_UI_Preview_Web\_screens\`、`_rows.tsv` 已于
+   2026-12-12 归档到 `_backup\web_screens_2026-12-12\`，不要再用。）
+10. **Unity 侧 UI 必须走数据驱动，不许再硬编码功能行**。
+    链路：`06_UI_Preview_Web\index.html` →（`_export_schema.py`）→ `ui_schema.json`
+    → `06_Preview_Unity\Assets\Gamesense\Resources\ui_schema.json` → 通用渲染器画出来。
+    加/删/改任何功能行、卡片、页签、下拉选项、齿轮配置，**改 HTML 后重跑提取器**，
+    不要去 `Build\GsRowFactory.cs` / `GsCardFactory.cs` 里加分支。
+    C# 只管"控件怎么画"，不管"有哪些控件"。
+11. 外观数值（颜色、尺寸、字号、动画时长）只准写在 `Core\GsTheme.cs`。
+    别在 Factory 里散落魔数；要偏离 HTML 的 CSS 必须在注释里写清理由。
 
 ## 干活顺序
 - 每次开工先读这份文件，再看 `00_Docs\02_项目大纲.md` 确认当前阶段。
