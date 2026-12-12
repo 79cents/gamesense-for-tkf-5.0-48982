@@ -1,5 +1,7 @@
 # gamesense-for-tkf-5.0-48982
 
+联系方式QQ群聊：1137658367
+
 塔科夫 SPT 48982 的菜单 mod（BepInEx + IL2CPP），UI 复刻 Neverlose Reloaded 风格。
 
 > 单人离线 mod，**不支持正版塔科夫**。
