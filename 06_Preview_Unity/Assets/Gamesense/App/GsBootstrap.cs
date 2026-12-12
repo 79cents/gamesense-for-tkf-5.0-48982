@@ -1,0 +1,86 @@
+// GsBootstrap.cs — 运行时入口：加载 schema → 起窗口；F12 呼出/收起（备用 Insert）
+using UnityEngine;
+
+namespace Gamesense.UI
+{
+    public static class GsBootstrap
+    {
+        static GsWindow _win;
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
+        static void Boot()
+        {
+            if (_win != null) return;
+            var ta = Resources.Load<TextAsset>("ui_schema");
+            if (ta == null)
+            {
+                Debug.LogError("[Gamesense] 找不到 Resources/ui_schema.json");
+                return;
+            }
+            var schema = UiSchema.Load(ta);
+            GsI18n.S = schema;
+            GsI18n.Lang = PlayerPrefs.GetString("gs_lang", "en");   // 记住上次选的语言
+            GsConfigIO.Load(GsConfigIO.DefaultName);                // 顶栏「保存」写下的值，开机先套回去
+            _win = GsWindow.Create(schema);
+            // 驱动器不能挂在窗口物体上：窗口 SetActive(false) 之后它的 Update 也停了，
+            // 再按 Insert 就永远呼不回来。单独挂一个常驻空节点。
+            var drv = new GameObject("~GsDriver");
+            UnityEngine.Object.DontDestroyOnLoad(drv);
+            drv.AddComponent<GsDriver>();
+            var hot = GsHotkeys.Inst;              // 绑定按键的运行时派发（菜单关着也生效）
+            Debug.Log("[Gamesense] UI 就绪：" + schema.Pages.Count + " 页 / " + schema.Tabs.Count + " tab");
+        }
+
+        public static GsWindow Window => _win;
+    }
+
+    public class GsDriver : MonoBehaviour
+    {
+        void Start()
+        {
+            Debug.Log("[Gamesense] Driver 已挂载，呼出键：F12（备用 Insert）");
+        }
+
+        void Update()
+        {
+            if (Input.GetKeyDown(KeyCode.F12) || Input.GetKeyDown(KeyCode.Insert))
+            {
+                var w = GsWindow.Instance;
+                if (w == null)
+                {
+                    Debug.LogWarning("[Gamesense] 收到呼出键，但窗口实例为空（Boot 没跑完？）");
+                }
+                else
+                {
+                    Debug.Log("[Gamesense] 呼出键命中 -> " + (w.Visible ? "收起" : "呼出"));
+                    w.Toggle();
+                }
+            }
+            if (Input.GetKeyDown(KeyCode.Escape))
+            {
+                if (GsCtxMenu.IsCapturing) return;                              // 右键小菜单正在等按键
+                if (Time.unscaledTime - GsKeybinds.LastEscAt < 0.05f) return;   // Esc 刚被快捷键窗口用来取消等待
+                if (GsItemBrowser.IsOpen) { GsItemBrowser.Hide(); return; }    // 物品浏览窗层序最高，先关它
+                if (GsPopup.IsOpen) { GsPopup.Hide(); return; }
+                if (GsCtxMenu.IsOpen) { GsCtxMenu.Hide(); return; }
+                if (GsKeybinds.IsOpen) { GsKeybinds.Hide(); return; }
+                if (GsSettings.IsOpen) { GsSettings.Hide(); return; }
+                if (GsGearPop.IsOpen) { GsGearPop.Hide(); return; }
+                if (GsAxisPop.IsOpen) { GsAxisPop.Hide(); return; }   // 之前漏了，Esc 关不掉轴弹窗
+                if (GsEspPreview.CloseTopLayer()) return;             // ESP 预览侧窗的齿轮/帮助/管理面板
+                var w = GsWindow.Instance;
+                if (w != null && w.Visible) w.SetVisible(false);
+            }
+        }
+
+        void LateUpdate()
+        {
+            // EFT 的 CursorController 每帧都会把光标锁回准星。只在开窗那一刻设一次会被它盖掉，
+            // 表现就是菜单弹出来了、鼠标却拖不动点不着。所以在帧末持续压住，直到窗口关闭。
+            var w = GsWindow.Instance;
+            if (w == null || !w.Visible) return;
+            if (Cursor.lockState != CursorLockMode.None) Cursor.lockState = CursorLockMode.None;
+            if (!Cursor.visible) Cursor.visible = true;
+        }
+    }
+}

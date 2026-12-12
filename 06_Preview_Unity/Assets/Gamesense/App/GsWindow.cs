@@ -1,0 +1,327 @@
+// GsWindow.cs — 窗口总装：阴影 + 圆角底 + 侧栏 + 顶栏 + 页面宿主 + 拖动 + 入场动画
+using System;
+using System.Collections.Generic;
+using UnityEngine;
+using UnityEngine.EventSystems;
+using UnityEngine.UI;
+
+namespace Gamesense.UI
+{
+    public class GsWindow : MonoBehaviour
+    {
+        public static GsWindow Instance { get; private set; }
+
+        public Canvas Canvas { get; private set; }
+        public UiSchema Schema { get; private set; }
+
+        RectTransform _root;      // Canvas 根
+        RectTransform _win;       // 830×580
+        RectTransform _pageHost;
+        GameObject _cfgPage;
+        GsSidebar _sidebar;
+        readonly Dictionary<string, GsPageView> _pages = new Dictionary<string, GsPageView>();
+        string _current;
+        bool _dragging;
+        Vector2 _dragOffset;
+
+        float PageW => GsTheme.WinW - GsTheme.SideW - GsTheme.MainPadH * 2f;
+        float PageH => GsTheme.WinH - GsTheme.TopbarH - 10f - GsTheme.MainPadH;
+
+        public static GsWindow Create(UiSchema s, Transform parent = null)
+        {
+            if (Instance != null)
+            {
+                // Destroy 要等到帧末，先关掉，否则新旧两个窗口会同帧叠在一起
+                Instance.gameObject.SetActive(false);
+                UnityEngine.Object.Destroy(Instance.gameObject);
+            }
+            GsUI.EnsureEventSystem();
+
+            // schema 里 t:"act" 的动作按钮全靠这个回调，之前从没接过 → 17 个 act 按钮全是死的
+            GsRowFactory.BindActHandler(GsActions.Run);
+
+            var go = new GameObject("GamesenseUI");
+            if (parent != null) go.transform.SetParent(parent, false);
+            var w = go.AddComponent<GsWindow>();
+            w.Schema = s;
+            w.Build();
+            Instance = w;
+            return w;
+        }
+
+        void Build()
+        {
+            Canvas = GsUI.MakeCanvas("GsCanvas", 8000, transform);
+            Canvas.transform.SetParent(transform, false);
+            _root = (RectTransform)Canvas.transform;
+
+            // ---------- 阴影 ----------
+            var shadow = GsUI.Img(_root, "shadow", Color.white);
+            var sp = GsSprites.SoftShadow((int)GsTheme.WinRadius, 30, 0.62f);
+            shadow.sprite = sp;
+            shadow.type = Image.Type.Sliced;
+            shadow.raycastTarget = false;
+            var shRt = shadow.rectTransform;
+            shRt.anchorMin = shRt.anchorMax = new Vector2(0.5f, 0.5f);
+            shRt.pivot = new Vector2(0.5f, 0.5f);
+            shRt.sizeDelta = new Vector2(GsTheme.WinW + 80f, GsTheme.WinH + 100f);
+            shRt.anchoredPosition = new Vector2(0f, -18f);
+
+            // ---------- 窗口体 ----------
+            _win = GsUI.Rect(_root, "window");
+            _win.anchorMin = _win.anchorMax = new Vector2(0.5f, 0.5f);
+            _win.pivot = new Vector2(0.5f, 0.5f);
+            _win.sizeDelta = new Vector2(GsTheme.WinW, GsTheme.WinH);
+            _win.anchoredPosition = Vector2.zero;
+
+            // 1px 外描边
+            var edge = GsUI.Img(_win, "edge", new Color(1f, 1f, 1f, 0.04f));
+            var ert = edge.rectTransform;
+            ert.anchorMin = Vector2.zero; ert.anchorMax = Vector2.one;
+            ert.offsetMin = Vector2.zero; ert.offsetMax = Vector2.zero;
+            edge.sprite = GsSprites.RoundRect((int)GsTheme.WinRadius);
+            edge.type = Image.Type.Sliced;
+
+            var bg = GsUI.Img(_win, "bg", GsTheme.Bg);
+            var brt = bg.rectTransform;
+            brt.anchorMin = Vector2.zero; brt.anchorMax = Vector2.one;
+            brt.offsetMin = new Vector2(1f, 1f); brt.offsetMax = new Vector2(-1f, -1f);
+            bg.sprite = GsSprites.RoundRect((int)GsTheme.WinRadius - 1);
+            bg.type = Image.Type.Sliced;
+            bg.raycastTarget = true;
+
+            // 拖动
+            var drag = bg.gameObject.AddComponent<GsPointer>();
+            drag.DownE = e =>
+            {
+                _dragging = true;
+                RectTransformUtility.ScreenPointToLocalPointInRectangle(
+                    _root, e.position, null, out var local);
+                _dragOffset = _win.anchoredPosition - local;
+            };
+            drag.DragE = e =>
+            {
+                if (!_dragging) return;
+                RectTransformUtility.ScreenPointToLocalPointInRectangle(
+                    _root, e.position, null, out var local);
+                _win.anchoredPosition = local + _dragOffset;
+                if (shadow != null)
+                    shRt.anchoredPosition = new Vector2(_win.anchoredPosition.x, _win.anchoredPosition.y - 18f);
+                GsEspPreview.Place();          // 透视页的 ESP 预览侧窗跟着主窗口一起走
+            };
+            drag.UpE = e => _dragging = false;
+
+            // ---------- 侧栏 ----------
+            _sidebar = GsSidebar.Build(_win, Schema, SwitchPage);
+
+            // ---------- 主区 ----------
+            float mainX = GsTheme.SideW;
+            float mainW = GsTheme.WinW - mainX;
+            var main = GsUI.Place(_win, "main", mainX, 0f, mainW, GsTheme.WinH);
+
+            var topHolder = GsUI.Place(main, "top", GsTheme.MainPadH, 0f,
+                                       mainW - GsTheme.MainPadH * 2f, GsTheme.TopbarH);
+            GsTopbar.Build(topHolder, OnSave, OnSettings);
+
+            _pageHost = GsUI.Place(main, "pages", GsTheme.MainPadH,
+                                   GsTheme.TopbarH + 10f, PageW, PageH);
+
+            // 首页
+            string first = null;
+            for (int i = 0; i < Schema.Tabs.Count; i++)
+                if (Schema.Tabs[i].Active) { first = Schema.Tabs[i].Page; break; }
+            if (string.IsNullOrEmpty(first) && Schema.Tabs.Count > 0) first = Schema.Tabs[0].Page;
+            if (!string.IsNullOrEmpty(first)) SwitchPage(first);
+
+            // 透视页右侧的「交互式 ESP 预览」侧窗：建好后接上主窗口，位置靠它算
+            GsEspPreview.Attach(_win);
+            GsEspPreview.SetPage(_current);
+
+            // ---------- 入场 ----------
+            var cg = _win.gameObject.AddComponent<CanvasGroup>();
+            cg.alpha = 0f;
+            var start = new Vector2(0f, -6f);
+            _win.anchoredPosition = start;
+            GsTween.Run("winin", 0f, 1f, GsTheme.TWinIn, t =>
+            {
+                if (cg == null) return;
+                cg.alpha = t;
+                if (_win != null) _win.anchoredPosition = Vector2.Lerp(start, Vector2.zero, t);
+            }, () =>
+            {
+                if (cg != null) cg.alpha = 1f;
+                if (_win != null) _win.anchoredPosition = Vector2.zero;
+            });
+        }
+
+        public void SwitchPage(string id)
+        {
+            if (string.IsNullOrEmpty(id) || id == _current) return;
+            var page = Schema.FindPage(id);
+
+            // configs 页不是 schema 驱动的：HTML 里它只有一个空的 #cfgList，
+            // 内容全由 JS 现算，所以提取器抓不到任何 card，必须单独建。
+            if (page == null)
+            {
+                if (id != "configs") return;
+                for (int i = 0; i < _pageHost.childCount; i++)
+                    _pageHost.GetChild(i).gameObject.SetActive(false);
+                if (_cfgPage == null)
+                    _cfgPage = GsConfigs.Build(_pageHost, PageW, PageH);
+                _cfgPage.SetActive(true);
+                _cfgPage.transform.SetAsLastSibling();
+                _current = id;
+                _sidebar.SetActive(id);
+                GsEspPreview.SetPage(id);      // 只有 players 页才显示 ESP 预览侧窗
+                return;
+            }
+
+            for (int i = 0; i < _pageHost.childCount; i++)
+                _pageHost.GetChild(i).gameObject.SetActive(false);
+
+            if (!_pages.TryGetValue(id, out var view) || view == null)
+            {
+                view = GsPageView.Build(_pageHost, page, PageW, PageH,
+                                        OnRowChanged, OnRowGear, OnRowAxis, null);
+                _pages[id] = view;
+            }
+            view.gameObject.SetActive(true);
+            view.transform.SetAsLastSibling();
+            _current = id;
+            _sidebar.SetActive(id);
+            GsEspPreview.SetPage(id);              // 只有 players 页才显示 ESP 预览侧窗
+        }
+
+        void OnSave()
+        {
+            // 网页顶栏 Save 的真值：persist() 写盘 + notify("配置","配置保存成功")
+            bool ok = GsConfigIO.Save(GsConfigIO.DefaultName);
+            GsNotify.Notify(
+                GsI18n.T("cfgTitle", "Configs"),
+                ok ? GsI18n.T("cfgSavedMsg", "Config successfully saved.")
+                   : GsI18n.T("cfgSaveFail", "Save failed."),
+                ok ? 3f : 3.5f);
+        }
+
+        void OnSettings()
+        {
+            GsSettings.Show();
+        }
+
+        void OnRowChanged(RowDef r)
+        {
+            // 预览稿只维护状态，真实功能在插件侧
+        }
+
+        void OnRowGear(RowDef r)
+        {
+            if (string.IsNullOrEmpty(r.Gear)) return;
+            if (Schema.Gear == null || !Schema.Gear.ContainsKey(r.Gear)) return;
+            GsGearPop.Show(r.Gear, Schema.Gear[r.Gear]);
+        }
+
+        void OnRowAxis(RowDef r)
+        {
+            if (string.IsNullOrEmpty(r.Axis) || Schema.Axis == null) return;
+            if (!Schema.Axis.ContainsKey(r.Axis)) return;
+            GsAxisPop.Show(r.Axis, Schema.Axis[r.Axis], GsI18n.T(r.Key, r.Text));
+        }
+
+        /// 语言切换后整体重建
+        /// 顶栏搜索：按功能名筛当前可见的行（对应 CSS .row.filtered{display:none}）
+        public static string CurQuery = "";
+
+        public static void ApplyFilter(string q)
+        {
+            q = (q ?? "").Trim();
+            CurQuery = q;
+            GsRowFilter.All.RemoveAll(x => x == null);
+            for (int i = 0; i < GsRowFilter.All.Count; i++)
+            {
+                var f = GsRowFilter.All[i];
+                if (f == null) continue;
+                bool ok = q.Length == 0
+                          || (f.Text ?? "").IndexOf(q, System.StringComparison.OrdinalIgnoreCase) >= 0;
+                if (f.gameObject.activeSelf != ok) f.gameObject.SetActive(ok);
+            }
+        }
+
+        public void RebuildAll()
+        {
+            GsHotkeys.Clear();      // 旧 Entry 指向即将销毁的控件，先清干净
+            foreach (var kv in _pages)
+                if (kv.Value != null) UnityEngine.Object.Destroy(kv.Value.gameObject);
+            _pages.Clear();
+            _cfgPage = null;      // 配置页挂在 main 下面，会一起被销毁，这里不清就会指向已销毁对象
+
+            var pos = _win.anchoredPosition;
+            string cur = _current;
+            _current = null;
+
+            // 先收集再销毁，避免边遍历边改层级
+            var doomed = new List<GameObject>();
+            for (int i = 0; i < _win.childCount; i++)
+            {
+                var c = _win.GetChild(i);
+                if (c.name == "sidebar" || c.name == "main") doomed.Add(c.gameObject);
+            }
+            for (int i = 0; i < doomed.Count; i++) UnityEngine.Object.Destroy(doomed[i]);
+
+            _sidebar = GsSidebar.Build(_win, Schema, SwitchPage);
+            float mainX = GsTheme.SideW;
+            float mainW = GsTheme.WinW - mainX;
+            var main = GsUI.Place(_win, "main", mainX, 0f, mainW, GsTheme.WinH);
+            var topHolder = GsUI.Place(main, "top", GsTheme.MainPadH, 0f,
+                                       mainW - GsTheme.MainPadH * 2f, GsTheme.TopbarH);
+            GsTopbar.Build(topHolder, OnSave, OnSettings);
+            _pageHost = GsUI.Place(main, "pages", GsTheme.MainPadH,
+                                   GsTheme.TopbarH + 10f, PageW, PageH);
+            if (!string.IsNullOrEmpty(cur)) SwitchPage(cur);
+            _win.anchoredPosition = pos;
+            // 重建后行都是新的，之前输入的搜索词要重新套一遍，否则搜索框有字但列表全显示
+            if (!string.IsNullOrEmpty(CurQuery)) ApplyFilter(CurQuery);
+        }
+
+        CursorLockMode _prevLock = CursorLockMode.None;
+        bool _prevCursorVisible = true;
+
+        public void SetVisible(bool v)
+        {
+            if (gameObject.activeSelf == v) return;
+
+            if (v)
+            {
+                // 游戏里鼠标被 EFT 锁在准星上，不解锁的话窗口弹出来也是拖不动、点不着。
+                // 记下开窗口之前的状态，关的时候原样还回去，免得把游戏的锁定逻辑打乱。
+                _prevLock = Cursor.lockState;
+                _prevCursorVisible = Cursor.visible;
+                Cursor.lockState = CursorLockMode.None;
+                Cursor.visible = true;
+                gameObject.SetActive(true);
+                return;
+            }
+
+            CloseFloatingLayers();
+            gameObject.SetActive(false);
+            Cursor.lockState = _prevLock;
+            Cursor.visible = _prevCursorVisible;
+        }
+
+        /// <summary>关主窗时把挂在独立 canvas 上的浮层一起收掉，免得下次打开还叠着上一轮的弹层。</summary>
+        static void CloseFloatingLayers()
+        {
+            GsTip.Hide();                       // 功能简介挂在常驻节点上，不跟着窗口一起隐藏
+            if (GsItemBrowser.IsOpen) GsItemBrowser.Hide();
+            if (GsPopup.IsOpen) GsPopup.Hide();
+            if (GsCtxMenu.IsOpen) GsCtxMenu.Hide();
+            if (GsKeybinds.IsOpen) GsKeybinds.Hide();
+            if (GsSettings.IsOpen) GsSettings.Hide();
+            if (GsGearPop.IsOpen) GsGearPop.Hide();
+            if (GsAxisPop.IsOpen) GsAxisPop.Hide();
+            GsEspPreview.CloseTopLayer();
+        }
+
+        public bool Visible => gameObject.activeSelf;
+        public void Toggle() => SetVisible(!Visible);
+    }
+}

@@ -1,216 +1,275 @@
-# 06_Preview_Unity · 打开与验收（zhang 专用）
+# Unity 侧 UI 重写 · 验收说明
 
-> 目录名沿用旧编号：网页预览现在是 `06_UI_Preview_Web`，本工程仍是 `06_Preview_Unity`，
-> 两者同属"06 预览组"。下面各节正文里提到的 `05_UI_Preview` 都指现在的 `06_UI_Preview_Web`，
-> `Backup\` 指现在的 `_backup\`。
+日期：2026-12-12
+目标：让 `06_Preview_Unity` 里 Play 出来的界面，尽量 1:1 接近 `06_UI_Preview_Web/index.html` 的浏览器效果。
 
-## 怎么打开
+---
 
-1. Unity Hub 用 **6000.5.7f1** 打开本目录（不要升到 6.6，工程锁这个版本）。
-2. 直接点 **Play**。不需要打开任何场景 —— 整套 UI 由 `Assets/Gamesense/Core/PreviewBootstrap.cs` 在运行时生成。
-3. Game 视图分辨率随便设：窗口固定 830×580（和 HTML 同尺寸），视口比它小时会整体等比缩小，不会被裁边。
-4. 退出 Play 就全清掉，工程里不留脏数据。
+## 本轮（12-12 晚）：补缺口 + 全中文 + 呼出键 + 目录整理
 
-## 这一轮（排版 + 拖动）
+推平重建那一轮（下面第二节起）把骨架立起来了，但验收时发现七处"看着有、其实没接"。这一轮全部补齐，
+现在 **32 个脚本 / 9,524 行**，编译 clean、结构审计 8 项全绿。
 
-**排版**
-- **主页面改成两列网格**（这是最大的偏差）：HTML 的 `.page-panel.active` 是 `grid-template-columns:1fr 1fr`，卡片按 左→右 落位、每行对齐到较高那张的底边。ESP 页现在是 `MAIN | BOX` / `SKELETON | INFO` / `CHAMS |`，战斗页是 `AIMBOT·LEGIT | COMBAT·LIGHT`，物资页单列左起。卡片宽 302、间距 12，世界页仍是 301 + 14。
-- 滑条按 CSS 修：`.slider-row` 里 label 和滑条各占一半（flex:1），值框固定 46、圆点 11px、间距 12；世界页那套仍是滑条 104 + 值框 42 + 间距 7。
-- 下拉框底色从 `#08090E` 改成 `.combo` 真正的 `#0A0F19` 加 1px `rgba(255,255,255,.06)` 边框；世界页下拉高 28。
-- 战斗页子页签重做：选中是 `rgba(accent,.14)` 蓝底 + 圆角 6 + 下方 2px accent 短横线，字号 13 加粗，间距 2。
-- 「锁定提示」默认不显示（HTML 里 `.lock-note` 只在暴力页开启时才出现），所以 COMBAT · LIGHT 现在是 4 行。
+### 1. 顶栏「保存」是空壳
 
-**i18n**
-- 补 `Misc → 杂项`、`Light → 演技`，`Rage` 从「狂暴」改成 HTML 里的「暴力」。
+点下去 Console 只打一行"预览稿未接实际存档"，右上角也没有通知卡片。网页版真值是 `persist()` 写盘 + `notify()`。
 
-**拖动**
-- 抓手：侧栏品牌区 + 顶栏空白处（和 HTML 绑 `.brand` / `.topbar` 一致），拖出边界会被夹回画布内。
-- 按钮、滑条、开关上按下不会被当成拖窗口（按钮挂了空拖拽拦截）。
-- 拖动时右侧 ESP 侧窗、设置窗按固定间距跟着走；松手后位置记住，切页面不会跳回中心。
+新增 `App/GsConfigIO.cs`（208 行）：
 
-**侧窗**
-- 去掉了上一版我自己加的蓝色 ESP 方框示意 —— HTML 的 `.esp-stage` 里就是一张干净立绘，没有框。侧窗顶边距从 30 调到 40。
+- 只存**有状态的控件**（开关 187 / 滑条 51 / 单选 34 / 多选 10 / 色点 1 = 283 项），齿轮项不存（网页也不存）
+- key 用 `页.块.列.卡.行` 五级数字坐标，不用行文字 —— 切语言不会错位
+- 落盘 `Application.persistentDataPath/Gamesense/default.cfg`，纯文本可记事本查看
+  （实际路径 `C:\Users\<你>\AppData\LocalLow\DefaultCompany\06_Preview_Unity\Gamesense\default.cfg`）
+- `GsBootstrap.Boot` 建窗前 `Load()`，开机套回上次状态
+- 接了四处：顶栏 ▣ 保存、配置页工具栏「保存」、配置页每行「保存」、开机载入
+- 失败弹「保存失败。」不再静默
 
-## 这一轮（截图错位之后）修的三处
+自检：283 项路径全部唯一、滑条值都在 min-max 内、多选勾选长度与选项数一致，0 问题。
 
-1. **整体缩放没生效** —— 之前 `GsCanvasFit` 拿不到 `CanvasScaler`（加组件顺序导致 `Awake` 里 `GetComponent` 返回 null，组件直接不工作），所以窗口按 1:1 画在 686×486 的 Game 视图里，左右都被裁掉。现在改成**直接写 `Canvas.scaleFactor`**，不再依赖 CanvasScaler，并带空引用兜底；缩放基准取「窗口 830 + 侧窗 300 + 间距 18 = 1148」，所以侧窗出现时整组也能完整落在视口内，切换页面不会跳缩放。
-2. **滑条渲染成一坨大色块** —— 旧实现用 anchor 拉伸算填充宽度，实际跑出来 rect 变形（截图里「渲染距离」的蓝色大块、「填充方框」行的深色块都是它）。改成**轨道 / 填充 / 圆点全部绝对坐标**，宽度 `frac × sliderW` 直接写死，不再受拉伸影响。
-3. **背景与侧窗观感** —— 页面底色改成和浏览器预览页一样的 `#5A6E78`，窗口阴影用三层半透明近似 CSS 的 `0 24px 60px rgba(0,0,0,.55)`；侧窗里的人形改成「四条 1.5px 细边 + 顶部血条」的 ESP 框，不再用半透明蓝色实心块盖住立绘。
+### 2. 功能简介只有 242 条，且中英串表
 
-## 这一版包含的改动（和你 HTML 里验收过的一致）
+网页 309 条，Unity 只抓到 242 条。根因是提取器用一条正则把 `TIPS` 的 `en:{...}` 和 `zh:{...}` 混在一起抓，
+后面的 zh 覆盖前面的 en —— 英文模式下会冒出中文简介。
+
+改成 `_tips_block()` 分块抓，schema 导出 `tips`（中）+ `tips_en`（英）两张表，
+`GsI18n.Tip(key)` 按当前语言选表、缺了互退。现在 **309 / 309**，补齐 67 条。
+
+交互也照网页重做：触发区从整行收窄到 label（行右侧开关滑条不再误触）、悬停 0.45s 才弹、
+淡入 0.12s 带 2px 上移、淡出 0.10s 从当前 alpha 起算、样式对齐 `.tip`（圆角 6 / rgba(9,11,17,.97) / 1px 边框）。
+
+### 3. 视角页右侧的交互式 ESP 预览整块没写
+
+网页 `透视绘制` 页右栏有 300×500 的预览侧窗，24 个元素点了就真画。Unity 侧一直缺。
+
+新增 `App/GsEspPreview.cs`（720 行）：24 个标记层（主要 6 / 标记 14 / 物品 4）+ 骨骼 12 段折线 + 8 个关节，
+齿轮下拉 5 项动画开关（残影 / 脉冲 / 扫描线 / 抖动 / 淡入淡出）、帮助卡、底部「管理元素」面板。
+角色图从 HTML 的 base64 解出（`Resources/esp_model.png`，90,744 字节，250×383）。
+只在透视页出现，切页自动关。
+
+### 4. 齿轮面板三类控件不显示
+
+| 现象 | 根因 |
+| --- | --- |
+| 手雷预测前 3 行（破片/烟雾/闪光弹）整行空白 | `"multi"` 在 `GearSpec.Kind` 里落到 `default: Plain`，而 `GsGearPop` 的 switch 没有 `Plain` 分支 → 整行不画 |
+| 「铁片标记」「3D 框」「伤害数字」右侧的开关没了 | `col` 行只读 `v`（主色值），`sw`/`on` 两个字段没解析，`GearSpec` 连字段都没有 |
+| 「命中颜色」只画出一个色点 | `v2`（第二色点）没解析 |
+
+修完：`GearSpec` 补 `V2/Sw/On/Checked` 四个字段；`GsGearPop` 加 `multi` 分支（142px 宽，对齐 `.gear-pop .combo[data-multi]`）；
+`col` 行按网页顺序从右往左摆 开关 → 第二色点 → 主色点，换色抽成 `CycleColor()` + 六色 `Palette`。
+
+顺带对齐多选三处口径：分隔符 `·` 改逗号、空选显示 `Select`、勾选超两项折叠成「前两项, +N」。
+
+### 5. 侧栏分组标题不跟语言
+
+`GAME` / `VISUALS` / `MISC` / `CONFIG` 四个标题在中文模式下不动。schema 里 `groupGame` 这些 key 一直都在，
+`GroupDef` 也有 `Key` 字段，`I18N.zh` 里也有译文 —— 就差 `GsChrome.cs` 建标题那行没查表：
+
+```csharp
+// 原来
+gt.text = s.Groups[t.G].Text;
+// 现在
+gt.text = GsI18n.T(s.Groups[t.G].Key, s.Groups[t.G].Text);
+```
+
+现在显示 游戏 / 视觉 / 杂项 / 配置。
+
+### 6. 全中文适配审计
+
+按 VS Code 中文版的思路查了一遍：
+
+- `I18N.en` / `I18N.zh` 各 **597** 条，key 完全对齐，缺 0
+- 页面 `data-i18n` 引用 **470** 个，缺 key 0
+- `OPT_ZH` 补齐 `Left` / `Right` / `Auto`（「吸附到屏幕边缘」下拉在中文态显示英文）
+- 修：轴弹窗标题兜底硬编码英文、多选空态与兜底预览没走 `Opt()`
+- 修：提取器把 `<span class="preview">` 里的中文原文直接存进 schema 当初始值（覆盖 / 云层 / 关闭 / 全部移除 / 狙击准星,穿透 五条），
+  改成按 `data-index` 从英文选项名取，schema 里中文 preview 从 6 条降到 0
+- **有意保留英文**：品牌 `Gamesense` / `best cheat`、键帽名、枪弹型号、`Scav`/`Boss`/`BTR`/`HUD` 这类塔科夫术语、ESP 演示人名
+
+### 7. 呼出键与游戏内光标
+
+- 呼出键 Insert 不灵：笔记本小键盘 NumLock 打开时发的是 `Keypad0` 而不是 `Insert`。改成 **F12 主键 + Insert 备用**
+- **全工程原先零 Cursor 处理** —— 编辑器里看不出来，进游戏必挂：EFT 把鼠标锁在准星上，窗口弹出来拖不动点不着。
+  `SetVisible` 开窗记下原状态并解锁、关窗还原；`GsDriver.LateUpdate` 帧末持续压住（EFT 的 `CursorController` 每帧都会锁回去）
+- 关主窗时一并收掉所有浮层，原来关了再开会叠着上一轮的弹层
+
+### 8. 功能简介关窗残留
+
+关菜单后简介还留在屏幕上（关之前鼠标停在简介上）。根因：`GsTip` 挂在常驻节点上不归主窗管，
+`PointerExit` 又只在鼠标移动时触发，按 F12 时鼠标没动过。
+
+修：`GsTip` 记住宿主控件，`LateUpdate` 每帧确认宿主还在不在，没了立刻收；`CloseFloatingLayers()` 里也主动 `Hide()` 一次。
+这条同时管住了切页 / 切语言重建 / 卡片联动重建三种情况。
+
+### 9. 目录整理
+
+- 33 张自动截图 + 截图脚本 + 作废清单 → `_backup\web_screens_2026-12-12\`（53 个文件）
+- `06_UI_Preview_Web` 现在只剩 `index.html` / `ui_schema.json` / `README.md`
+- 验收方式改为：代码审查 + `check.ps1` 编译 + `audit.ps1` 结构审计
+
+### 当前数字
+
+| 项 | 值 |
+| --- | --- |
+| `index.html` | 491,411 字节 / 6,157 行 |
+| `ui_schema.json` | 170,152 字节（166 KB） |
+| 页 / tab / 子页签 / 卡 / 行 | 9 / 10 / 16 / 56 / 302 |
+| I18N 中英 | 597 / 597 |
+| 选项翻译 / 功能简介 | 159 / 309（中英各一份） |
+| 齿轮面板 / 项 | 15 / 66 |
+| Unity 脚本 | 32 个 / 9,524 行 |
+
+### 还没做（预览工程做不了）
+
+接插件本体时才能处理，`06_Preview_Unity` 里没有 EFT 程序集引用：
+
+- **Esc 冲突**：EFT 自己也监听 Esc，关菜单时会同时弹游戏的暂停菜单
+- **输入穿透**：菜单开着时鼠标点击会传给角色（开枪 / 走动）
+- **存档路径**：从 `Application.persistentDataPath` 改到 `BepInEx\config\Gamesense\`
+
+---
+
+## 一、这轮改了什么（推平重建，12-12 白天）
+
+原来是 15 个手写脚本、约 4,400 行，功能行、卡片、页签全部硬编码在 C# 里。
+HTML 一共 309 条功能行、56 张卡、16 个子页签，硬编码必然对不上，而且 HTML 一改就得跟着改一遍。
+
+所以**整个 `Assets/Gamesense` 推平重建**，改成数据驱动：
+
+```
+index.html  ──(Python 提取器)──▶  ui_schema.json  ──(Unity 通用渲染器)──▶  界面
+```
+
+- 结构、文案 key、控件参数、齿轮配置、轴行弹窗、悬停提示，全部从 HTML 抽成 `ui_schema.json`（142 KB）。
+- Unity 只负责"拿到数据怎么画"，不再关心具体是哪一行。
+- 以后 HTML 改了，重跑一次提取器 + 换掉 Resources 里的 json 就同步，不用改 C#。
+
+旧代码完整备份在：`D:\Gamesense\_backup\unity_gamesense_2026-12-12\`
+旧版验收文档：`D:\Gamesense\_backup\README_验收_2026-12-11_旧版.md`
+
+---
+
+## 二、文件结构（22 个文件 / 3,813 行）
+
+```
+Assets/Gamesense/
+├─ Core/                 基础层
+│  ├─ GsTheme.cs         全部 CSS 真值（颜色/尺寸/字号/时长），改外观只改这里
+│  ├─ GsEase.cs          缓动曲线（cubic-bezier(.22,1,.36,1) = OutQuint）
+│  ├─ GsTween.cs         补间引擎，所有时长自动除以 AnimSpeed
+│  ├─ GsSprites.cs       程序化贴图：圆角九宫格 / 圆 / 圆环 / 柔边阴影
+│  ├─ GsFonts.cs         运行时把 ttf 转 TMP 动态字体，segoeui + Deng + seguisym
+│  ├─ GsJson.cs          极简 JSON 解析（不引第三方库）
+│  ├─ GsSchema.cs        json → 内存模型（Page / Card / Row / GearSpec …）
+│  ├─ GsI18n.cs          中英切换，英文查 en 表，中文查 zh 表 + 下拉 OPT_ZH
+│  └─ GsUI.cs            建节点工具 + 指针事件汇总（GsPointer）
+├─ Widgets/              控件
+│  ├─ GsSwitch.cs        30×17 开关，圆钮 1.5→14.5px，.28s
+│  ├─ GsSlider.cs        3px 轨道 + 11px 白点 + 46×23 数值框，可拖
+│  ├─ GsCombo.cs         下拉 + 全局弹层（单选/多选都支持）
+│  ├─ GsMisc.cs          动作按钮 .act / 齿轮 .gear / 色点 .dotcol / 箭头 .chev / 悬停提示
+│  └─ GsScroll.cs        竖向滚动 + 3px 自绘滚动条
+├─ Build/                组装
+│  ├─ GsRowFactory.cs    一行（row / wr / slider-row 三种布局）
+│  ├─ GsCardFactory.cs   一张卡（head 绝对定位 + body 圆角深底）
+│  ├─ GsPageFactory.cs   一页（子页签条 + 两列卡片 + 滚动）
+│  └─ GsChrome.cs        左侧导航 + 顶栏（Save / 搜索 / 设置）
+├─ App/
+│  ├─ GsWindow.cs        窗口总装：阴影、圆角底、拖动、入场、页面切换
+│  ├─ GsPops.cs          齿轮弹层 + 轴行弹窗（物资感知 / 声音指示）
+│  ├─ GsSettings.cs      设置面板（语言 / 动画速度 / 界面缩放）
+│  └─ GsBootstrap.cs     运行时入口 + Insert 呼出
+└─ Resources/
+   ├─ ui_schema.json     ← 界面数据（从 HTML 生成，142 KB）
+   ├─ Fonts/             Deng.ttf / segoeui.ttf / seguisym.ttf
+   └─ Icons/
+```
+
+---
+
+## 三、怎么验收
+
+1. 打开 `D:\Gamesense\06_Preview_Unity`（Unity 6000.5.7f1）。
+2. **新建一个空场景**（工程里现在只留着 TMP 官方示例场景，别在那些场景里 Play）。
+3. 点 Play。
+4. 主界面自动出现；按 **Insert** 或 **F6** 收起 / 呼出；**Esc** 依次关弹层 → 关窗口。
+
+窗口固定 830×580，屏幕居中，按住空白处可拖动。
+
+---
+
+## 四、已经对齐的细节（可逐条对照 HTML）
 
 **外壳**
-- 窗口 830×580、圆角 7、侧栏 190、tab 170×31、顶栏 50、卡片 head 20、行高 34（世界页 31）
-- 页面深色底 + 窗口投影，会盖住 Game 视图的天空盒，观感和浏览器里一致
+- 830×580，圆角 7，底 `#060A12`，1px 外描边 `rgba(255,255,255,.04)`，柔边投影代替 box-shadow
+- 入场 0.32s：透明 0→1 + 下移 6px→0
 
-**ESP 侧窗（交互式预览）**
-- 只在「透视绘制」页出现，其它页完全不显示；出现时主菜单整体左移半个侧窗宽，保持“菜单 + 侧窗”整组居中
-- 打开设置窗时侧窗收起、位置让给设置窗，关掉设置窗自动回来
-- bar 上 ⚙ 是 5 项开关面板、`?` 是操作提示、底部「管理元素」展开 主要 / 标记 / 物品
+**侧栏（190 宽）**
+- `Gamesense` 19px 字重 800 字距 1.5、`best cheat` 10px 字距 2
+- 分组标题 GAME / VISUALS / MISC / CONFIG，12px、白 50%
+- tab 170×31、圆角 5、图标 13px + 文字 14px、选中底色 `rgba(11,18,35,.55)`
+- 切页时底色和文字色 0.28s 渐变，图标转 accent
 
-**世界页（两列四卡）**
-- 主功能：Field of view / Override zoom ⚙ / Force thirdperson ⚙ / Visual recoil / **移除效果（勾选多选，默认全不勾显示「关」）**
-- 环境：Night mode · Static props · Post processing（颜色点）/ Fog override ⚙ / Skybox override（色点+下拉）/ **Lighting：Disabled · Day · Noon · Night · Custom，选 Custom 后行内展开 0–24 时间滑条，实时显示 HH:00**
-- 世界 ESP：Bomb ⚙ / Weapons ⚙ / Grenades ⚙ / Crosshair
-- 其他：Hit marker ⚙ / Hit sound ⚙ / Bullet impact ⚙ / Grenade prediction ⚙ / Grenade proximity（色点）/ Asus walls / Asus models
+**顶栏（高 50）**
+- Save 按钮 100×30、圆角 4、底色 `#08090E`、12.5px 灰字，hover 变白
+- 右侧搜索框 152×28 + 设置齿轮，两者不重叠
+- 底边 1px 分隔线，下方留 10px
 
-**齿轮面板归属（按你纠正过的）**
-- 命中标记：爆头/身体/击杀音效 + 3D 标记 + 伤害标记 —— **没有音量**
-- 命中音效：颜色 + 命中颜色（双色点）+ **音量 76%**
-- 子弹落点：落点颜色 / 尺寸 / 淡出 / 仅本地 —— **没有 3D/伤害标记**
-- 手雷预测：破片手雷（F-1、RGD-5、M67、RGN、RGO、VOG-17、VOG-25、V40）/ 烟雾（M18、RDG-2B）/ 闪光（M7290、Zarya）+ **破片标记**颜色
-- 面板里的开关与勾选会记住，关掉再打开不会回到默认值
+**卡片**
+- `card-head` 绝对定位在左上，左偏移 12、高 20，前面 `◈` 10px accent
+- body 底 `#050910`、1px `rgba(255,255,255,.03)`、圆角 6、内边距 8/12/10
+- 卡与卡 12px；左右两列各 302 宽，按 buildPcols 的权重算法分列（和 HTML 同一套规则）
 
-**设置窗（右上角 ⚙，搜索图标右边）**
-- 关于信息 + Auto Save / Language（中英切换后窗口不关闭）/ Menu Scale（100 · 110 · 125）/ Anim Speed 滑条 / 主题三色
-- 下拉、多选、色板的浮层永远在最上层，且不会被窗口或面板盖住
+**行**
+- 常规行 34 高、上下 5、标签 13.5px、行间 1px `#0A0F19`（首行无线）
+- 开关行的标签：关＝灰 `#82858F`，开＝纯白（对应 CSS `.row:has(.switch)`）
+- 世界页用紧凑变体：行高 31、标签 12.5px、间距 7、滑条 104 宽
+- 滑条行：标签和轨道各占一半，右端 46×23 数值框
+- 长文本一律单行 + 省略号，和 CSS 的 nowrap / ellipsis 一致
 
-## 字体
+**控件**
+- 开关 0.28s，轨道 `#060A12` ↔ `#0B1223`，圆钮 14px，关＝灰、开＝accent
+- 滑条轨道 3px `#0B111C`，白点 11px，拖动吸附步进，数值 11px
+- 下拉 24 高、最小 138 宽、底色 `#0A0F19`、圆角 4、13px、右侧 `▾`
+- 动作按钮 `.act` 高 24、accent 16% 底 + 44% 描边、按下位移 1px
+- 齿轮 18×18、圆角 3、hover 白底
+- 弹层 0.16s 入场：透明 0→1 + 上移 4px→0
 
-`Assets/Gamesense/Resources/Fonts/`
-- `segoeui.ttf` —— 拉丁主字体（近似 HTML 的 Inter）
-- `Deng.ttf` —— 中文 fallback（等线）
-- `seguisym.ttf` —— 几何符号 fallback（⚙ ◈ ▣ ◍ ✦ ⊕）
+**页面**
+- 子页签内边距 6×14、圆角 6、13px 字重 600；选中白字 + accent 14% 底 + 底部 2px 下划线
+- 每页 0.30s 入场：透明 + 下移 10px + 缩放 .994→1
+- 锁定态（战斗页 Light 在 Rage 开启时）：非注释行整体降到 35% 不透明，标题变 accent
 
-运行时用这三份生成 TMP 动态字体资产并挂成 fallback 链，不需要手工做字体资产。
+---
 
-## 验收时如果不对
+## 五、这批还没做的（先说清楚）
 
-把 **Console 第一行红字** 发我就行，我按行号改。重点看这三种：
+1. **滑条数值框还不能手打数字** —— 目前只能拖。可编辑要接 TMP_InputField，下一批补。
+2. **顶栏搜索框只有外观**（含 hover），没有真的过滤功能。
+3. **配置页（configs）** 和 **设置面板内容**还没按 HTML 逐项对齐，目前是可用的简化版。
+4. **右侧 ESP 预览窗**（透视绘制页那张人形图）没做。
+5. **齿轮弹层的色点**点击只是循环几个预设色，没有取色板。
+6. 描述文字的高度是按字数估算行数的，个别长句可能多留白或少留白——指出哪张卡，我按卡调。
 
-- 中文变方块 → `Deng.ttf` 没导入成 Font
-- 图标变方块 → `seguisym.ttf` 没导入成 Font
-- 报 `ArgumentException` / `NullReferenceException` → 直接贴堆栈第一行
+---
 
-## 自动截图脚本
+## 六、改外观的正确姿势
 
-`Assets/Editor/AutoPlayShot.cs` 已改好：截完图只退出 Play 模式、写一个 `shot.done`，**不再 `EditorApplication.Exit(0)`**，
-所以不会再触发“Recovering Scene Backups”（以前那弹窗就是 Play 中强行退出、场景留脏造成的）。现在它跑完会停住，编辑器由人正常关窗口就行。
-需要我截图验证时再喊我，我不会自己开引擎。
+- 颜色 / 尺寸 / 字号 / 动画时长 → 只改 `Core/GsTheme.cs`
+- 某一类控件的结构 → 改对应的 `Widgets/Gs*.cs`
+- 界面内容（文案、行、控件类型、齿轮配置）→ **不要改 C#**，改 `index.html` 后重跑：
+  ```
+  python C:\Users\Administrator\Doubao\chats\2026-12-10\new-chat-2\_export_schema.py
+  ```
+  再把新的 `ui_schema.json` 拷到 `Assets/Gamesense/Resources/`
 
-## 这一轮（阴影 / 开关 / 拖动 / 侧窗 / 滑条）
+---
 
-反馈的五条 + 顺手适配的，全部改在这批文件里：
+## 七、离线编译校验
 
-1. **窗口阴影** —— 阴影原来是画在 canvas 上的独立元素，窗口一拖就留在原地，看着像“亮暗两块大圆角矩形错位”。
-   现在四层投影改成窗口的子级（`PreviewBootstrap.Build` 里的 `Shadow1..4`），窗口拖到哪影子跟到哪，参数按 CSS `0 24px 60px rgba(0,0,0,.55)` 近似。
-2. **Console 的 `MissingReferenceException: CanvasGroup has been destroyed`** —— `GsAnim` 的每条补间协程里都补了存活检查
-   （`PanelInCo / PopInCo / PulseCo / WindowInCo / KnobCo / SlideUpCo`），对象被 Destroy 后协程直接 `yield break`。
-3. **开关形状塌成方块** —— 根因是 30×17 的胶囊用 9-slice 圆角画，边框值比目标高度还大，象限被压缩。
-   现在 `UiFactory.RoundExact / GetPill` 按真实像素尺寸生成整图（`Image.Type.Simple`），开关、滑条圆点、色点、头像、设置窗三色点全走这条路。
-   同时对照 HTML 修正了开关配色：**开 = 轨道 `#0B1223` + 旋钮 accent；关 = 轨道 `#060A12` + 旋钮 `#82858F`**，1px inset 描边，圆角 10。
-4. **管理元素面板** —— 重写成 HTML `.esp-manage` 的形态：贴侧窗底部整宽升起、底色 `#0B0E15`、顶部 1px 白 7% 分隔、向上投影、
-   标题「管理元素」+ ✕、三组（主要 / 标记 / 物品，共 20 个标签）按词宽自动换行，点标签在 90% / 28% 之间切。
-   默认不显示，点底部「管理元素」才出来。
-5. **公式化齿轮小面板没背景** —— 底色改成 `#0B0E15` + 1px 白 8% 边框 + 圆角 6 + 投影，不再和页面同色。
-   侧窗齿轮下拉也一并按 HTML 修了（280 宽、行高 38、字号 12.5），`?` 帮助改成真正的浮卡（238 宽），三个浮层互斥。
-6. **地图页 / 准星 / 杂项 / 商人页的卡片还是全宽** —— 改成 302 宽左列（和 CSS grid 的两列落位一致）。
-7. **主题色切换后按钮不变色** —— 三色点回调里会整窗重建；同时修了重建把设置窗顶掉的问题：重建前后记录/恢复设置窗的开关状态和拖动位置。
-8. **设置窗不能拖** —— 加了 `GsSettingsDrag`，抓标题条空白处可单独拖设置窗（不影响主菜单），拖过之后固定在你放的位置，并夹在画布内。
-9. **滑条拖动生硬** —— 圆点和填充改成阻尼跟随（指数逼近，`~30/s`）：拖动跟手但不硬跳，点轨道是一小段顺滑滑行；值框数字仍然即时。
-10. **侧窗立绘偏小** —— 按 HTML `.esp-stage img{width:236px}` 改成 236 宽（高按原图比例 ≈361），底部对齐 + 距底 12；
-    舞台背景换成程序生成的径向渐变（`radial-gradient(125% 72% at 50% 40%, #0E121A → #080A0F → #05070B)`），
-    脚下补了一层柔和投影近似 `drop-shadow(0 20px 28px rgba(0,0,0,.6))`，并去掉 Unity 侧多出来的“Scav · 24m”那行字（HTML 没有）。
+不启动 Unity 也能查语法错误：
 
-拆开看：改到的文件是 `PreviewBootstrap.cs`、`Overlays.cs`、`GsControls.cs`、`GsAnim.cs`、`GsGearPanel.cs`、`GsI18n.cs`、`PreviewTheme.cs`、`UiFactory.cs`、`GsWindowDrag.cs`、`MainContent.cs`、`Assets/Editor/AutoPlayShot.cs`。
-离线编译 `OK: compiled clean`，没开引擎。你 Play 之后重点看这四处：拖窗口时影子跟不跟、开关是不是胶囊、侧窗底部管理元素面板、以及设置窗能不能拖。
+```
+pwsh -NoProfile -File D:\Gamesense\_offlinecheck\check.ps1
+```
 
-## 再修三处（滑条对位 / 设置下拉 / 动画速度档位）
-
-- **滑条和鼠标对不上**：根因是 `GsSliderDrag.Map()` 里写成了 `(p.x + w*0.5) / w`，但滑条轨道的 pivot 是左上角，
-  local 坐标原点本来就在左边缘——等于把比例整体推了半格再 `Clamp01`，拖到一半就顶到底。
-  现在按 `rect.xMin` 归一化。顺带把拖动改成按住期间 1:1 直跟（`_hold` 标志），阻尼只留给“点轨道跳转”那一小段滑行。
-- **设置窗的下拉是假下拉**：Language / Menu Scale 原来点一下循环切值，现在改成真下拉
-  （`GsControls.Combo`，152 宽、带 ▾，点开出 English/中文、100%/110%/125% 选项，和 HTML `bindSetCombo` 同款）。
-- **动画速度只有 0/1/2 三档**：两个原因叠一起——范围是 0.3–2.0，值框又是 `Mathf.RoundToInt` 取整。
-  现在按 HTML 改成 **0.5–2.0、0.1 一档、值框一位小数（1.0）**；省略参数仍按整数显示，不影响其它滑条。
-## 这一轮（第三波：全量核查 `index.html` 后一次性补齐）
-
-这轮不再一件一件改，而是把 `05_UI_Preview/index.html` 的 CSS 真值逐段读了一遍（`:root` 到 `.notif`），
-把 C# 侧缺的动画、没适配的色值尺寸、以及会顶出框的文字一起改完。改了这些：
-
-**动画（HTML 有 transition / keyframes，之前 C# 没有的）**
-1. **页切换入场** `pageIn`：切任意 tab、切 Light↔Rage 子页，都有 0.30s 淡入 + 上移 10px + `scale .994→1`（`GsAnim.PageIn`）。首帧不播。
-2. **侧栏 tab 背景过渡 0.28s**：常态透明 → hover 白 2% → 选中 `#0B1223` 55%，三态带缓动（新增 `GsStateHover`）。
-3. **所有 hover 改成真过渡 0.14–0.16s**：`GsHover` 重写成补间版，能同时过渡底色和文字色；顶栏 Save / 齿轮、侧窗 ⚙ / ?、齿轮下拉行、色点、配色点、配置行全部接上。
-4. **色点放大**：hover `scale 1.15`（`GsHoverScale`），世界页色点 hover 出一圈白环。
-5. **浮层改“从上落下”**：侧窗齿轮下拉、`?` 帮助卡按 `.esp-pop` 的 `translateY(-7px) + scale .985` 落下（`GsAnim.DropIn`）。
-6. **子页签 Light/Rage** 换成三态过渡版（常态透明/灰字，hover 白字，选中 accent 14% 底 + 白字 + 2px 下划线）。
-
-**配色 / 尺寸适配（之前是旧值）**
-7. **侧栏 tab 配色错了**：HTML 里图标**恒为 accent**（未选中 85% 不透明、选中 100%）、文字**恒为白**。
-   之前 C# 把未选中的图标和文字都涂成灰色，整列看着发灰 —— 这是“按钮颜色没适配”的主因，已改。
-8. **顶栏 Save 按钮**补 1px 边框（`.nl-btn` 有 border），hover 时字色 `text-disabled → 白`。
-9. **齿轮按钮** `radius 6`、字号 15、hover 出 `field` 底色（原来是 4 圆角 + 只变字色）。
-10. **设置窗整块按 CSS 重排**：底色 `#090B12`（原来是主背景 `#060A12`）+ 1px `白 13%` 边框 + `radius 6`；
-    标题条 40 → **32**，`✕` 改 20×20 `radius 4` + hover 白 5% 底；Logo 26px/ls2 → **23px / 800 / ls 4.5**；
-    信息行 11px → **12.5px 行高 24**，值加粗；版权行 10px → **11.5px**。
-11. **设置行 44 → 38 高**，下拉框统一 **152×26**（`.s-val`），`▾` 11px。
-12. **动画速度滑条**按 `.sw-slider-box`：滑条 **112 宽**、右侧值改成 **26 宽 12px 的纯文字**（HTML 这里没有输入框外观）。
-13. **样式色点 16 → 13px**，选中态补白环（`.sw-dot.on` 的双层 box-shadow）。
-14. **行内齿轮 16 → 18px**、图标 13px（`.gear`），hover 白 8% 底 + 字变白。
-15. **世界页下拉** 28 高 / 12.5 号字（`.wr .combo`），普通页保持 24 / 13。
-16. **下拉选项**配色：选中 = accent 10% 底 + accent 字，hover = accent 14% 底 + 白字（原来是对白色 4%/6%）。
-17. **滑条右侧值框**补 1px 边框，hover 边框转 accent 45%（`.slider-val:hover`）。
-18. **空页提示**改居中 13px 灰字、80 高（`.page-panel .empty`）。
-19. **侧栏图标** Combat 用 `✛`、Configs 用 `📁`（原来写成 `+` 和 `◈`）。
-20. **窗口投影** 4 层 → 5 层、每层 0.11（更像 CSS `0 24px 60px rgba(0,0,0,.55)`）。
-
-**文字顶出框（这轮重点排查的）**
-21. **世界页每行标签**宽度改按“到右侧控件左缘”精确算，并加 `nowrap + 省略号`（`.wr .label` 就是 `text-overflow:ellipsis`）。
-    之前标签拿的是整行宽度，长中文会直接压到滑条/开关/下拉上。
-22. **普通页所有行标签**（开关行/下拉行/滑条行/子菜单行/物资过滤）也统一加省略号保护；
-    **下拉预览文字**（`.combo .preview`）同样省略号，长选项不再溢出下拉框。
-
-**新功能 / 结构补齐**
-23. **配置页整页重写**（之前只有一行占位）：`— 我的物品` 标题 + 3 条配置卡（名称 14.5/600 + `1.0` accent 标签 + `最近修改` 时间 + `···` 三点菜单 + `加载` 主按钮 + `保存` 描边按钮）+ 底部居中 `市场 / 最近删除`。
-24. **配置页专属顶栏** `#cfgTop`（`保存` ghost / `最后修改` 下拉 150×30 / `创建` primary）：只在配置文件页顶栏出现，其它页仍显示单个 Save。
-25. **页面右侧 5px 细滚动条**（`.scroll-area` 的 `accent 38%` 圆头条），内容不超出时自动隐藏。
-26. **开关行文字联动改事件驱动**：`GsSwitchBox.Visual` 回调，行标签不再靠每帧 `Update` 轮询（一页几十行时的无谓开销）。
-
-改到的文件：`PreviewBootstrap.cs`、`MainContent.cs`、`Overlays.cs`、`GsControls.cs`、`GsCombo.cs`、`GsUI.cs`、`GsAnim.cs`、`UiFactory.cs`、`PreviewTheme.cs`。
-`pwsh -NoProfile -File D:\Gamesense\_offlinecheck\check.ps1` → `OK: compiled clean`（只剩 TMP `enableWordWrapping` 过时警告，无害）。**引擎没启动，等你手动开。**
-
-## 这一轮（滑条实时渲染 + 命中标记/命中音效归组）
-
-**1. 滑条拖动时画面不实时（根因找到了）**
-`GsSliderBox.Update()` 第一行是 `if (_hold || ...) return;` —— 拖动期间 `_hold` 是 `true`，于是整个 `Update` 直接跳过，
-而唯一一次 `ApplyAt` 发生在按下那一瞬间（`hold` 回调里）。结果就是：**拖动时值框数字在变，但圆点和填充条停在按下的位置不动，松手才跳过去。**
-这轮改了三处让它当帧就跟手：
-- `SetValue()` 里 `_hold` 时直接 `_fracNow = _fracTarget; ApplyAt()`（同一帧就画到新位置）；
-- `Update()` 不再整体 return，`_hold` 分支每帧对齐一次；
-- `GsSliderDrag` 新增每帧 `Update`，按住期间直接读 `Input.mousePosition` 重算比例，不再只依赖 `OnDrag` 的事件频率
-  （事件回调有时跟不上鼠标，看着就是一卡一卡的）。同时加了 `OnDisable` / 松开按键时的 `_hold` 复位，避免偶发卡在"按住"状态后再也没有缓动。
-
-**2. 命中标记 / 命中音效 两个齿轮面板的内容对调了**（HTML 与 Unity 两侧一起改）
-- **命中标记（hitmark）** 现在是标记类四项：`3D 标记`、`伤害标记`（色点 + 开关）、`颜色`、`命中颜色`（色点，命中颜色是双色点）。
-- **命中音效（hitsnd）** 现在是音效类四项：`爆头`、`身体命中`、`击杀音效`（材质下拉 Wood/Glass/Metal/Disabled）+ `音量`（0–100%，默认 76%）。
-- 改的位置：`index.html` 的 `GEAR_SPECS.hitmark / .hitsnd`（第 2128 行起），`GsGearPanel.cs` 的 `Spec("hitmark") / Spec("hitsnd")`。
-
-**3. 顺手两处**
-- 侧栏「配置文件」图标从 `📁` 改回 `◈`：Segoe UI Symbol 里没有 emoji 字形，Unity 侧会渲染成一个空心方块（你在截图里看到的那个蓝方块）。
-- 世界页「移除效果」那类多选行的预览文字走 `Ellipsis`，长文案（`闪光, 烟雾渲染, 后处理`）不再顶出下拉框。
-
-改到的文件：`GsControls.cs`、`GsGearPanel.cs`、`PreviewBootstrap.cs`、`05_UI_Preview/index.html`。
-`OK: compiled clean`。引擎没启动。
-
-> 提醒：`.cs` 是在 Unity 外部改的，**切回编辑器后先等它自动编译完（右下角进度条转完）再点 Play**，否则跑的还是旧程序集——上一张截图里「战斗」图标还是 `+`、配置图标还是方块，就是没重编译的表现。
-
-## 补：暴力 / 演技 互斥锁定（HTML 有、Unity 漏了）
-
-**症状**：在暴力页把「启用自瞄」打开，切回演技页，VS Code 里整页会置灰并弹出锁定提示，Unity 里该点还能点、改还能改。
-
-**原因**：`index.html` 第 1323–1332 行有一段 `syncCombatLock()`——
-暴力子页里只要有任意一个 `.switch.on`，就给演技子页加 `.locked`、给演技子页签加 `.muted`。
-C# 这边 BuildCombat 只写了注释「lock-note 只在暴力页开启时才出现」，**实际代码一行都没实现**。
-
-**现在补齐（照 CSS 282–290 行逐条对）**：
-- `.subpage.locked .lock-note{...}` → 演技页顶部加整宽提示条：accent 8% 底 + accent 35% 边框 + 圆角 6 + padding 8/10，
-  文字 12.5px accent（中英都有文案），平时 `SetActive(false)` 不占位，出现时把两列内容整体下推 44px；
-- `.subpage.locked .row, .slider-row{opacity:.35;pointer-events:none}` → 给演技页内容挂 `CanvasGroup`：`alpha .35` + `blocksRaycasts/interactable = false`；
-- `.subpage.locked .card-head{color:accent;opacity:.8}` → 两张卡片的标题转 `AccentA(0.8)`，解锁后回 `white .5`；
-- `.subtab.muted{opacity:.55}` → 演技子页签 `CanvasGroup.alpha = .55`。
-
-触发是事件驱动：订阅暴力页那 15 个开关的 `Visual` 回调（`GsSwitchBox.Toggle/SetOn` 里已在触发），
-**没有每帧轮询**。文件：`UI/MainContent.cs`（`ToggleRow` 改为返回 `GsSwitchBox`、`SubTabBox.SetMuted`、新增 `GsCombatLock`、`BuildCombat` 重排）。
-`OK: compiled clean`。
+成功会输出 `OK: compiled clean`。当前状态：通过。
