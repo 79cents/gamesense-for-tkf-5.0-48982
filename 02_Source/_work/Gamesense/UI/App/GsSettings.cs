@@ -602,10 +602,10 @@ namespace Gamesense.UI
         void RefreshLang()
         {
             Set(_barTitle, "setTitle", "关于 Gamesense");
-            Set(_copy, "swCopy", "Gamesense © 2026 · 仅供本地预览");
+            Set(_copy, "swCopy", "Gamesense © 2026 79c1nt");
             SetInfo(0, "swUser", "用户名", "best user", false, null);
             SetInfo(1, "swBranch", "其余分支", "预览版", true, "swBranchVal");
-            SetInfo(2, "swUpdated", "关于更新", "2026.12.11", false, null);
+            SetInfo(2, "swUpdated", "关于更新", "2026.12.12", false, null);
             SetInfo(3, "swLicense", "授权有效期", "永久", true, "swLicenseVal");
             Set(_labAuto, "setAutoSave", "自动保存");
             Set(_labLang, "setLanguage", "语言");

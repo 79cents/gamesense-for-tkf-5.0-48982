@@ -20,6 +20,7 @@ namespace Gamesense
     public sealed class Plugin : BasePlugin
     {
         public const string Guid = "com.gamesense.tarkov";
+        public const string Author = "79c1nt";
         public const string Version = "0.4.6";
 
         public static ManualLogSource LogSource;
@@ -92,7 +93,7 @@ namespace Gamesense
                     Gamesense.UI.GsConfigIO.ReleaseDefault();
 
                 // 身份无条件打印 —— 正式版和测试版混装时，这是日志里唯一能一眼看出装的是哪个的地方
-                LogSource.LogInfo("[Gamesense] v" + Version + "  配置目录：" + dir);
+                LogSource.LogInfo("[Gamesense] v" + Version + " by " + Author + "  配置目录：" + dir);
                 if (_debugLog.Value) LogSource.LogInfo("[Gamesense] DebugLog 已开启");
             }
             catch (Exception e)

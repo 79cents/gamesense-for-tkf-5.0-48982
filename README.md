@@ -2,12 +2,26 @@
 
 塔科夫 SPT 48982 的菜单 mod（BepInEx 6 + IL2CPP），UI 复刻 Neverlose Reloaded 风格。
 
-联系方式 QQ 群：1137658367
+作者 **79c1nt** ｜ 联系方式 QQ 群：1137658367
 
 > 单人离线环境（SPT）自用 mod，**不支持正版联机塔科夫**。
 
 **状态：已可在游戏内运行。** 当前正式版 `0.4.6`，UI 外壳、交互、配置持久化全部打通，
 游戏功能本身陆续在接。
+
+---
+
+## 署名出现在哪儿
+
+| 位置 | 内容 |
+| --- | --- |
+| dll 文件属性 → 详细信息 | 公司 `79c1nt`、版权 `Copyright © 2026 79c1nt`、文件版本 `0.4.6.0` |
+| 插件启动日志 | `[Gamesense] v0.4.6 by 79c1nt  配置目录：...` |
+| 菜单 → 设置 → 关于 | 底部版权行 `Gamesense © 2026 79c1nt` |
+
+署名写在 `Gamesense.csproj` 的 `<Authors>` / `<Company>` / `<Copyright>`，
+由 SDK 自动生成 AssemblyInfo（`GenerateAssemblyInfo` 已打开）。
+`Plugin.Author` 常量给日志用，`GsSettings` 里那行是界面上唯一的一处。
 
 ---
 

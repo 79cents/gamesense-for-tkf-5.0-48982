@@ -6,9 +6,18 @@
     <LangVersion>14.0</LangVersion>
     <AllowUnsafeBlocks>True</AllowUnsafeBlocks>
     <CheckForOverflowUnderflow>False</CheckForOverflowUnderflow>
-    <GenerateAssemblyInfo>False</GenerateAssemblyInfo>
+    <GenerateAssemblyInfo>True</GenerateAssemblyInfo>
     <RootNamespace>Gamesense</RootNamespace>
     <Version>0.4.6</Version>
+    <!-- 署名与文件属性：GenerateAssemblyInfo 打开后这些会写进 dll 的元数据 -->
+    <Authors>79c1nt</Authors>
+    <Company>79c1nt</Company>
+    <Product>Gamesense</Product>
+    <Copyright>Copyright © 2026 79c1nt</Copyright>
+    <Description>Gamesense —— Escape from Tarkov SPT 5.0 (48982) 离线插件</Description>
+    <!-- 不让 SDK 把 git commit 追加到版本号：版本号只由 _stamp.ps1 控制，
+         掺进 commit hash 会让正式版带 +xxxx、测试版不带，两边格式不一致 -->
+    <IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
     <!-- suppress the obsolete enableWordWrapping warnings from TMP wrapper -->
     <NoWarn>$(NoWarn);CS0618</NoWarn>
     <!-- 游戏安装目录（编译引用用；改机器时只改这里） -->
