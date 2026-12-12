@@ -489,7 +489,7 @@ namespace Gamesense.UI
             Set(_barTitle, "setTitle", "关于 Gamesense");
             Set(_copy, "swCopy", "Gamesense © 2026 79c1nt");
             SetInfo(0, "swUser", "用户名", "best user", false, null);
-            SetInfo(1, "swBranch", "其余分支", "预览版", true, "swBranchVal");
+            SetInfo(1, "swBranch", "其余分支", BranchFallback(), true, BranchKey());
             SetInfo(2, "swUpdated", "关于更新", "2026.12.12", false, null);
             SetInfo(3, "swLicense", "授权有效期", "永久", true, "swLicenseVal");
             Set(_labAuto, "setAutoSave", "自动保存");
@@ -500,6 +500,18 @@ namespace Gamesense.UI
 
         }
 
+        /// 当前跑的是哪个分支 —— 看 cfg 根目录名。
+        /// Plugin 把根指到 %APPDATA%\Gamesense（正式版）或 %APPDATA%\Gamesense-beta（测试版）；
+        /// 预览工程没有 Plugin 注入，走 persistentDataPath 默认路径，按正式版显示。
+        static bool IsBeta()
+        {
+            var r = GsConfigIO.Root;
+            return !string.IsNullOrEmpty(r) && r.EndsWith("-beta", StringComparison.OrdinalIgnoreCase);
+        }
+
+        static string BranchKey() => IsBeta() ? "swBranchVal" : "swBranchMain";
+
+        static string BranchFallback() => IsBeta() ? "预览版" : "正式版";
         static void Set(TextMeshProUGUI t, string key, string fb)
         {
             if (t == null) return;
