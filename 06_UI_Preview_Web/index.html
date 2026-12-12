@@ -278,7 +278,7 @@
     animation:pageIn calc(.30s / var(--anim-scale)) var(--ease-out-quint) both;
   }
 
-  /* 互斥锁定：暴力开启后，演技页控件不可用/不可改 */
+  /* 互斥锁定：暴力开启后，演练页控件不可用/不可改 */
   .subpage .lock-note,
   .card .lock-note{display:none}
   .subpage.locked .lock-note,
@@ -564,8 +564,8 @@
   /* 轴行（右箭头） */
   .submenu{cursor:pointer}
   .submenu > .switch{margin-left:auto}   /* 开关自己贴右，箭头跟在它后面 */
-  .submenu > .chev{margin-left:-6px}
-  .submenu .chev{color:var(--text-disabled);font-size:12px;transition:transform calc(.15s / var(--anim-scale)) var(--ease-out-quint)}
+  .submenu > .chev{margin-left:0}
+  .submenu .chev{color:var(--text-soft);font-size:13px;transition:transform calc(.15s / var(--anim-scale)) var(--ease-out-quint)}
   .submenu.open .chev{transform:rotate(90deg)}
 
   /* 弹窗 */
@@ -1326,7 +1326,7 @@
               </div>
             </div>
             <div class="card" data-card="legit">
-              <div class="card-head" data-i18n="cardLightAim">AIMBOT · 演技</div>
+              <div class="card-head" data-i18n="cardLightAim">AIMBOT · 演练</div>
               <div class="card-body">
                 <div class="row lock-note"><span class="label" data-i18n="lockHint">Rage is enabled — Light settings are locked. Turn off Rage options first.</span></div>
                 <div class="row"><span class="label" data-i18n="lAim">Legit Aim</span><div class="switch"><div class="knob"></div></div></div>
@@ -1470,8 +1470,8 @@
                 <div class="row"><span class="label" data-i18n="mQuest">Quest Marker</span><div class="switch on"><div class="knob"></div></div></div>
                 <div class="row"><span class="label" data-i18n="mTransit">Transit Marker</span><div class="switch"><div class="knob"></div></div></div>
                 <div class="row"><span class="label" data-i18n="mSecret">Secret / Heli Crash</span><div class="switch"><div class="knob"></div></div></div>
-                <div class="row submenu" data-axis="looting"><span class="label" data-i18n="mLootSense">Loot Sense</span><div class="switch on"><div class="knob"></div></div><span class="chev">›</span></div>
-                <div class="row submenu" data-axis="sound"><span class="label" data-i18n="mSound">Sound Indicators</span><div class="switch"><div class="knob"></div></div><span class="chev">›</span></div>
+                <div class="row submenu" data-axis="looting"><span class="label" data-i18n="mLootSense">Loot Sense</span><span class="wr-right"><span class="gear">⚙</span><div class="switch on"><div class="knob"></div></div></span></div>
+                <div class="row submenu" data-axis="sound"><span class="label" data-i18n="mSound">Sound Indicators</span><span class="wr-right"><span class="gear">⚙</span><div class="switch"><div class="knob"></div></div></span></div>
               </div>
             </div>
 
@@ -2576,7 +2576,7 @@
     "Highest Penetration":"最高穿透","Last Mag":"上一个弹匣",
     "Light":"轻量","Balanced":"均衡","Aggressive":"激进",
     "Fast":"快速","Cabinet":"整柜","Chain":"自动连搜",
-    "Hold":"按住","Toggle":"切换"
+    "Hold":"按住","Toggle":"切换","Left":"左","Right":"右","Auto":"自动"
   };
   function optLabel(en){ return currentLang === "zh" && OPT_ZH[en] ? OPT_ZH[en] : en; }
 
@@ -2588,18 +2588,18 @@
       if (sw.closest(".subpage.locked, .card.locked")) return;   // 锁定页/卡内开关一律不响应
       sw.classList.toggle("on");
       persist();
-      syncCombatLock();   // 暴力/演技互斥：任一侧变动都要重算锁定态
+      syncCombatLock();   // 暴力/演练互斥：任一侧变动都要重算锁定态
     });
   });
 
-  /* ---------- 暴力 / 演技 互斥：只有「暴力 · 启用自瞄」开启时才锁演技 ----------
-     暴力里其余项（自瞄平滑、FOV、治疗之类）在自瞄没开时本来也不生效，不该连带锁住演技页 */
+  /* ---------- 暴力 / 演练 互斥：只有「暴力 · 启用自瞄」开启时才锁演练 ----------
+     暴力里其余项（自瞄平滑、FOV、治疗之类）在自瞄没开时本来也不生效，不该连带锁住演练页 */
   function syncCombatLock(){
     const host = document.querySelector('.page-panel[data-page="combat"]');
     if (!host) return;
     const aimSw = host.querySelector('.row[data-lock="aim"] .switch');
     const rageOn = !!(aimSw && aimSw.classList.contains("on"));
-    const legit = host.querySelector('.card[data-card="legit"]');   // 演技卡跟着暴力开关走
+    const legit = host.querySelector('.card[data-card="legit"]');   // 演练卡跟着暴力开关走
     if (legit) legit.classList.toggle("locked", rageOn);
   }
 
@@ -2874,6 +2874,74 @@
   /* ---------- 功能行悬停提示：停在功能名上给一句解释，防玩家看不懂 ---------- */
   const TIPS = {
     en: {
+      rSilent:"Hits without snapping your view — the crosshair never moves",
+      rElev:"Compensates bullet drop over distance",
+      lockHint:"Rage is on, so these Light options can't be changed",
+      cmAutoGun:"Keeps full-auto going without holding the trigger",
+      cmAutoRate:"How fast the auto-fire cycles, in rounds per minute",
+      cmInfAmmo:"The magazine never drains while you fire",
+      cmEnemyDmg:"Multiplies the damage you deal to enemies",
+      cmHud:"On-screen readout of ammo, state and warnings",
+      mmKeyToggle:"Bind a key to open or close the minimap",
+      mmKeyPos:"Bind a key to move the minimap around",
+      mmKeyZoom:"Bind keys to zoom the minimap in and out",
+      mmKeyFloor:"Bind keys to switch the minimap floor",
+      mvPeekKey:"Hold to peek around cover on the map view",
+      mvZoomKey:"Bind a key to zoom the map view",
+      wThermal:"Renders the world in thermal so bodies stand out",
+      wNoVisor:"Hides the helmet visor and face-shield overlay",
+      wAirDrop:"Calls an airdrop at your position",
+      wMortar:"Calls a mortar strike on the marked point",
+      wTrain:"Summons the armored train on this map",
+      trTrader:"Which trader the reputation below is written to",
+      trRep:"Reputation value written to that trader",
+      trSpent:"Money spent with that trader, used for its level",
+      trApplyRow:"Writes the three values above into the save",
+      giBrowse:"Opens the item browser to pick what to spawn",
+      giCat:"Filter the item list by category",
+      giQty:"How many to spawn per click",
+      giFir:"Marks spawned items as found in raid",
+      gpWeapon:"Loads a saved weapon build",
+      gpKit:"Loads a saved full kit",
+      prodInstant:"Skips the hideout production timer",
+      prodConstruct:"Skips the hideout construction timer",
+      prodMagSpeed:"Multiplies how fast magazines get loaded",
+      prodReload:"Multiplies the weapon reload speed",
+      prodUnload:"Multiplies the speed of unloading magazines",
+      ldKey:"Bind a key to swap to the current mag preset",
+      exDura:"Items in your inventory stop losing durability",
+      exExamine:"Items are identified the moment you see them",
+      godMode:"Ignores all damage taken",
+      godKeep1:"Never drops below 1 HP instead of dying",
+      godKeepScope:"Death does not reset your scope zeroing",
+      godHeadImmune:"Head hits deal no damage at all",
+      godHeadPct:"Damage taken from head hits, in percent",
+      godBodyPct:"Damage taken from body hits, in percent",
+      codOn:"Regenerates health over time like COD",
+      codRate:"Health restored per tick",
+      codWait:"Seconds without damage before regen starts",
+      codBleed:"Keeps the bleeding state after regen",
+      svFall:"Falls never hurt you",
+      svStam:"Stamina never runs out",
+      svEnergy:"Energy never runs out",
+      svHydra:"Hydration never drops",
+      svWeight:"How much your gear weighs, in percent",
+      svGhost:"Enemies cannot see or hear you",
+      svSpeed:"Multiplies your movement speed",
+      skLevel:"Level written to your profile",
+      skSkill:"Which skill the level below applies to",
+      skSkillLevel:"Level written to that skill",
+      skMax:"Pushes every skill to max at once",
+      pfSeason:"Season written to your profile",
+      pfRows:"Number of stash rows unlocked",
+      pfGift:"Collects every pending gift and letter",
+      giStash:"Copies everything in your stash to the spawn list",
+      axisShowMode:"How loot sense draws on screen",
+      axisRare:"Only highlight rare loot",
+      axisRange:"How far away loot gets detected, in meters",
+      axisTextDist:"Show the distance text next to the loot",
+      axisGunOnly:"Only react to gunshots, ignore footsteps",
+
       cAutoFire:"Fires on its own once a target is locked",
       thNoSprintBreak:"Throw while sprinting without stopping first",
       thTypeKey:"Frag, flash and smoke each get their own key",
@@ -3118,6 +3186,74 @@
       xhThick:"Line thickness"
     },
     zh: {
+      rSilent:"命中时不甩视角，准星一动不动",
+      rElev:"按距离补偿子弹下坠",
+      lockHint:"Rage 开着时这几项 Light 设置改不了",
+      cmAutoGun:"不用按住扳机也一直全自动",
+      cmAutoRate:"自动开火的射速，发/分",
+      cmInfAmmo:"开火不消耗弹匣",
+      cmEnemyDmg:"放大你对敌人造成的伤害",
+      cmHud:"屏幕上显示弹药、状态和警告",
+      mmKeyToggle:"绑一个键开关小地图",
+      mmKeyPos:"绑一个键搬动小地图位置",
+      mmKeyZoom:"绑键缩放小地图",
+      mmKeyFloor:"绑键切换小地图楼层",
+      mvPeekKey:"按住就在地图上探身看掩体后",
+      mvZoomKey:"绑一个键缩放大地图",
+      wThermal:"把画面渲染成热成像，人体最亮",
+      wNoVisor:"去掉头盔面罩那层遮挡",
+      wAirDrop:"在你所在位置叫一次空投",
+      wMortar:"对标记点呼叫迫击炮",
+      wTrain:"在当前地图召唤装甲列车",
+      trTrader:"下面这串声望算给哪个商人",
+      trRep:"写给那个商人的声望值",
+      trSpent:"在该商人处的消费额，用来算等级",
+      trApplyRow:"把上面三项写进存档",
+      giBrowse:"打开物品浏览窗挑要刷的东西",
+      giCat:"按分类过滤物品列表",
+      giQty:"每次刷几个",
+      giFir:"刷出来的物品标为战局内获得",
+      gpWeapon:"载入一套存好的武器配置",
+      gpKit:"载入一整套存好的装备",
+      prodInstant:"跳过藏身处生产计时",
+      prodConstruct:"跳过藏身处建造计时",
+      prodMagSpeed:"弹匣装填速度的倍数",
+      prodReload:"换弹速度的倍数",
+      prodUnload:"卸弹速度的倍数",
+      ldKey:"绑键快速换到当前弹匣预设",
+      exDura:"背包里的物品不再掉耐久",
+      exExamine:"看到物品就直接鉴定好",
+      godMode:"完全不吃伤害",
+      godKeep1:"不会死，最低留 1 血",
+      godKeepScope:"死亡不清零瞄准镜归零",
+      godHeadImmune:"打头完全不掉血",
+      godHeadPct:"中头受到的伤害百分比",
+      godBodyPct:"中身受到的伤害百分比",
+      codOn:"像 COD 那样随时间回血",
+      codRate:"每次回多少血",
+      codWait:"脱战几秒后开始回血",
+      codBleed:"回血后仍保留出血状态",
+      svFall:"摔下去不掉血",
+      svStam:"体力用不完",
+      svEnergy:"精力用不完",
+      svHydra:"水分不会掉",
+      svWeight:"装备重量按百分比缩放",
+      svGhost:"敌人看不见也听不到你",
+      svSpeed:"移动速度的倍数",
+      skLevel:"写进档案里的等级",
+      skSkill:"下面这个等级算给哪个技能",
+      skSkillLevel:"写给那个技能的等级",
+      skMax:"一次性把所有技能拉满",
+      pfSeason:"写进档案的赛季",
+      pfRows:"解锁的仓库行数",
+      pfGift:"把所有待领的礼物和信件一次收掉",
+      giStash:"把仓库里的东西全复制到刷新清单",
+      axisShowMode:"物资感知在屏幕上的绘制方式",
+      axisRare:"只高亮稀有物资",
+      axisRange:"多远范围内探测物资，单位米",
+      axisTextDist:"在物资旁边显示距离文字",
+      axisGunOnly:"只听枪声，忽略脚步声",
+
       cAutoFire:"锁到目标就自动开枪",
       thNoSprintBreak:"冲刺中直接投掷，不用先停下",
       thTypeKey:"破片、闪光、烟雾各绑一个键",
@@ -3934,7 +4070,7 @@
       if (head) parts.push(head.textContent.trim());
     }
     /* 卡片名常带页面前缀，重复的去掉：
-       透视绘制 › 透视绘制 · 主控 → 透视绘制 › 主控；战斗 › 演技 › 战斗 · 演技 → 战斗 › 演技 */
+       透视绘制 › 透视绘制 · 主控 → 透视绘制 › 主控；战斗 › 演练 › 战斗 · 演练 → 战斗 › 演练 */
     if (parts.length >= 2){
       const last = parts.length - 1;
       if (parts[last].indexOf(parts[0] + " · ") === 0){
@@ -4190,7 +4326,7 @@
   const I18N = {
     en: {
       groupVisuals:"VISUALS", tabPlayers:"ESP", tabLoot:"Loot", tabWorld:"World", tabCrosshair:"Crosshair",
-      groupGame:"GAME", tabCombat:"Combat", tabMap:"Map", tabTrader:"Trader", tabInventory:"Inventory", tabMisc:"Misc",
+      groupGame:"GAME", cfgTitle:"Configs", cfgSaveFail:"Save failed.", tabCombat:"Combat", tabMap:"Map", tabTrader:"Trader", tabInventory:"Inventory", tabMisc:"Misc",
       groupMisc:"MISC", groupConfig:"CONFIG", tabSettings:"Settings",
       cardPlayers:"PLAYERS", pEsp:"Enable ESP", pOutline:"Character Outline", pSkeleton:"Bone Skeleton",
       pHealth:"Health Bar", pDist:"Distance Label", pName:"Name / Role Tag", pColor:"Box Color", pRender:"Render Distance",
@@ -4384,7 +4520,7 @@
     },
     zh: {
       groupVisuals:"视觉", tabPlayers:"透视绘制", tabLoot:"物资", tabWorld:"世界", tabCrosshair:"准星",
-      groupGame:"游戏", tabCombat:"战斗", tabMap:"地图", tabTrader:"商人", tabInventory:"库存", tabMisc:"杂项",
+      groupGame:"游戏", cfgTitle:"配置", cfgSaveFail:"保存失败。", tabCombat:"战斗", tabMap:"地图", tabTrader:"商人", tabInventory:"库存", tabMisc:"杂项",
       groupMisc:"杂项", groupConfig:"配置", tabSettings:"设置",
       cardPlayers:"透视绘制", pEsp:"启用透视绘制", pOutline:"角色轮廓", pSkeleton:"骨骼",
       pHealth:"血条", pDist:"距离标签", pName:"名称 / 身份标签", pColor:"方框颜色", pRender:"渲染距离",
@@ -4493,10 +4629,10 @@
       thPoseDesc:"上下抛落点差很远，所以各给一个键。",
       inputDesc:"输入队列会留住你在动作进行中按的键，而不是直接丢掉 —— 换弹、瞄准、冲刺就能顺下来。",
       hudDesc:"HUD 叠在游戏原有 HUD 上，不受游戏内设置影响。",
-      subLight:"演技", subRage:"暴力", subMisc:"杂项", subMiscMain:"常规", subMiscSave:"存档", cardCombatLight:"战斗 · 演技", cardCombatRage:"战斗 · 暴力", cardCombatMisc:"战斗 · 杂项",
-      lockHint:"暴力已启用 — 演技设置当前锁定，关闭暴力选项后才能修改。",
-      cardLightAim:"自瞄 · 演技", cardRageAim:"自瞄 · 暴力",
-      lAim:"演技自瞄", lAimFov:"FOV 范围", lAimSmooth:"自瞄平滑", lAimPart:"命中区域", lAimWall:"允许穿墙",
+      subLight:"演练", subRage:"暴力", subMisc:"杂项", subMiscMain:"常规", subMiscSave:"存档", cardCombatLight:"战斗 · 演练", cardCombatRage:"战斗 · 暴力", cardCombatMisc:"战斗 · 杂项",
+      lockHint:"暴力已启用 — 演练设置当前锁定，关闭暴力选项后才能修改。",
+      cardLightAim:"自瞄 · 演练", cardRageAim:"自瞄 · 暴力",
+      lAim:"演练自瞄", lAimFov:"FOV 范围", lAimSmooth:"自瞄平滑", lAimPart:"命中区域", lAimWall:"允许穿墙",
       lAimKey:"瞄准按键", lTrig:"扳机机器人", lTrigDelay:"扳机延迟", lHuman:"人体化抖动", lVisible:"仅可见目标",
       rAim:"启用自瞄", rAimFov:"FOV 范围", rAimSmooth:"自瞄速度", rAimPart:"命中区域", rAimWall:"允许穿墙",
       rAimTarget:"目标优先", rAimKey:"瞄准按键", rAimDist:"最大距离", rAimVisible:"仅可见目标",

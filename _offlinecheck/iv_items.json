@@ -1,0 +1,298 @@
+[
+  {
+    "cat": "weapons",
+    "en": "AK-74M",
+    "zh": "AK-74M",
+    "letter": "枪",
+    "descZh": "5.45x39 突击步枪，配件生态最全，塔科夫的主力步枪。",
+    "descEn": "5.45x39 assault rifle with the widest attachment coverage."
+  },
+  {
+    "cat": "weapons",
+    "en": "M4A1",
+    "zh": "M4A1",
+    "letter": "枪",
+    "descZh": "5.56x45 突击步枪，射速快精度高，吃弹成本也高。",
+    "descEn": "5.56x45 assault rifle, fast and accurate, expensive to feed."
+  },
+  {
+    "cat": "weapons",
+    "en": "SVD-S",
+    "zh": "SVD-S",
+    "letter": "枪",
+    "descZh": "7.62x54R 半自动狙击步枪，折叠枪托版本。",
+    "descEn": "7.62x54R semi-auto sniper rifle with a folding stock."
+  },
+  {
+    "cat": "weapons",
+    "en": "MP5",
+    "zh": "MP5",
+    "letter": "枪",
+    "descZh": "9x19 冲锋枪，后坐力低，室内近战顺手。",
+    "descEn": "9x19 SMG with low recoil for close quarters."
+  },
+  {
+    "cat": "weapons",
+    "en": "KS-23M",
+    "zh": "KS-23M",
+    "letter": "枪",
+    "descZh": "23x75 泵动霰弹枪，弹药稀有但近距离极狠。",
+    "descEn": "23x75 pump shotgun, rare ammo but brutal up close."
+  },
+  {
+    "cat": "ammo",
+    "en": "5.45 BS",
+    "zh": "5.45 BS",
+    "letter": "弹",
+    "descZh": "穿甲弹，穿透 51，5.45 口径的中高端选择。",
+    "descEn": "Armor-piercing 5.45 round with 51 penetration."
+  },
+  {
+    "cat": "ammo",
+    "en": "7.62 BP",
+    "zh": "7.62 BP",
+    "letter": "弹",
+    "descZh": "7.62x39 穿甲弹，中距离性价比最高。",
+    "descEn": "7.62x39 AP round, best value at mid range."
+  },
+  {
+    "cat": "ammo",
+    "en": "M61",
+    "zh": "M61",
+    "letter": "弹",
+    "descZh": "7.62x51 穿甲弹，一枪能打穿五级甲。",
+    "descEn": "7.62x51 AP round that punches through class 5."
+  },
+  {
+    "cat": "ammo",
+    "en": "M855A1",
+    "zh": "M855A1",
+    "letter": "弹",
+    "descZh": "5.56x45 穿甲弹，比 M995 便宜但够用。",
+    "descEn": "5.56x45 AP round, cheaper than M995."
+  },
+  {
+    "cat": "ammo",
+    "en": "9x19 AP 6.3",
+    "zh": "9x19 AP 6.3",
+    "letter": "弹",
+    "descZh": "9x19 穿甲弹，冲锋枪打四级甲用。",
+    "descEn": "9x19 AP round for SMGs against class 4."
+  },
+  {
+    "cat": "armor",
+    "en": "Slick",
+    "zh": "Slick",
+    "letter": "甲",
+    "descZh": "六级胸甲，陶瓷插板，抗打但耐久掉得快。",
+    "descEn": "Class 6 chest rig with ceramic plates."
+  },
+  {
+    "cat": "armor",
+    "en": "Zhuk-6a",
+    "zh": "Zhuk-6a",
+    "letter": "甲",
+    "descZh": "六级重甲，覆盖面积大，跑起来沉。",
+    "descEn": "Class 6 heavy armor with wide coverage."
+  },
+  {
+    "cat": "armor",
+    "en": "Gzhel-K",
+    "zh": "Gzhel-K",
+    "letter": "甲",
+    "descZh": "五级胸甲，价格和防护比较均衡。",
+    "descEn": "Class 5 chest armor with balanced price."
+  },
+  {
+    "cat": "armor",
+    "en": "FAST MT",
+    "zh": "FAST MT 头盔",
+    "letter": "头",
+    "descZh": "四级头盔，带护耳，可以装面罩。",
+    "descEn": "Class 4 helmet with ear covers and a visor slot."
+  },
+  {
+    "cat": "armor",
+    "en": "Altyn",
+    "zh": "Altyn 头盔",
+    "letter": "头",
+    "descZh": "五级重盔，带防弹面罩，视野受限。",
+    "descEn": "Class 5 heavy helmet with a ballistic visor."
+  },
+  {
+    "cat": "medical",
+    "en": "Salewa",
+    "zh": "Salewa 急救包",
+    "letter": "医",
+    "descZh": "400 点治疗量，止血治疗一体。",
+    "descEn": "400 HP medkit that stops bleeds and heals."
+  },
+  {
+    "cat": "medical",
+    "en": "IFAK",
+    "zh": "IFAK 单兵急救包",
+    "letter": "医",
+    "descZh": "300 点治疗量，体积小，适合多带几个。",
+    "descEn": "300 HP medkit, compact enough to stack."
+  },
+  {
+    "cat": "medical",
+    "en": "Grizzly",
+    "zh": "Grizzly 医疗箱",
+    "letter": "医",
+    "descZh": "1800 点治疗量，能处理骨折，占 3x3。",
+    "descEn": "1800 HP medkit that also fixes fractures."
+  },
+  {
+    "cat": "medical",
+    "en": "Surv12",
+    "zh": "Surv12 手术包",
+    "letter": "医",
+    "descZh": "野外手术，能接断肢恢复肢体。",
+    "descEn": "Field surgery kit that restores blacked limbs."
+  },
+  {
+    "cat": "medical",
+    "en": "CAT tourniquet",
+    "zh": "CAT 止血带",
+    "letter": "医",
+    "descZh": "止重度出血，最常用的消耗品之一。",
+    "descEn": "Stops heavy bleeds, the most used consumable."
+  },
+  {
+    "cat": "medical",
+    "en": "Morphine",
+    "zh": "吗啡",
+    "letter": "医",
+    "descZh": "止痛针，暂时免疫疼痛，还能跑。",
+    "descEn": "Painkiller injector that removes pain."
+  },
+  {
+    "cat": "keys",
+    "en": "Dorm room 314",
+    "zh": "宿舍 314 房",
+    "letter": "钥",
+    "descZh": "海关宿舍三楼，保险箱房，新手最爱。",
+    "descEn": "Customs dorm third floor, the safe room."
+  },
+  {
+    "cat": "keys",
+    "en": "Lab. Black Keycard",
+    "zh": "实验室黑卡",
+    "letter": "钥",
+    "descZh": "实验室入口卡，一次性道具。",
+    "descEn": "One-use Labs access card."
+  },
+  {
+    "cat": "keys",
+    "en": "Resort east 222",
+    "zh": "疗养院东 222",
+    "letter": "钥",
+    "descZh": "海岸线疗养院东楼 222 房。",
+    "descEn": "Shoreline resort east wing room 222."
+  },
+  {
+    "cat": "keys",
+    "en": "Reserve armory",
+    "zh": "军事基地军械库",
+    "letter": "钥",
+    "descZh": "储备站地下军械库钥匙。",
+    "descEn": "Reserve underground armory key."
+  },
+  {
+    "cat": "keys",
+    "en": "Tarkov 11SR",
+    "zh": "塔科夫市 11SR",
+    "letter": "钥",
+    "descZh": "塔科夫市 11SR 房间钥匙卡。",
+    "descEn": "Streets of Tarkov 11SR keycard."
+  },
+  {
+    "cat": "valuables",
+    "en": "Graphics card",
+    "zh": "图形卡",
+    "letter": "贵",
+    "descZh": "跳蚤价格最高的杂物之一。",
+    "descEn": "One of the most valuable barter items on the flea."
+  },
+  {
+    "cat": "valuables",
+    "en": "LEDX",
+    "zh": "LEDX 皮肤透照仪",
+    "letter": "贵",
+    "descZh": "医疗用品，任务和跳蚤都抢手。",
+    "descEn": "Medical device wanted by quests and the flea alike."
+  },
+  {
+    "cat": "valuables",
+    "en": "Physical bitcoin",
+    "zh": "物理比特币",
+    "letter": "贵",
+    "descZh": "比特币实体化，能直接卖。",
+    "descEn": "A physical bitcoin, sells straight to traders."
+  },
+  {
+    "cat": "valuables",
+    "en": "Gold chain",
+    "zh": "金链",
+    "letter": "贵",
+    "descZh": "贵重品，单格价值高。",
+    "descEn": "Valuable item with a high per-slot price."
+  },
+  {
+    "cat": "valuables",
+    "en": "Intelligence folder",
+    "zh": "情报文件夹",
+    "letter": "贵",
+    "descZh": "情报类杂物，跳蚤价稳定。",
+    "descEn": "Intelligence barter item with a stable flea price."
+  },
+  {
+    "cat": "barter",
+    "en": "Bolts",
+    "zh": "螺栓",
+    "letter": "杂",
+    "descZh": "最常见的建造材料。",
+    "descEn": "The most common hideout building material."
+  },
+  {
+    "cat": "barter",
+    "en": "Wires",
+    "zh": "电线",
+    "letter": "杂",
+    "descZh": "藏身处建造和任务都要。",
+    "descEn": "Needed for hideout upgrades and quests."
+  },
+  {
+    "cat": "barter",
+    "en": "Duct tape",
+    "zh": "布基胶带",
+    "letter": "杂",
+    "descZh": "便宜的建造材料。",
+    "descEn": "A cheap hideout material."
+  },
+  {
+    "cat": "barter",
+    "en": "Capacitors",
+    "zh": "电容",
+    "letter": "杂",
+    "descZh": "电子类建造材料，跳蚤价不低。",
+    "descEn": "Electronic barter item with decent flea value."
+  },
+  {
+    "cat": "barter",
+    "en": "Power cord",
+    "zh": "电源线",
+    "letter": "杂",
+    "descZh": "藏身处供电用。",
+    "descEn": "Used for hideout power."
+  },
+  {
+    "cat": "barter",
+    "en": "Dry fuel",
+    "zh": "干燥燃料",
+    "letter": "杂",
+    "descZh": "发电用燃料，能换东西。",
+    "descEn": "Generator fuel, useful for barters."
+  }
+]

@@ -192,16 +192,13 @@ Combat 页顶栏有三个同级子页签，跟 NL 一致：
 
 ## 自检方式
 
-用 Edge 无头截真图，切页靠往**临时副本**注入点击，不要改原文件：
+不截图。改完按这三道查：
 
-```powershell
-& 'C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe' --headless=new --disable-gpu `
-  --hide-scrollbars --window-size=1300,760 --virtual-time-budget=4000 `
-  --screenshot="D:\Gamesense\_offlinecheck\shot_x.png" "file:///D:/Gamesense/_offlinecheck/_shot_x.html"
-```
+1. 语法：`node --check` 过不了的话，退一步用 `Get-Content index.html` 找 div 开闭是否配平
+2. i18n：`I18N.en` / `I18N.zh` 的 key 数量必须相等（各 597），`data-i18n` 引用的 key 一个都不能缺
+3. 编码：纯 CRLF、无 BOM、无裸 LF。写了裸 LF 网页能开，但 `AGENT` 那类按行号定位的替换会全错位
 
-注入片段：`<script>setTimeout(function(){document.querySelector('.tab[data-page="loot"]').click()},250)</script>`
-滚动看下半屏再加一层 `setTimeout` 设 `scrollTop=9999`。
+自己开浏览器看最准：改完 Ctrl+F5 硬刷新（`index.html` 是本地文件，普通刷新有时读缓存）。
 ## 库存页与物品浏览窗口
 
 第 10 个侧栏 tab，功能面来自 **give-ui**（`angel-git/give-ui`，Go+Wails 的桌面工具 + 一个 SPT 服务端 mod）。
@@ -419,7 +416,8 @@ BepInEx 配置面板里原本是 `1. Health` / `2. COD` / `3. QOL` 三段、21 �
 可行性核查的结论是这两条在塔科夫里找不到任何对应物，直接删除。
 
 - `wAsusWall`（Asus 墙体）、`wAsusModel`（Asus 模型）：两个 0~100 滑条，从「世界 › 视觉修正」卡撤掉。
-- 连带清掉 I18N.en / zh 各两条定义、TIPS 里两处内联描述、`_rows.tsv` 两行。
+- 连带清掉 I18N.en / zh 各两条定义、TIPS 里两处内联描述。（当时的 `_rows.tsv` 那份 309 行清单也已作废，
+  2026-12-12 连同 `_screens\` 与 `shot.py` 一起归档进 `_backup\web_screens_2026-12-12\`。）
 - 视觉修正卡现在 4 行：视觉后坐力 / 移除效果 / 热成像 / 无视野遮挡，正好一屏不留白。
 
 依据：sailro 60 个 Feature、NL 源码、8 个参考 mod、48982 的反编译 mod（521 项配置）全盘零命中，`Asus` 在塔科夫里不是任何东西的名字，CSGO 那边也不这么叫（那边叫 static props / world models）。判断是早期照搬 CS2 菜单时抄串了行。
