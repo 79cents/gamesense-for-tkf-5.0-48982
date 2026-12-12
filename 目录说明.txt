@@ -1,14 +1,14 @@
-﻿================================================================================
+================================================================================
 Gamesense 目录说明 / Directory Guide
 项目：Escape from Tarkov SPT 48982 菜单 mod（BepInEx + IL2CPP）+ 两套 UI 预览
-整理日期：2026-12-11
+更新日期：2026-12-12
 ================================================================================
 
 一、编号规则
 --------------------------------------------------------------------------------
   00–05   主流程，按执行顺序：文档 → 参考 → 源码 → 编译 → 测试 → 发布
   06 系列 预览环境（网页版 + Unity 版），只为"先看效果"，不参与游戏内运行
-  _ 开头  非交付物（校验工装 / 日志 / 备份），随时可删，不影响代码
+  _ 开头  非交付物（校验工装 / 备份），随时可删，不影响代码
 
 一句话：00 看文档 → 01 查参考(只读) → 02 写代码(只改 _work) → 03 出 dll →
         04 记测试 → 05 打包；06 系列是两套预览；下划线目录随便删。
@@ -35,14 +35,27 @@ Gamesense 目录说明 / Directory Guide
 
 
 --------------------------------------------------------------------------------
-01_References           只读参考库（2030 文件 / 129.1 MB）
+01_References           只读参考库（2875 文件 / 167 MB）
 --------------------------------------------------------------------------------
   用途：反编译参考 mod、社区 UI 模板、Neverlose 原始素材。只"照着看"，不是本项目代码。
   内容：
     _bin                    参考 mod 原始程序集
     decompiled              10 个参考 mod 的反编译源码（582 文件）
                             NPC-RaidTools / LostMod / QuickPrice / DynamicMaps / Hakkero …
-    github                  GitHub 收集的同类项目（153 文件）
+                            LostMod 是针对 48982 反编译的，功能面最权威（521 个配置项）
+    github                  GitHub 收集的同类项目（12 个目录）
+                            sailro-EFT-Trainer（60 个 Feature）/ SPT-DynamicMaps /
+                            UIFixes / AmandsSense / DadGamerMode / CabinetSearch /
+                            ContinuousLoadAmmo / FastGrenadeThrow / Smoothie /
+                            NL / Neverlose-UI / SPT-AmandSense
+      ├─ _参考索引.md        每个仓的功能索引
+      ├─ _lostmod_items.txt  从 LostMod 提取的功能图鉴：521 项 / 70 组
+      ├─ _功能缺口清单.md    早前的缺口清单（三件套之一）
+      ├─ 功能缺口清单.xlsx
+      ├─ 功能缺口清单_详解.md
+      └─ 功能可行性核查.xlsx  ★ 本轮核心产物：309 条菜单功能逐条判定
+                             四 sheet：全量核查 / 需要处理 / 说明
+                             结论：271 能 / 14 要改名改形 / 23 存疑 / 0 不能
     neverlose-docs          Neverlose 文档（42 文件）
     neverlose-reloaded-zip  Neverlose-Reloaded 模板整包（1234 文件）
     neverlose-ui-zip        Neverlose UI 素材包（8 文件）
@@ -51,12 +64,13 @@ Gamesense 目录说明 / Directory Guide
 
 
 --------------------------------------------------------------------------------
-02_Source               源码区（199 文件 / 134.2 MB，含 bin/obj）
+02_Source               源码区
 --------------------------------------------------------------------------------
   用途：本项目唯一写代码的地方。
 
   _work\Gamesense\        唯一工作目录（改代码只改这里）
       Gamesense.csproj    工程文件（引用游戏 interop 程序集，net10.0）
+                          全部 Reference 走 $(GameRoot)\BepInEx\…，不依赖本地拷贝
       Plugin.cs           BepInEx 入口：初始化、INSERT 呼出、总开关
       theme.json          UI 主题配置，随插件拷进游戏
       Ui\UiHost.cs        常驻 Canvas + 面板显隐、开关动画、下拉、设置面板、i18n 挂载
@@ -69,9 +83,13 @@ Gamesense 目录说明 / Directory Guide
       Ui\ComboPopup.cs    单选 / 多选弹出层，归一化锚定
       Ui\SliderDrag.cs    滑条点击 / 拖拽组件
       PreviewRef\         Unity 预览台脚本快照（参考用，csproj 已排除，不参与编译）
-      bin\ obj\           编译中间产物，可删，不入库
 
-  snapshots\              里程碑快照（当前为空）
+  注：bin\ 与 obj\ 是编译中间产物，2026-12-12 已清空过一次（原本堆了 133.79 MB，
+      里面全是 Assembly-CSharp.dll 等 interop 程序集的本地拷贝）。
+      csproj 全部指向游戏目录，删掉不影响编译，下次 build 会自动重建 —— 想不再堆积
+      就给每个 <Reference> 加 <Private>false</Private>。
+
+  snapshots\              里程碑快照（当前只有 .gitkeep）
                           规则：每测通一个里程碑，新建文件夹完整复制，不覆盖旧快照。
 
   可否修改：只有 _work\Gamesense 可以改      入库：源码是；bin/obj 否
@@ -103,22 +121,34 @@ Gamesense 目录说明 / Directory Guide
 
 
 --------------------------------------------------------------------------------
-06_UI_Preview_Web       网页预览（index.html，275 KB 单文件）
+06_UI_Preview_Web       网页预览（484 KB 单文件；_screens 是当前定稿截图 + 索引）
 --------------------------------------------------------------------------------
   用途：双击用浏览器打开就能看整菜单，不用进游戏。调样式/配色先在这改。
+        它是整个项目 UI 的"真值"，Unity 侧外观不一致时以它为准。
 
-  现状（2026-12-11，已按用户反馈多轮验收）：
+  现状（2026-12-12）：
     · Neverlose Reloaded 风格 1:1 复刻：830×580 主窗、190 侧栏、两列 302 网格
-    · 9 个侧栏 tab：Players / Loot / World / Crosshair / Combat / Map / Trader /
-      Misc / Configs，全部有真实内容，无占位页
-    · Combat 页有 Light(演技) / Rage(暴力) 两个子页；暴力「启用自瞄」开启时
-      演技页整体锁定置灰（其余暴力项不影响）
-    · 交互件齐全：30×17 胶囊开关、滑条（拖动/点轨道/输入数值）、单选下拉、
-      多选（移除效果等，默认全关）、齿轮小面板、颜色色板、Toast
-    · 中英切换、动画速度（0.5–2.0，0.1 一档）、菜单缩放、自动保存、
-      语言 localStorage 持久化
-    · 齿轮面板：命中标记(3D标记/伤害标记/颜色/命中颜色)、命中音效(爆头/
-      身体命中/击杀音效/音量) 等按功能正确分组
+    · 10 个侧栏页：战斗 / 地图 / 商人 / 库存 / 透视绘制 / 物资 / 世界 / 准星 /
+      杂项 / 配置文件，全部有真实内容，无占位页
+    · 16 个子页签：
+        战斗   4：自瞄 / 武器 / 投掷 / 操作
+        杂项   5：常规 / 搜索 / 性能 / 生存 / 存档
+        地图   3：标记 / 迷你地图 / 视图
+        库存   4：物品 / 装弹 / 界面 / 改枪
+    · 56 张卡、309 条功能行、I18N 中英各 598 个词条 + 92 条下拉选项翻译
+    · 交互件齐全：胶囊开关、滑条（拖动/点轨道/输入数值）、单选下拉、多选、
+      齿轮小面板、颜色色板、Toast、轴行弹窗、悬停提示
+    · 右键热键绑定：一功能可绑多键、多键可共用一个功能（NL 行为），
+      支持按住 / 切换；快捷键全局大窗（五列、分组路径自动去重）
+    · 准星页实时预览（六种样式 + 描边 + 长度粗细间隙全跟手）
+    · 右侧交互式 ESP 预览：24 项元素点了就真画，全文字不用图标字形
+    · 库存页三栏物品浏览窗：搜索 / 分类 / 列表 / 详情 / 数量 / 给予
+      ※ 里面只有 37 条手写占位数据，真实实现要走 SPT 本地 6060 条物品库
+
+  _screens\               32 张当前定稿截图 + README.md 索引（按页面分组）
+    _archive_2026-12-12\  18 张被新版取代的历史截图
+    _rows.tsv             309 条功能行清单（page | card | key | 中文名 | 控件类型）
+
   可否修改：可以（这是本项目自己的原型）      入库：是
 
 
@@ -127,7 +157,9 @@ Gamesense 目录说明 / Directory Guide
 --------------------------------------------------------------------------------
   用途：和游戏同版本的 Unity 工程，在编辑器里跑真实 uGUI + TMP 渲染，
         验收目标是"和 06_UI_Preview_Web 的画面差异最小"。
-  注意：目录名保留旧编号，与网页预览同属 06 预览组；不要单独改名前缀。
+  注意：目录名与前一条同属 06 预览组，是并列关系不是编号写错。
+        不要单独改名前缀 —— check.ps1 / GsOfflineCheck.csproj / ProjectSettings.asset
+        里有十几处硬编码的绝对路径，改名牵连太大。
 
   Assets\Gamesense\       手写部分，15 个脚本分四支：
       Core\
@@ -137,7 +169,7 @@ Gamesense 目录说明 / Directory Guide
         UiFactory.cs          控件工厂（圆角图 / 文本 / 布局），含 9-slice 与小尺寸精确圆角
         GsI18n.cs             中英翻译表（英文为 key，扁平 "key","value" 序列）
       UI\
-        MainContent.cs        9 个页面内容 + 两列网格 + 暴力/演技互斥锁定
+        MainContent.cs        页面内容 + 两列网格
         Overlays.cs           ESP 侧窗、齿轮小面板外壳、配置页、设置窗
         GsGearPanel.cs        齿轮面板各功能分组（命中标记 / 命中音效 / 缩放 / 手雷 …）
       Components\
@@ -150,50 +182,75 @@ Gamesense 目录说明 / Directory Guide
         GsWindowDrag.cs       主窗拖动
       Resources\Fonts\        segoeui.ttf / Deng.ttf / seguisym.ttf（fallback 链）
       Resources\Icons\        esp_model.png 立绘
-  其它：Library\ Packages\ ProjectSettings\ UserSettings\ Logs\ 为 Unity 自动生成，不要手改。
+      其它：Library\ Packages\ ProjectSettings\ UserSettings\ Logs\ 为 Unity 自动生成，不要手改。
         README_验收.md 是逐轮验收记录（新→旧倒序追加），查"改了什么"看它。
   可否修改：只改 Assets\Gamesense 下的脚本      入库：只 Assets + Packages + ProjectSettings
 
 
 --------------------------------------------------------------------------------
-_offlinecheck           离线编译校验工装
+_offlinecheck           离线编译校验 + 无头截图工装（已清过临时文件）
 --------------------------------------------------------------------------------
-  用途：不开 Unity，只用 Roslyn + Unity 程序集编译检查 06_Preview_Unity 里的脚本。
-  用法：pwsh -NoProfile -File D:\Gamesense\_offlinecheck\check.ps1
-        成功输出 OK: compiled clean；失败输出 ===== ERRORS (n) ===== 和 error CS…
-  内容：check.ps1、GsOfflineCheck.csproj（生成物）、html_*.png（Edge 无头渲染的
-        网页真图基准）、_shot_*.html（切页用的临时副本）、extract\（Cecil 提取工具）
-  入库：check.ps1 是；extract\ 与 obj\ 否
-
-
---------------------------------------------------------------------------------
-_logs                   过程日志归档（47 文件 / 1.4 MB）
---------------------------------------------------------------------------------
-  用途：原来散在根目录的构建/调试日志统一收在这里，临时记录，随时可删。
-  入库：否
+  用途一：不开 Unity，只用 Roslyn + Unity 程序集编译检查 06_Preview_Unity 里的脚本。
+    用法：pwsh -NoProfile -File D:\Gamesense\_offlinecheck\check.ps1
+          成功输出 OK: compiled clean；失败输出 ===== ERRORS (n) ===== 和 error CS…
+  用途二：无头 Edge 截 index.html 的真图。
+    用法：from shot import shot; shot("名字", 'applyLang("zh");showPage("world");')
+          函数签名 shot(name, js, w=1500, h=900, budget=9000)，图落在本目录。
+          shot() 必须注入禁动画 CSS，否则 pageIn 入场动画停在中途、整页发灰。
+  内容：check.ps1、shot.py、GsOfflineCheck.csproj（生成物）、extract\（Cecil 提取工具）
+  注：每次截图会在本目录留下 <名字>.html，是注入用的临时副本，随手删。
+  入库：check.ps1 与 shot.py 是；extract\ 与 obj\ 否
 
 
 --------------------------------------------------------------------------------
 _backup                 成果备份（按时间戳，只读留存）
 --------------------------------------------------------------------------------
-  内容：20261211-preview\  index.html 各轮回滚点 + GsI18n 坏版本留档
+  内容：
+    ui_screens_2026-12-11\   早期 66 张过程截图（快捷键窗口十几轮迭代、准星各样式、齿轮面板调试）
+    index_*.html             各轮回滚点，文件名带时间戳与改动主题：
+                             …_before_gap_batch.html（第四批功能注入前）
+                             …_before_reclass.html（分类重整前）
+                             …_before_drop_asus.html（删 Asus 两项前）
+    20261211-preview\        index.html 更早的回滚点 + GsI18n 坏版本留档
   用途：出问题时对照/回滚；不参与编译与发布。
-  规则：只读留存，需要时另开新时间戳目录。
+  规则：只读留存，需要时另开新时间戳目录。禁止删除。
 
 
 三、根目录文件
 --------------------------------------------------------------------------------
-  README.md      仓库首页：项目定位 + 目录导航 + 当前进度
+  README.md      仓库首页：项目定位 + 目录导航 + 当前进度 + 待办
   目录说明.txt    本文件：各目录职责速查
   _RULES.md      硬性规则（目录职责、编译去向、禁动目录），开工先读
-  .gitignore     排除 01_References、_logs、_backup、各种 bin/obj 与缓存
+  .gitignore     排除 01_References、_backup、各种 bin/obj 与缓存
 
 
-四、当前状态（2026-12-11）
+四、当前状态（2026-12-12）
 --------------------------------------------------------------------------------
-  · 网页预览（06_UI_Preview_Web）：已完成，多轮验收通过
+  · 网页预览（06_UI_Preview_Web）：UI 定稿中，309 条功能行、16 子页签、56 卡。
+    功能可行性已全量核查完毕，2 条做不了的（Asus 墙体 / Asus 模型）已删除。
   · Unity 预览（06_Preview_Unity）：第三波全量对照完成，编译 clean；
-    等待手动开引擎验收"滑条实时跟手 / 命中标记与命中音效分组 / 演技锁定"
+    但网页这轮的快捷键窗口 / 子页签 / 准星预览 / ESP 绘制层 / 分类重整尚未同步过去。
   · 真实插件本体（02_Source\_work\Gamesense\Ui）：仍是最早一版 UI，
-    尚未回灌这套新界面 —— 等预览定稿后再同步
+    尚未回灌这套新界面 —— 等预览定稿后再同步。
+
+
+五、2026-12-12 整理记录
+--------------------------------------------------------------------------------
+  删除（可再生的中间产物，共回收 135.9 MB）：
+    02_Source\_work\Gamesense\bin      133.79 MB  interop 程序集本地拷贝
+    02_Source\_work\Gamesense\obj        0.27 MB
+    _offlinecheck\obj 与 extract\obj      0.07 MB  编译缓存
+    _offlinecheck\probe_*.html 等          1.4 MB   无头截图的注入临时副本
+    _offlinecheck\modprobe.txt            136 KB    中间提取结果
+    _logs\                                空目录
+  归档：
+    06_UI_Preview_Web\_screens\ 里 18 张被新版取代的截图 → _archive_2026-12-12\
+  重写：
+    README.md（原数据全过时：170 条功能行 → 实际 309；270 词条 → 实际 598；
+              9 个 tab → 实际 10；"功能面抄 give-ui" 已被证伪）
+    目录说明.txt（本文件）
+    _screens\README.md（改成按页面分组，只列当前 32 张）
+
+  目录体积：460.6 MB → 324.7 MB
+  注：01_References 从 129 MB 涨到 167 MB 是因为这轮从 GitHub 拉了 12 个 mod 源码。
 ================================================================================

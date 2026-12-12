@@ -8,7 +8,7 @@
 - `04_Test`：部署与测试记录。
 - `05_Release`：只从 snapshots 里最终的 final 版本打包。
 - `06_UI_Preview_Web`：网页预览原型（单文件 index.html），定稿后落进 `Ui\*.cs`。
-- `06_Preview_Unity`：Unity 预览工程，只改 `Assets\Gamesense` 下的脚本。
+- `06_Preview_Unity`：Unity 预览工程，只改 `Assets\Gamesense` 下的脚本。与前一条是并列的两个预览环境，前缀相同不是笔误，不要改名（会牵连十几处硬编码路径）。
 - `_offlinecheck` / `_logs` / `_backup`：校验工装、过程日志、历史备份，非交付物。
 
 ## 硬性规则
@@ -22,6 +22,12 @@
 6. 每测通一个里程碑，必须新建 `snapshots` 快照，不准覆盖已有快照。
 7. UI 的"真值"是 `06_UI_Preview_Web\index.html`：改 Unity 侧外观前先对一遍它的 CSS，
    两边不一致时以 html 为准（功能归属、条目增删按用户意见定）。
+8. `02_Source\_work\Gamesense` 下的 `bin` / `obj` 是编译中间产物，可随时清空
+   （csproj 全部指向 $(GameRoot)，删掉不影响编译）。2026-12-12 清过一次，回收 134 MB。
+   **但平时不要主动清**：zhang 的磁盘空间够用，缓存不做定期清理，
+   等整个项目完工时再统一敲定保留哪些。不要因为"看着大"就去删。
+   不要往里放任何手写文件。
+9. `_offlinecheck` 里 `shot.py` 每次截图会留下 `<名字>.html` 注入副本，属临时文件，随手删。
 
 ## 干活顺序
 - 每次开工先读这份文件，再看 `00_Docs\02_项目大纲.md` 确认当前阶段。
