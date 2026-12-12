@@ -84,6 +84,27 @@ ui_schema.json                 （170,152 字节，9 页 / 10 tab / 16 子页签
 
 **HTML 改了只重跑提取器，不用改 C#。** C# 只管"控件怎么画"，不管"有哪些控件"。
 
+## 从源码编译
+
+仓库里不放任何游戏二进制（interop 程序集 63 MB，且随游戏版本变），所以 clone 下来
+需要自备三样东西，缺一样编不过：
+
+1. **.NET 10 SDK**
+2. **SPT 5.0（build 48982）游戏本体** —— 编译引用的是 `BepInEx\interop\` 下的程序集
+3. **BepInEx 6.0.0-be.59** 已装进游戏
+
+```powershell
+# 游戏不在 D:\tkf\... 时用 -p:GameRoot 指过去，不用改 csproj
+dotnet build 02_Source\_work\Gamesense\Gamesense.csproj -p:GameRoot="C:\你的\塔科夫目录"
+
+# 产物：02_Source\_work\Gamesense\bin\Debug\net10.0\Gamesense.dll
+# 复制到：<游戏>\BepInEx\plugins\Gamesense\
+```
+
+Unity 预览工程需要 Unity 6000.5.7f1，并且要自备三个字体
+（`segoeui.ttf` / `Deng.ttf` / `seguisym.ttf`），从 `C:\Windows\Fonts` 拷到
+`06_Preview_Unity\Assets\Gamesense\Resources\Fonts\` —— 字体有版权，没进仓库。
+
 ## 配置与存档
 
 `%APPDATA%\Gamesense\cfg\*.cfg`，纯文本、一行一个键：
