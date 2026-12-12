@@ -1,15 +1,49 @@
 # 05_Release · 发布打包
 
-只从 `02_Source\snapshots` 里定版的快照打包，不从 `_work` 直接打包。
-
-打包产物建议结构：
+这里放的是**发布包的源**，不是产物。产物（zip）丢到 `D:\打包\gs正式版\` 去传群和云盘。
 
 ```
-Gamesense-<版本>/
-  BepInEx/plugins/Gamesense/
-    Gamesense.dll
-    theme.json
-  README.txt         安装说明（放到 BepInEx\plugins\Gamesense\）
+05_Release\
+├── _package.ps1                 打包脚本
+├── 1-先看这个 安装说明.txt       装之前看的
+├── 3-装完怎么用.txt             装完看的
+└── 4-出问题看这里.txt           出问题看的
 ```
 
-> 当前为空：预览阶段还没到发布。
+## 打一版
+
+```powershell
+.\05_Release\_package.ps1
+```
+
+版本号从 `Plugin.cs` 读，说明书里的 `vX.Y.Z` 会被自动换成当前版本 ——
+升版本不用手改说明书。dll 从 `02_Source\_work\Gamesense\bin\Debug\net10.0\` 取，
+所以先编译再打包。
+
+产物名字固定是 `Gamesense-v<版本>-正式版.zip`，落在 `D:\打包\gs正式版\`。
+
+## 为什么源里不放 dll
+
+放了就会不同步：工程改完重新编译，源里躺着还是上一次的 dll，
+打出来的包跟实际跑的不是一个东西。现在每次打包都从编译产物现取。
+
+## 为什么不打 pdb
+
+`Gamesense.pdb` 里有源码绝对路径和行号。发给玩家没任何用，只是把本地目录结构漏出去。
+`03_Build\` 里归档时才留 pdb，方便自己看堆栈。
+
+## 包里的结构
+
+玩家解压后看到的是这个顺序，文件名本身就是操作顺序：
+
+```
+Gamesense-v<版本>-正式版\
+├── 1-先看这个 安装说明.txt
+├── 2-把里面的东西拖进游戏文件夹\      ← 整个拖进游戏根目录，合并就行
+│   └── BepInEx\plugins\Gamesense\Gamesense.dll
+├── 3-装完怎么用.txt
+└── 4-出问题看这里.txt
+```
+
+`2-` 这一层已经把 `BepInEx\plugins\Gamesense\` 铺好了，玩家不用自己建文件夹 ——
+这是压掉「放错层级」这个最高频问题的关键，改包结构时别把这个顺序打乱。
