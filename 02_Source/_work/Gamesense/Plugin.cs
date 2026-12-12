@@ -91,7 +91,9 @@ namespace Gamesense
                 if (!System.IO.File.Exists(System.IO.Path.Combine(dir, "default.cfg")))
                     Gamesense.UI.GsConfigIO.ReleaseDefault();
 
-                if (_debugLog.Value) LogSource.LogInfo("[Gamesense] 配置目录：" + dir);
+                // 身份无条件打印 —— 正式版和测试版混装时，这是日志里唯一能一眼看出装的是哪个的地方
+                LogSource.LogInfo("[Gamesense] v" + Version + "  配置目录：" + dir);
+                if (_debugLog.Value) LogSource.LogInfo("[Gamesense] DebugLog 已开启");
             }
             catch (Exception e)
             {

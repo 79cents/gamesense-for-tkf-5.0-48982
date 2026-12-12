@@ -61,13 +61,32 @@ _backup              按时间戳的历史备份（不入库）
 ```powershell
 _switch.ps1 beta                                   # 测试版上线（自动清目录、补归档）
 _switch.ps1 main                                   # 换回正式版
-_sync.ps1 diff                                     # 只列两个目录的差异
-_sync.ps1 b2m -Version 0.4.7 -Apply                # 测试版验收通过，升成正式版
+_sync.ps1 diff                                     # 列差异 + 核对两边身份
+_sync.ps1 b2m -Only '02_Source\_work\Gamesense\UI\App\GsXxx.cs' -Apply
+                                                   # 只把验收通过的那个文件搬进正式版
+_sync.ps1 b2m -Version 0.4.7 -Apply                # 测试版整体验收通过，升正式版
 _stamp.ps1 -Target beta -Version 1.0.2beta         # 只改版本标识（会自动补连字符）
 ```
 
 两个版本**共用同一个 BepInEx GUID**，所以同一时间只能装一个 —— `_switch.ps1`
 会先清空 `BepInEx\plugins\Gamesense\` 再放，手工只覆盖 dll 会留下旧 pdb。
+
+### 身份怎么保证不串
+
+版本号、BepInEx 显示名、`%APPDATA%` 下的 cfg 根目录、csproj 的 `<Version>`
+—— 这四处一旦被对方的值覆盖，正式版就会去读测试版的配置，或者日志里两个版本分不清。
+所以：
+
+- `_stamp.ps1` 改完会**读回来逐个核对**这四处。正则没匹配上时 `Replace` 是静默失败的，
+  不核对就会把身份留成对方的值。任一处不对就还原原文件并报错。
+- `_sync.ps1` 覆盖前先把目标目录的 `Plugin.cs` / `csproj` 留底，重打身份失败就还原，
+  不留半身份的东西给人编译。
+- `_sync.ps1 diff` 每次都会打出两边的身份，任何一项相同就报警。
+- `Plugin.cs` 启动时**无条件**打一行 `[Gamesense] v0.4.6  配置目录：...`，
+  装错 dll 时这是日志里唯一能一眼看出来的地方。
+
+想只更新验收过的功能，别用整目录覆盖 —— 用 `-Only` 点名文件，
+beta 里没做完的功能就留在 beta。整目录覆盖（不带 `-Only`）等于把 beta 当前的全部状态搬过去。
 
 ## 数据驱动链路
 

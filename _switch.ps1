@@ -57,10 +57,14 @@ if ($found) {
 } else {
     $arc = Join-Path $arcRoot $ver
     New-Item -ItemType Directory -Force -Path $arc | Out-Null
-    Copy-Item $dll $arc
-    if (Test-Path $pdb) { Copy-Item $pdb $arc }
     Write-Output "  (已补归档 $arc)"
 }
+
+# 同名版本的归档始终同步成最新构建。
+# 以前只在新建目录时复制，结果改完源码重编译、部署了，归档里躺的还是第一次的旧 dll ——
+# 回退时拿到的东西和版本号对不上。版本号才是回退单位，同一版本号只留最后一个构建。
+Copy-Item $dll $arc -Force
+if (Test-Path $pdb) { Copy-Item $pdb $arc -Force }
 
 $cfg = Join-Path $env:APPDATA "$($pick.Cfg)\cfg"
 $dst = Join-Path $plug 'Gamesense.dll'
