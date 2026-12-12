@@ -36,6 +36,9 @@ _offlinecheck/bin/
 06_Preview_Unity/Assets/TextMesh Pro/Examples & Extras/
 
 # ==== 编译中间产物 ====
+# 按版本归档的 dll（19 个版本 / 约 15 MB）：每次编译都变，二进制不入库，
+# 对外发布走 GitHub Release
+03_Build/
 [Bb]in/
 [Oo]bj/
 *.user

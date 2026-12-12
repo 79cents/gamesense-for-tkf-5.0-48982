@@ -45,3 +45,25 @@
 - 每次开工先读这份文件，再看 `00_Docs\02_项目大纲.md` 确认当前阶段。
 - 改完 Unity 脚本先跑 `pwsh -File D:\Gamesense\_offlinecheck\check.ps1`，
   看到 `OK: compiled clean` 再让用户开引擎验收（不要在外部改完就让他 Play）。
+
+## 正式版 / 测试版双目录（2026-12-12 起）
+
+|  | 正式版 | 测试版 |
+|---|---|---|
+| 目录 | `D:\Gamesense` | `D:\gamesense-beta` |
+| 版本号 | `0.4.6` | `1.0.1-beta` |
+| cfg 根 | `%APPDATA%\Gamesense` | `%APPDATA%\Gamesense-beta` |
+| BepInEx 显示名 | `Gamesense` | `Gamesense (Beta)` |
+
+12. 两个目录是**独立工作副本，不共享 git 历史**（beta 有意不纳入版本库）。
+    新功能只在 beta 里写，验收通过后 `_sync.ps1 b2m -Version <新号> -Apply` 搬回正式版。
+    正式版目录除发布动作外不手改代码。
+13. 两个 dll **GUID 相同**，不能同时装。换版本一律走 `_switch.ps1 main|beta`，
+    它会先清空 `BepInEx\plugins\Gamesense\` 再放；手工只覆盖 dll 会留旧 pdb，
+    BepInEx 也可能判成重复插件后整个不加载。
+14. 版本标识只由 `_stamp.ps1` 改（`Version`、csproj 的 `<Version>`、显示名、cfg 根，共四处）。
+    手改必漏，漏 cfg 根会让测试版把配置写进正式版目录。
+15. 正式版的 cfg 目录不许给 beta 用：schema 一改 `schema=` 指纹就变，
+    共用目录会让正式版把 beta 存的配置整份判为不兼容、直接拒绝加载。
+16. 语义化版本不接受 `1.0.1beta` 这种无连字符后缀，csproj 里必须写 `1.0.1-beta`
+    （`_stamp.ps1` 会自动补连字符）。

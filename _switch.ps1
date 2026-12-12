@@ -1,0 +1,78 @@
+﻿<#
+.SYNOPSIS
+  在正式版和测试版之间切换游戏里装的插件。
+.DESCRIPTION
+  两个版本共用同一个 BepInEx GUID，所以不能同时存在 —— 本脚本先清空插件目录再放，
+  避免 BepInEx 报「重复插件」后整个不加载。
+.EXAMPLE
+  .\_switch.ps1 beta     # 换测试版
+  .\_switch.ps1 main     # 换回正式版
+#>
+param(
+    [Parameter(Mandatory)][ValidateSet('main', 'beta')][string]$Target,
+    [switch]$Force
+)
+
+$ErrorActionPreference = 'Stop'
+
+$game = 'D:\tkf\TKF-5.0.0-48982-26-12-CESHI'
+$plug = Join-Path $game 'BepInEx\plugins\Gamesense'
+
+$map = @{
+    main = @{ Root = 'D:\Gamesense';      Cfg = 'Gamesense';      Label = '正式版' }
+    beta = @{ Root = 'D:\gamesense-beta'; Cfg = 'Gamesense-beta'; Label = '测试版' }
+}
+$pick = $map[$Target]
+$bin  = Join-Path $pick.Root '02_Source\_work\Gamesense\bin\Debug\net10.0'
+$dll  = Join-Path $bin 'Gamesense.dll'
+$pdb  = Join-Path $bin 'Gamesense.pdb'
+
+if (-not (Test-Path $dll)) { throw "还没编译：$dll 不存在。先 cd 到工程目录跑 dotnet build。" }
+
+if (Get-Process EscapeFromTarkov -ErrorAction SilentlyContinue) {
+    if (-not $Force) { throw '游戏正在运行，dll 被占用。先退游戏，或加 -Force 强来（大概率失败）。' }
+}
+
+# 读版本号从源码取，不去加载 dll —— 同一个会话里 LoadFrom 两个同名程序集会直接抛
+# "Assembly with same name is already loaded"，切一次就废了
+$srcPlugin = Join-Path $pick.Root '02_Source\_work\Gamesense\Plugin.cs'
+$hit = Select-String -Path $srcPlugin -Pattern 'public const string Version = "([^"]+)"'
+if (-not $hit) { throw "从 $srcPlugin 里读不到 Version" }
+$ver = $hit.Matches[0].Groups[1].Value
+
+# GUID 相同 -> 必须清干净再放，不能只覆盖 dll
+if (Test-Path $plug) { Remove-Item $plug -Recurse -Force }
+New-Item -ItemType Directory -Force -Path $plug | Out-Null
+Copy-Item $dll $plug
+if (Test-Path $pdb) { Copy-Item $pdb $plug }
+
+# 归档：同版本号已有目录就不再建 —— 历史目录带叙事后缀（0.4.6-autosave），
+# 光看 $ver 判断会另建一个 0.4.6 造成两份
+$arcRoot = Join-Path $pick.Root '03_Build\Gamesense'
+$found = Get-ChildItem $arcRoot -Directory -ErrorAction SilentlyContinue |
+         Where-Object { $_.Name -eq $ver -or $_.Name -like "$ver-*" } |
+         Select-Object -First 1
+if ($found) {
+    $arc = $found.FullName
+} else {
+    $arc = Join-Path $arcRoot $ver
+    New-Item -ItemType Directory -Force -Path $arc | Out-Null
+    Copy-Item $dll $arc
+    if (Test-Path $pdb) { Copy-Item $pdb $arc }
+    Write-Output "  (已补归档 $arc)"
+}
+
+$cfg = Join-Path $env:APPDATA "$($pick.Cfg)\cfg"
+$dst = Join-Path $plug 'Gamesense.dll'
+$hash = (Get-FileHash $dst).Hash
+
+Write-Output ""
+Write-Output "  [$($pick.Label)] v$ver 已上线"
+Write-Output ("    dll   " + (Get-Item $dst).Length + " B   " + $hash.Substring(0, 16))
+Write-Output "    cfg   $cfg"
+Write-Output "    归档  $arc"
+Write-Output ""
+
+$log = Join-Path $pick.Root '_install.log'
+((Get-Date -Format 'HH:mm:ss') + "  v" + $ver + " 切换部署  " + (Get-Item $dst).Length + " B  哈希=" + $hash.Substring(0,16)) |
+    Add-Content $log -Encoding UTF8

@@ -1,6 +1,6 @@
 ================================================================================
 Gamesense 目录说明 / Directory Guide
-项目：Escape from Tarkov SPT 48982 菜单 mod（BepInEx + IL2CPP）+ 两套 UI 预览
+项目：Escape from Tarkov SPT 48982 菜单 mod（BepInEx 6 + IL2CPP）+ 两套 UI 预览
 更新日期：2026-12-12
 ================================================================================
 
@@ -22,7 +22,7 @@ Gamesense 目录说明 / Directory Guide
   关键文件：
     00_README.md               项目总说明
     01_现状与技术环境.md        游戏版本 / 引擎 / 框架 / 已装 mod 实测结论
-    02_项目大纲.md              阶段 -1~5 任务表与进度（当前进度看这里）
+    02_项目大纲.md              阶段任务表与进度
     03_目录与文件规则.md        各目录职责正式版
     04_UI技术栈方案对比.md      uGUI / UI Toolkit / HTML 方案比较
     05_功能清单与实现路径.md    各功能模块实现思路
@@ -31,7 +31,7 @@ Gamesense 目录说明 / Directory Guide
     08_工具安装记录与验证.md    工具链版本与验证
     09_UI设计规范_NL风格.md     Neverlose 风格外观规范（配色/圆角/间距/控件）
     10_UI技术定稿_48982实测.md   UI 技术最终定稿与实测接口清单
-  可否修改：可以（自己的文档）      入库：是
+  可否修改：可以      入库：是
 
 
 --------------------------------------------------------------------------------
@@ -41,83 +41,105 @@ Gamesense 目录说明 / Directory Guide
   内容：
     _bin                    参考 mod 原始程序集
     decompiled              10 个参考 mod 的反编译源码（582 文件）
-                            NPC-RaidTools / LostMod / QuickPrice / DynamicMaps / Hakkero …
                             LostMod 是针对 48982 反编译的，功能面最权威（521 个配置项）
-    github                  GitHub 收集的同类项目（12 个目录）
-                            sailro-EFT-Trainer（60 个 Feature）/ SPT-DynamicMaps /
-                            UIFixes / AmandsSense / DadGamerMode / CabinetSearch /
-                            ContinuousLoadAmmo / FastGrenadeThrow / Smoothie /
-                            NL / Neverlose-UI / SPT-AmandSense
-      ├─ _参考索引.md        每个仓的功能索引
-      ├─ _lostmod_items.txt  从 LostMod 提取的功能图鉴：521 项 / 70 组
-      ├─ _功能缺口清单.md    早前的缺口清单（三件套之一）
-      ├─ 功能缺口清单.xlsx
-      ├─ 功能缺口清单_详解.md
-      └─ 功能可行性核查.xlsx  ★ 本轮核心产物：309 条菜单功能逐条判定
-                             四 sheet：全量核查 / 需要处理 / 说明
-                             结论：271 能 / 14 要改名改形 / 23 存疑 / 0 不能
+    github                  12 个同类项目 + 功能可行性核查.xlsx（309 条逐条判定）
+                            结论：271 能做 / 14 要改名改形 / 23 存疑 / 0 做不了
     neverlose-docs          Neverlose 文档（42 文件）
     neverlose-reloaded-zip  Neverlose-Reloaded 模板整包（1234 文件）
-    neverlose-ui-zip        Neverlose UI 素材包（8 文件）
+    neverlose-ui-zip        Neverlose UI 素材包
     neverlose-script        单脚本参考
   禁止：修改、删除、往里写新代码       入库：否（.gitignore 已排除）
 
 
 --------------------------------------------------------------------------------
-02_Source               源码区
+02_Source               源码区（唯一写代码的地方）
 --------------------------------------------------------------------------------
-  用途：本项目唯一写代码的地方。
+  _work\Gamesense\        插件工程（net10.0 / LangVersion 14）
+      入口与工程文件：
+        Gamesense.csproj    引用游戏目录的 interop 程序集，全部走 $(GameRoot)
+        Plugin.cs           BepInEx 入口：配置目录、出厂默认释放、UI 挂载、
+                            输入拦截、崩溃兜底刷盘
+        theme.json          0.1/0.2 老 UI 的遗留配置，现行 UI 不用，仅留档
 
-  _work\Gamesense\        唯一工作目录（改代码只改这里）
-      Gamesense.csproj    工程文件（引用游戏 interop 程序集，net10.0）
-                          全部 Reference 走 $(GameRoot)\BepInEx\…，不依赖本地拷贝
-      Plugin.cs           BepInEx 入口：初始化、INSERT 呼出、总开关
-      theme.json          UI 主题配置，随插件拷进游戏
-      Ui\UiHost.cs        常驻 Canvas + 面板显隐、开关动画、下拉、设置面板、i18n 挂载
-      Ui\UiFactory.cs     控件工厂：按钮 / 开关 / 滑条统一构建
-      Ui\ThemeConfig.cs   主题读取（colors / 圆角 / 间距）
-      Ui\TweenRunner.cs   缓动动画曲线
-      Ui\FontProvider.cs  中文字体加载（TMP fallback）
-      Ui\I18n.cs          中英翻译表（英文为 key）
-      Ui\SettingsState.cs 动画速度 / AutoSave / 语言状态与持久化
-      Ui\ComboPopup.cs    单选 / 多选弹出层，归一化锚定
-      Ui\SliderDrag.cs    滑条点击 / 拖拽组件
-      PreviewRef\         Unity 预览台脚本快照（参考用，csproj 已排除，不参与编译）
+      UI\Core\（11）配色与基础设施
+        GsTheme.cs          配色、尺寸、字号、动画时长 —— 外观常量只准写这里
+        GsUI.cs             布局工具箱（Rect/Place/Fill/Band/Txt/Pointer/TextW…）
+        GsSchema.cs         解析 ui_schema.json，行/卡/页/齿轮/轴的 POCO
+        GsI18n.cs           中英查表、选项翻译、功能简介
+        GsJson.cs           轻量 JSON 解析（不依赖 Newtonsoft）
+        GsSprites.cs        程序化贴图（圆角图 / 圆 / 环 / 线 / 渐变 / 光晕）
+        GsTween.cs          补间调度，全部时长过 D() 受动画速度缩放
+        GsEase.cs           缓动曲线
+        GsFonts.cs          字体加载（fallback 链）
+        GsRes.cs            嵌入资源读取（schema / esp_model / 默认 cfg）
+        GsIconHover.cs      图标 hover 的 0→1 通道补间
 
-  注：bin\ 与 obj\ 是编译中间产物，2026-12-12 已清空过一次（原本堆了 133.79 MB，
-      里面全是 Assembly-CSharp.dll 等 interop 程序集的本地拷贝）。
-      csproj 全部指向游戏目录，删掉不影响编译，下次 build 会自动重建 —— 想不再堆积
-      就给每个 <Reference> 加 <Private>false</Private>。
+      UI\Widgets\（6）控件
+        GsSwitch.cs         胶囊开关
+        GsSlider.cs         滑条（拖动 / 点轨道 / 数值框 / 超范围闪烁）
+        GsCombo.cs          单选与多选下拉
+        GsScroll.cs         手写滚动容器
+        GsMisc.cs           act 按钮 / 齿轮 / 色点 / 箭头 / GsTip 悬停简介
 
-  snapshots\              里程碑快照（当前只有 .gitkeep）
-                          规则：每测通一个里程碑，新建文件夹完整复制，不覆盖旧快照。
+      UI\Build\（5）按 schema 画
+        GsChrome.cs         侧栏（分组标题走 i18n）+ 顶栏（搜索/文件夹/齿轮）
+        GsPageFactory.cs    页与子页签、两列网格、卡片流
+        GsCardFactory.cs    卡片外壳与标题、锁定态、描述
+        GsRowFactory.cs     行的分发；所有行的值变化在这里统一标"配置已脏"
+        GsXhStage.cs        准星实时预览台
+
+      UI\App\（14）窗口与浮层
+        GsWindow.cs         主窗组建、拖动、切页、整窗重建、显隐、自动保存 Tick
+        GsBootstrap.cs      运行时入口、呼出键、Esc 逐层关闭、光标锁
+        GsPops.cs           齿轮弹层 + 轴行弹窗
+        GsSettings.cs       设置窗（语言 / 动画速度 / UI 缩放 / 主题色）
+        GsConfigs.cs        配置页（我的配置 / 最近删除），列表来自扫盘
+        GsConfigIO.cs       存档读写：序列化(Build) / 原子写(WriteFile) /
+                            载入(Load) / 指纹(Fingerprint) / 出厂释放(ReleaseDefault)
+        GsAutoSave.cs       自动落盘：脏标记 + 0.5s 防抖 + 8s 节流 + 单写线程
+        GsCtxMenu.cs        右键热键绑定菜单
+        GsKeybinds.cs       快捷键全局大窗
+        GsHotkeys.cs        运行时按键派发（菜单关着也生效）
+        GsItemBrowser.cs    三栏物品浏览窗（37 条演示数据）
+        GsEspPreview.cs     透视页右侧交互式 ESP 预览
+        GsNotify.cs         右上角通知卡片 / 底部轻提示
+        GsActions.cs        act 按钮的分发
+
+      Resources\（全部嵌入 dll）
+        ui_schema.json      提取器产物（唯一数据源，不要手改）
+        esp_model.raw       250×383 RGBA32 原始字节（PNG 在这台游戏上解不了）
+        default.cfg         出厂默认配置（3820 B，含 scale 占位会被重算）
+        safe.cfg            全关基线，调崩时兜底
+        esp_model.png       上面 .raw 的来源图，仅留档
+
+  合计 38 个 .cs / 10,096 行。
+  bin\ 与 obj\ 是编译中间产物（约 135 MB），可随时清空，csproj 全指向游戏目录。
+  **平时不要主动清** —— 磁盘够用，等整个项目完工时再统一决定保留哪些。
 
   可否修改：只有 _work\Gamesense 可以改      入库：源码是；bin/obj 否
 
 
 --------------------------------------------------------------------------------
-03_Build                编译产物（13 文件 / 0.2 MB）
+03_Build                编译产物（按版本归档，19 个版本 / 14.6 MB）
 --------------------------------------------------------------------------------
-  用途：dotnet build 输出先落这里，确认无误后再复制进游戏。
-  内容：
-    Gamesense\0.1.0-skeleton\   第一版骨架：dll / pdb / theme.json
-    Gamesense\0.2.0-features\   第二版：另带 index.html 原型与源码副本
+  用途：dotnet build 输出先落这里，再由 _switch.ps1 复制进游戏。
+  命名：Gamesense\<版本号>-<主题>\Gamesense.dll + .pdb
+        例 0.4.6-autosave（自动保存）、0.4.5-cfgrelease（出厂默认释放）
   部署去向：<游戏目录>\BepInEx\plugins\Gamesense\
-  可否修改：输出目录，可随时清空重建；禁止从 IDE 直接编译到游戏目录   入库：是（留历史）
+  可否修改：输出目录，可随时清空重建；禁止从 IDE 直接编译到游戏目录
+  入库：**否** —— 二进制体积大且每次编译都变，发布走 GitHub Release
 
 
 --------------------------------------------------------------------------------
-04_Test                 部署与测试记录（待填）
+04_Test                 部署与测试记录
 --------------------------------------------------------------------------------
   用途：记录每次部署进游戏后测了什么、结果如何（能否呼出、字体、掉帧）。
-  规则：空目录 Git 不保存，所以先放一份 README.md 占位。
 
 
 --------------------------------------------------------------------------------
-05_Release              发布打包（待填）
+05_Release              发布打包
 --------------------------------------------------------------------------------
-  用途：只从 02_Source\snapshots 的定版快照打包，产出对外压缩包。
-  规则：不从 _work 直接打包，必须走快照。
+  用途：对外压缩包。不从 _work 直接打包，先定版再打包。
 
 
 --------------------------------------------------------------------------------
@@ -125,36 +147,20 @@ Gamesense 目录说明 / Directory Guide
 --------------------------------------------------------------------------------
   用途：双击用浏览器打开就能看整菜单，不用进游戏。调样式/配色先在这改。
         它是整个项目 UI 的"真值"，Unity 侧外观不一致时以它为准。
-        改完这个文件必须重跑提取器，Unity 才会跟着变（见 _RULES.md 第 10 条）。
+        改完必须重跑提取器，Unity 和插件才会跟着变（见 _RULES.md 第 10 条）。
 
-  文件（只有三个，已清干净）：
-    index.html          491,411 字节 / 6,157 行，单文件离线，纯 CRLF 无 BOM
-    ui_schema.json      170,152 字节，提取器输出（与 Unity Resources 里那份同源同大小）
-    README.md           设计说明：页面条目↔参考 mod 对应、ESP 绘制层、齿轮面板、热键绑定…
+  文件：
+    index.html          492,946 字节 / 6,010 行，单文件离线，纯 CRLF 无 BOM
+    ui_schema.json      170,152 字节，提取器输出
+    README.md           设计说明：页面条目↔参考 mod 对应、ESP 绘制层、齿轮面板…
 
-  现状（2026-12-12）：
+  现状：
     · Neverlose Reloaded 风格 1:1 复刻：830×580 主窗、190 侧栏、两列 302 网格
-    · 10 个侧栏页：战斗 / 地图 / 商人 / 库存 / 透视 / 物资 / 世界 / 准星 /
-      杂项 / 配置，全部有真实内容，无占位页
-    · 16 个子页签：
-        战斗   4：自瞄 / 武器 / 投掷 / 操作
-        杂项   5：常规 / 搜索 / 性能 / 生存 / 存档
-        地图   3：标记 / 迷你地图 / 视图
-        库存   4：物品 / 装弹 / 界面 / 改枪
-    · 56 张卡、302 条功能行（另有 17 个 act 一次性按钮）、
-      I18N 中英各 597 个词条 + 159 条下拉选项翻译 + 309 条功能简介（中英各一份）
-    · 交互件齐全：胶囊开关、滑条（拖动/点轨道/输入数值）、单选下拉、多选、
-      齿轮小面板 15 个、颜色色板、Toast、轴行弹窗 2 个、悬停功能简介
-    · 右键热键绑定：一功能可绑多键、多键可共用一个功能（NL 行为），
-      支持按住 / 切换；快捷键全局大窗（五列、分组路径自动去重）
-    · 准星页实时预览（六种样式 + 描边 + 长度粗细间隙全跟手）
-    · 右侧交互式 ESP 预览：24 项元素点了就真画，全文字不用图标字形
-    · 库存页三栏物品浏览窗：搜索 / 分类 / 列表 / 详情 / 数量 / 给予
-      ※ 里面只有 37 条手写占位数据，真实实现要走 SPT 本地 6060 条物品库
-    · 齿轮项类型齐全：col / sw / combo / slider / multi 五种，
-      col 行可自带开关（sw+on）与第二色点（v2）
-
-  历史截图与旧清单已不在本目录，见 _backup\web_screens_2026-12-12\
+    · 10 个侧栏页、16 个子页签、56 张卡、302 条功能行 + 17 个 act 按钮
+    · I18N 中英各 597 词条 + 159 条下拉选项翻译 + 309 条功能简介（中英各一份）
+    · 交互件齐全：胶囊开关、滑条、单选下拉、多选、齿轮小面板 15 个、色板、
+      Toast、轴行弹窗 2 个、悬停功能简介
+    · 右键热键绑定 + 快捷键全局大窗、准星页实时预览、交互式 ESP 预览
 
   可否修改：可以（这是本项目自己的原型）      入库：是
 
@@ -162,71 +168,38 @@ Gamesense 目录说明 / Directory Guide
 --------------------------------------------------------------------------------
 06_Preview_Unity        Unity 预览工程（Unity 6000.5.7f1）
 --------------------------------------------------------------------------------
-  用途：和游戏同版本的 Unity 工程，在编辑器里跑真实 uGUI + TMP 渲染，
-        验收目标是"和 06_UI_Preview_Web 的画面差异最小"。
-  注意：目录名与前一条同属 06 预览组，是并列关系不是编号写错。
-        不要单独改名前缀 —— check.ps1 / GsOfflineCheck.csproj / ProjectSettings.asset
-        里有十几处硬编码的绝对路径，改名牵连太大。
+  用途：和游戏同版本的 Unity 工程，在编辑器里跑真实 uGUI + TMP 渲染。
+        只用来验外观 —— 它不参与游戏运行，入口方式也和插件不同
+        （Unity 走 Resources.Load，插件走嵌入资源）。
 
-  Assets\Gamesense\       手写部分，32 个脚本 / 9,524 行，分四支（数据驱动，不硬编码功能行）
-      Core\   （9）配色与基础设施
-        GsTheme.cs        配色、尺寸、字号、动画时长 —— 外观常量只准写这里
-        GsUI.cs           布局工具箱（Rect/Place/Fill/Band/Txt/TxtIn/Pointer/TextW…）
-        GsSchema.cs       解析 ui_schema.json，行/卡/页/齿轮/轴的 POCO
-        GsI18n.cs         中英查表（key → 文案）、选项翻译、功能简介
-        GsJson.cs         轻量 JSON 解析（不依赖 Newtonsoft）
-        GsSprites.cs      程序化贴图（圆角图 / 圆 / 环 / 线 / 渐变 / 光晕）
-        GsTween.cs        补间调度，全部时长过 D() 受设置里的动画速度缩放
-        GsEase.cs         缓动曲线
-        GsFonts.cs        字体加载（segoeui / Deng / seguisym，fallback 链）
-      Widgets\（5）控件
-        GsSwitch.cs       胶囊开关
-        GsSlider.cs       滑条（拖动 / 点轨道 / 数值框 / 超范围闪烁）
-        GsCombo.cs        单选与多选下拉（含 compact 折叠「前两项, +N」）
-        GsScroll.cs       手写滚动容器（ScrollRect 必须 enabled=false，否则会回夹）
-        GsMisc.cs         act 按钮 / 齿轮 / 色点 / 箭头 / GsTip 悬停简介
-      Build\  （5）按 schema 画
-        GsChrome.cs       侧栏（分组标题走 i18n）+ 顶栏
-        GsPageFactory.cs  页与子页签、两列网格、卡片流
-        GsCardFactory.cs  卡片外壳与标题、锁定态、描述
-        GsRowFactory.cs   行的分发：按 kind 建对应控件，接热键/齿轮/轴行/简介
-        GsXhStage.cs      准星实时预览台（六种样式跟手重画）
-      App\    （13）窗口与浮层
-        GsWindow.cs       主窗组建、拖动、切页、整窗重建、显隐（含光标解锁/还原）
-        GsBootstrap.cs    运行时入口、F12 呼出、Esc 逐层关闭链、帧末压住光标
-        GsPops.cs         齿轮弹层（15 个面板）+ 轴行弹窗（物资感知/声音指示）
-        GsSettings.cs     设置窗（语言 / 动画速度 / UI 缩放 / 主题色）
-        GsConfigs.cs      配置页（我的物品 / 最近删除）
-        GsConfigIO.cs     存档读写：page.block.col.card.row 五级坐标 → .cfg 纯文本
-        GsCtxMenu.cs      右键热键绑定菜单与编辑器
-        GsKeybinds.cs     快捷键全局大窗
-        GsHotkeys.cs      运行时按键派发（菜单关着也生效）
-        GsItemBrowser.cs  三栏物品浏览窗（37 条演示数据）
-        GsEspPreview.cs   透视页右侧交互式 ESP 预览（300×500，24 个标记层）
-        GsNotify.cs       右上角通知卡片 / 底部轻提示
-        GsActions.cs      17 个 act 按钮的分发
-      Resources\
-        ui_schema.json    提取器产物（唯一数据源，不要手改）
-        esp_model.png     ESP 预览的角色立绘（从 HTML base64 解出）
-        Fonts\            segoeui.ttf / Deng.ttf / seguisym.ttf
-      其它：Library\ Packages\ ProjectSettings\ UserSettings\ Logs\ 为 Unity 自动生成，不要手改。
-        README_验收.md 是逐轮验收记录（新→旧倒序追加），查"改了什么"看它。
-  可否修改：只改 Assets\Gamesense 下的脚本      入库：只 Assets + Packages + ProjectSettings
+  注意：目录名与前一条同属 06 预览组，是并列关系不是编号写错。
+        不要单独改前缀 —— check.ps1 / ProjectSettings.asset 里有十几处硬编码路径。
+
+  Assets\Gamesense\       33 个脚本 / 8,632 行，分四支（数据驱动，不硬编码功能行）
+      Core\（9）    GsTheme GsUI GsSchema GsI18n GsJson GsSprites GsTween GsEase GsFonts
+      Widgets\（6） GsSwitch GsSlider GsCombo GsScroll GsMisc GsIconHover
+      Build\（5）   GsChrome GsPageFactory GsCardFactory GsRowFactory GsXhStage
+      App\（13）    GsWindow GsBootstrap GsPops GsSettings GsConfigs GsConfigIO
+                    GsCtxMenu GsKeybinds GsHotkeys GsItemBrowser GsEspPreview
+                    GsNotify GsActions
+      Resources\    ui_schema.json / esp_model.png / Fonts\ / Icons\
+
+  进度：**落后于插件本体**（停在 0.3.2，只补过顶栏和 GsIconHover）。
+        已决定不追平 —— U6 只验外观，功能全部在插件侧开发。
+
+  其它：Library\ Temp\ Logs\ UserSettings\ Builds\ 为 Unity 自动生成，不要手改。
+  可否修改：只改 Assets\Gamesense      入库：只 Assets + Packages + ProjectSettings
 
 
 --------------------------------------------------------------------------------
 _offlinecheck           离线编译校验 + 结构审计（不开 Unity）
 --------------------------------------------------------------------------------
-  用途一：只用 Roslyn + Unity 程序集编译检查 06_Preview_Unity 里的脚本。
-    用法：pwsh -NoProfile -File D:\Gamesense\_offlinecheck\check.ps1
-          成功输出 OK: compiled clean；失败输出 ===== ERRORS (n) ===== 和 error CS…
+  用途一：用 Roslyn + Unity 程序集编译检查 06_Preview_Unity 里的脚本。
+    pwsh -NoProfile -File D:\Gamesense\_offlinecheck\check.ps1
+    成功输出 OK: compiled clean；失败输出 ===== ERRORS (n) =====
   用途二：8 项结构审计（Canvas 层序 / 热区射线 / Image 尺寸 / 空引用等）。
-    用法：pwsh -NoProfile -File D:\Gamesense\_offlinecheck\audit.ps1
-          全部通过输出 AUDIT OK：没有发现结构性问题
-  内容：check.ps1、audit.ps1、GsOfflineCheck.csproj、iv_items.json（物品浏览中间数据）、
-        bin\ 与 obj\（编译缓存）、extract\（Cecil 提取工具）
-  注：原先这里的 shot.py（无头截图）与 06_UI_Preview_Web\_screens\ 已按 zhang 要求停用，
-      统一归档到 _backup\web_screens_2026-12-12\。验收改为代码审查 + 编译 + 结构审计。
+    pwsh -NoProfile -File D:\Gamesense\_offlinecheck\audit.ps1
+    全部通过输出 AUDIT OK
   入库：check.ps1 与 audit.ps1 是；extract\ 与 obj\ 否
 
 
@@ -234,190 +207,61 @@ _offlinecheck           离线编译校验 + 结构审计（不开 Unity）
 _backup                 成果备份（按时间戳，只读留存）
 --------------------------------------------------------------------------------
   内容：
-    ui_screens_2026-12-11\   早期 66 张过程截图（快捷键窗口十几轮迭代、准星各样式、齿轮面板调试）
-    index_*.html             各轮回滚点，文件名带时间戳与改动主题：
-                             …_before_gap_batch.html（第四批功能注入前）
-                             …_before_reclass.html（分类重整前）
-                             …_before_drop_asus.html（删 Asus 两项前）
-    20261211-preview\        index.html 更早的回滚点 + GsI18n 坏版本留档
-  用途：出问题时对照/回滚；不参与编译与发布。
-  规则：只读留存，需要时另开新时间戳目录。禁止删除。
+    cfg_2026-12-12\          用户手调的 default.cfg 原件
+    src_2026-12-12\          自动保存改造前的 GsConfigIO.cs
+    web_screens_2026-12-12\  33 张自动截图 + 已停用的 shot.py + _rows.tsv
+    unity_gamesense_2026-12-12\  重构前的 15 个 Unity 脚本
+    index_*.html             各轮回滚点
+  规则：只读留存，需要时另开新时间戳目录。禁止删除。入库：否
 
 
 三、根目录文件
 --------------------------------------------------------------------------------
-  README.md      仓库首页：项目定位 + 目录导航 + 当前进度 + 待办
-  目录说明.txt    本文件：各目录职责速查
-  _RULES.md      硬性规则（目录职责、编译去向、禁动目录），开工先读
-  .gitignore     排除 01_References、_backup、各种 bin/obj 与缓存
+  README.md      仓库首页：项目定位 + 目录导航 + 当前进度 + 已知限制
+  目录说明.txt    本文件
+  _RULES.md      硬性规则（目录职责、编译去向、双版本工作流），开工先读
+  .gitignore     排除 01_References、_backup、03_Build、各种 bin/obj 与缓存
+
+  _switch.ps1    正式版 / 测试版切换部署（会先清空插件目录再放）
+  _sync.ps1      两个目录的源码同步（diff / m2b / b2m），复制后自动重打版本标识
+  _stamp.ps1     只改版本标识四处：Plugin.Version / <Version> / 显示名 / cfg 根
+  _check_u6.ps1  不启 Unity 也能验 U6 编译：跑 Unity 自带 Roslyn，末行 ERROR 0
+  _install.log   部署日志（不入库）
 
 
-四、当前状态（2026-12-12 晚）
+四、正式版 / 测试版（2026-12-12 起）
 --------------------------------------------------------------------------------
-  · 网页预览（06_UI_Preview_Web）：UI 真值，9 页 / 10 tab / 16 子页签 / 56 卡 /
-    302 行，I18N 597×2、选项翻译 159、功能简介 309×2。功能可行性已全量核查完毕，
-    2 条做不了的（Asus 墙体 / Asus 模型）已删除。
-  · Unity 预览（06_Preview_Unity）：已完成数据驱动重建，32 脚本 / 9,524 行，
-    编译 clean、8 项结构审计全绿。网页那边有的交互全部同步到位：
-    齿轮面板 15 个、轴行弹窗 2 个、悬停功能简介、交互式 ESP 预览侧窗、
-    三栏物品浏览窗、热键绑定 + 快捷键大窗、准星实时预览、中英全量切换、
-    顶栏保存真落盘。呼出键 F12（备用 Insert）。
-  · 真实插件本体（02_Source\_work\Gamesense\Ui）：仍是最早一版 UI，
-    尚未回灌这套新界面 —— 等预览定稿后再同步。
+  |            | 正式版              | 测试版                  |
+  | 目录       | D:\Gamesense        | D:\gamesense-beta       |
+  | 版本号     | 0.4.6               | 1.0.1-beta              |
+  | 显示名     | Gamesense           | Gamesense (Beta)        |
+  | 配置根     | %APPDATA%\Gamesense | %APPDATA%\Gamesense-beta|
+
+  流程：新功能只在 beta 里写 → 进游戏验 → `_sync.ps1 b2m -Version <新号> -Apply`
+        搬回正式版 → `_switch.ps1 main` 上线。
+
+  为什么配置根必须分开：schema 一改，cfg 首部的 schema= 指纹就变。
+  共用目录时正式版读到测试版的配置会判为不兼容、整份拒绝加载 ——
+  表现出来就像"换回正式版配置全没了"。
+
+  为什么不能同时装：两个 dll 的 BepInEx GUID 都是 com.gamesense.tarkov，
+  同名插件会被判重复，可能整个不加载。
 
 
-五、2026-12-12 整理记录
+五、当前状态（2026-12-12 夜）
 --------------------------------------------------------------------------------
-  删除（可再生的中间产物，共回收 135.9 MB）：
-    02_Source\_work\Gamesense\bin      133.79 MB  interop 程序集本地拷贝
-    02_Source\_work\Gamesense\obj        0.27 MB
-    _offlinecheck\obj 与 extract\obj      0.07 MB  编译缓存
-    _offlinecheck\probe_*.html 等          1.4 MB   无头截图的注入临时副本
-    _offlinecheck\modprobe.txt            136 KB    中间提取结果
-    _logs\                                空目录
-  归档：
-    06_UI_Preview_Web\_screens\ 里 18 张被新版取代的截图 → _archive_2026-12-12\
-  重写：
-    README.md（原数据全过时：170 条功能行 → 实际 309；270 词条 → 实际 598；
-              9 个 tab → 实际 10；"功能面抄 give-ui" 已被证伪）
-    目录说明.txt（本文件）
-    _screens\README.md（改成按页面分组，只列当前 32 张）
+  · 插件本体 v0.4.6：38 脚本 / 10,096 行，游戏内跑通（呼出、交互、缩放、
+    配置读写、自动保存全部验证过）
+  · 网页预览：UI 真值，功能可行性已全量核查，2 条做不了的（Asus 两项）已删
+  · Unity 预览：33 脚本 / 8,632 行，编译 clean、8 项审计全绿，停在 0.3.2 不追平
+  · 测试版 v1.0.1-beta：已建好，与正式版逐字节一致（除版本标识四处）
 
-  目录体积：460.6 MB → 324.7 MB
-  注：01_References 从 129 MB 涨到 167 MB 是因为这轮从 GitHub 拉了 12 个 mod 源码。
-================================================================================
 
-================================================================
-第七节  2026-12-12  Unity 侧 UI 推平重建
-================================================================
-
-背景
-  原 Assets\Gamesense 是 15 个手写脚本约 4,400 行，功能行/卡片/页签全部硬编码。
-  index.html 已有 309 行功能、56 卡、16 子页签，硬编码对不上，HTML 一改就要重写一遍。
-
-方案（数据驱动，已写进 _RULES.md 第 10、11 条）
-  index.html
-    --(C:\Users\Administrator\Doubao\chats\2026-12-10\new-chat-2\_export_schema.py)-->
-  ui_schema.json（142 KB，含 9 页 / 10 tab / 16 子页签 / 56 卡 / 302 行 /
-                  595×2 词条 / 156 条下拉翻译 / 15 个齿轮面板 / 2 个轴弹窗 / 242 条提示）
-    --> 06_Preview_Unity\Assets\Gamesense\Resources\ui_schema.json
-    --> Unity 通用渲染器
-
-新增/重建的文件（22 个 .cs，3,813 行）
-  Core\     GsTheme GsEase GsTween GsSprites GsFonts GsJson GsSchema GsI18n GsUI
-  Widgets\  GsSwitch GsSlider GsCombo GsMisc(含 GsTip) GsScroll
-  Build\    GsRowFactory GsCardFactory GsPageFactory GsChrome(侧栏+顶栏)
-  App\      GsWindow GsPops(齿轮+轴弹窗) GsSettings GsBootstrap
-
-删除的旧文件（已整体备份）
-  Core\(9) Components\(2) UI\(4) 共 15 个 .cs
-  备份位置：_backup\unity_gamesense_2026-12-12\（219 KB）
-
-归档
-  旧的 06_Preview_Unity\README_验收.md  ->  _backup\README_验收_2026-12-11_旧版.md
-  旧的 compile.log / shot.log           ->  _backup\compile_2026-12-11.log 等
-
-验收
-  见 06_Preview_Unity\README_验收.md
-  离线编译：pwsh -NoProfile -File D:\Gamesense\_offlinecheck\check.ps1
-  当前状态：OK: compiled clean
-
-顺带纠正一个历史误判
-  旧核查表写过"存档数据卡混进 8 行声音方位配置，位置错了"——这条已作废。
-  那 8 行是两个独立弹窗（data-axis-body="looting" / "sound"），HTML 本身没错，
-  是早期解析器把弹窗内容归错了卡。ui_schema.json 里它们落在 "axis" 节点下。
-================================================================
-第八节  2026-12-12 晚  Unity 侧补齐 + 目录整理
-================================================================
-
-一、这轮补的功能缺口
-  顶栏「保存」      原来是 Debug.Log 空壳，只打一行"预览稿未接实际存档"。
-                    现在真写盘：新增 App\GsConfigIO.cs，把全部可保存控件
-                    （开关 187 / 滑条 51 / 单选 34 / 多选 10 / 色点 1 = 283 项）
-                    序列化成 page.block.col.card.row 五级坐标的 .cfg 纯文本，
-                    开机 GsBootstrap 自动读回。配置页两个保存按钮同源。
-                    成功弹右上角通知卡片，失败弹「保存失败。」
-
-  功能简介          242 → 309 条（补 67 条漏写的），中英各一份。
-                    原提取器用一条正则把 TIPS 的 en/zh 混抓，zh 覆盖 en，
-                    英文模式会冒中文简介；改成 _tips_block() 分块抓，导出
-                    tips + tips_en 两张表，GsI18n.Tip() 按语言选表并互退。
-                    触发方式：只在 label 上开射线，悬停 0.45s 才弹，
-                    淡入 0.12s + 上移 2px，移开 0.10s 淡出（从当前 alpha 起算）。
-
-  交互式 ESP 预览   网页有、Unity 长期缺项。新增 App\GsEspPreview.cs（720 行）：
-                    300×500 独立侧窗，只在透视页出现，24 个标记层（主要 6 /
-                    标记 14 / 物品 4）全部可按 CSS 坐标画出来，另有骨骼 12 段折线
-                    + 8 个关节，齿轮下拉 5 项动画开关、帮助卡、管理元素面板。
-                    角色图从 HTML 第 2347 行 base64 解出（90,744 字节，250×383）。
-
-  齿轮项解析        漏解析三类字段，导致 6 处控件不显示：
-                    · sw / on —— col 行右侧的附加开关（3D框 / 伤害数字 / 铁片标记）
-                    · v2 —— 第二色点（命中颜色，绿→蓝双点）
-                    · multi —— 整行不画（手雷预测的破片/烟雾/闪光弹三行，
-                      因为 "multi" 在 GearSpec.Kind 里落到 default: Plain，
-                      而 GsGearPop 没有 Plain 分支）
-
-  多选显示口径      与网页对齐三处：分隔符改逗号（原来是 ·）、空选显示 Select、
-                    窄容器折叠成「前两项, +N」（GsCombo 新增 Compact 参数）。
-
-二、全中文适配审计（按 zhang 要求参考 VS Code 中文版）
-  · I18N.en / I18N.zh 各 597 条，key 完全对齐，缺 0
-  · 页面 data-i18n 引用 470 个，缺 key 0
-  · OPT_ZH 补齐 Left / Right / Auto（吸附到屏幕边缘那行原来显示英文）
-  · 修：轴弹窗标题兜底硬编码英文、多选空态与兜底预览没走 Opt()、
-        提取器把 HTML 里 <span class="preview"> 的中文原文当初始值存进 schema
-        （覆盖/云层/关闭/全部移除/狙击准星,穿透 五条）
-  · 修：GsChrome 建侧栏分组标题只取了 Text 没查表 —— GAME/VISUALS/MISC/CONFIG
-        四个标题在中文模式下不会变。schema 里 groupGame 等 key 一直都在，
-        GroupDef 也有 Key 字段，就差最后一跳。现在显示 游戏/视觉/杂项/配置。
-  · 有意保留英文：品牌 Gamesense / GAMESENSE / best cheat、键帽名（Space/Enter/
-    MouseLeft）、枪械弹药型号（AK-74M/SVD-S/M67/VOG-25）、塔科夫术语
-    （Scav/Boss/BTR/HUD）、ESP 演示人名 Ahmed 与物品名 Salewa。
-
-三、呼出键与游戏内适配
-  呼出键            Insert → 主键 F12，备用 Insert（原 F6/F9 已撤）。
-                    原因：笔记本小键盘 Ins 键在 NumLock 打开时发的是 Keypad0，
-                    Unity 收到 KeyCode.Keypad0 而不是 Insert。
-
-  鼠标锁定          全工程原先零 Cursor 处理 —— 编辑器里看不出来，进游戏必挂：
-                    EFT 把鼠标锁在准星上，窗口弹出来拖不动点不着。
-                    · GsWindow.SetVisible：开窗记下原 lockState 并解锁，
-                      关窗原样还原
-                    · GsDriver.LateUpdate：EFT 的 CursorController 每帧都会
-                      锁回去，所以在帧末持续压住，窗口关掉才停
-                    · 关主窗时一并收掉所有浮层（设置/快捷键/物品浏览/齿轮/
-                      轴/右键菜单/功能简介），原来关了再开会叠着上一轮的弹层
-
-  功能简介残留       GsTip 挂在常驻节点上，不归主窗管，PointerExit 又只在
-                    鼠标移动时触发 —— 按 F12 关窗时鼠标没动过，提示就留在屏幕上。
-                    修：GsTip 记住宿主控件，LateUpdate 每帧确认宿主还在不在，
-                    没了就立刻收；CloseFloatingLayers 里也主动 Hide 一次。
-                    这条同时管住了切页 / 切语言重建 / 卡片联动重建三种情况。
-
-四、目录整理（本节）
-  归档到 _backup\web_screens_2026-12-12\（共 53 个文件）：
-    06_UI_Preview_Web\_screens\    33 张自动截图 + README 索引 + 18 张历史截图
-    _offlinecheck\shot.py          无头截图脚本
-    06_UI_Preview_Web\_rows.tsv    309 行清单（结论已作废）
-  原因：zhang 明确要求不走自动截图与远程操作，验收改为代码审查 + 编译 + 结构审计。
-
-  没有动的：
-    01_References\（167 MB，只读）
-    _backup\ 里已有的历史快照
-    _offlinecheck\bin 与 obj（编译缓存，_RULES.md 第 8 条：不主动清）
-    02_Source\_work\Gamesense\bin 与 obj
-
-  整理后 06_UI_Preview_Web 只剩三个文件：index.html / ui_schema.json / README.md
-
-五、验收
-  pwsh -NoProfile -File D:\Gamesense\_offlinecheck\check.ps1   → OK: compiled clean
-  pwsh -NoProfile -File D:\Gamesense\_offlinecheck\audit.ps1   → AUDIT OK
-  存档可编码性自检：283 项路径唯一、滑条值全在 min-max 内、
-  多选勾选长度与选项数一致、无下标越界，0 问题。
-
-六、接插件时还要处理（预览工程做不了，没有 EFT 程序集引用）
-  · Esc 冲突：EFT 自己也监听 Esc，现在关菜单的同时会弹游戏的暂停菜单
-  · 输入穿透：菜单开着时鼠标点击会传给角色（开枪/走动）
-  · 存档路径：从 Application.persistentDataPath 改到 BepInEx\config\Gamesense\
+六、历史整理记录
+--------------------------------------------------------------------------------
+  2026-12-12 白天：删可再生的中间产物回收 135.9 MB（interop 本地拷贝、编译缓存、
+                   无头截图临时副本），目录体积 460.6 MB → 324.7 MB。
+  2026-12-12 午后：Unity 侧推平重建为数据驱动（原 15 个脚本 4,400 行全硬编码）。
+  2026-12-12 晚：  插件本体回灌新 UI，补出厂默认 cfg 与自动保存；
+                   建测试版目录，确立双版本工作流。
 ================================================================================
