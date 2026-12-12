@@ -8,8 +8,14 @@
     <CheckForOverflowUnderflow>False</CheckForOverflowUnderflow>
     <GenerateAssemblyInfo>False</GenerateAssemblyInfo>
     <RootNamespace>Gamesense</RootNamespace>
+    <Version>0.4.6</Version>
+    <!-- suppress the obsolete enableWordWrapping warnings from TMP wrapper -->
+    <NoWarn>$(NoWarn);CS0618</NoWarn>
     <!-- 游戏安装目录（编译引用用；改机器时只改这里） -->
-    <GameRoot>D:\tkf\TKF-5.0.0-48982-26-12-CESHI</GameRoot>
+    <!-- 游戏安装目录（编译引用用）。换机器时不必改这个文件：
+         dotnet build -p:GameRoot=<路径>，或设同名环境变量，
+         下面的条件赋值只在两者都没给时才落到本机默认值。 -->
+    <GameRoot Condition="'$(GameRoot)' == ''">D:\tkf\TKF-5.0.0-48982-26-12-CESHI</GameRoot>
   </PropertyGroup>
 
   <ItemGroup>
@@ -51,6 +57,9 @@
     <Reference Include="UnityEngine.IMGUIModule">
       <HintPath>$(GameRoot)\BepInEx\interop\UnityEngine.IMGUIModule.dll</HintPath>
     </Reference>
+    <Reference Include="UnityEngine.ImageConversionModule">
+      <HintPath>$(GameRoot)\BepInEx\interop\UnityEngine.ImageConversionModule.dll</HintPath>
+    </Reference>
 
     <!-- TextMeshPro / 字体引擎 -->
     <Reference Include="Unity.TextMeshPro">
@@ -59,21 +68,43 @@
     <Reference Include="UnityEngine.TextCoreFontEngineModule">
       <HintPath>$(GameRoot)\BepInEx\interop\UnityEngine.TextCoreFontEngineModule.dll</HintPath>
     </Reference>
+    <Reference Include="UnityEngine.TextCoreTextEngineModule">
+      <HintPath>$(GameRoot)\BepInEx\interop\UnityEngine.TextCoreTextEngineModule.dll</HintPath>
+    </Reference>
     <Reference Include="UnityEngine.TextRenderingModule">
       <HintPath>$(GameRoot)\BepInEx\interop\UnityEngine.TextRenderingModule.dll</HintPath>
     </Reference>
-    <Reference Include="Newtonsoft.Json">
-      <HintPath>$(GameRoot)\BepInEx\interop\Newtonsoft.Json.dll</HintPath>
-    </Reference>
+  </ItemGroup>
+
+  <!--
+    ui_schema.json 与 esp_model.raw 打进 dll 当嵌入资源。
+    LogicalName 必须是 Gamesense.res.<name>，对应 UI/Core/GsRes.cs 里的 Prefix。
+    schema 每次改完 HTML 跑一遍提取器，然后重新编译即可，不用再往游戏目录拷文件。
+
+    esp_model 用 .raw（250x383 RGBA32 原始字节）而不是 .png：
+    48982 的 ImageConversion.LoadImage 是未解析的 ICall，运行时解不了 PNG。
+  -->
+  <ItemGroup>
+    <EmbeddedResource Include="Resources\ui_schema.json">
+      <LogicalName>Gamesense.res.ui_schema.json</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="Resources\esp_model.raw">
+      <LogicalName>Gamesense.res.esp_model.raw</LogicalName>
+    </EmbeddedResource>
+    <!-- 出厂默认配置：玩家第一次装、或者把所有 cfg 都删了，由 GsConfigIO.ReleaseDefault() 释放出来。
+         调默认值只要替换这个文件再编译，不用动一行 C#。 -->
+    <EmbeddedResource Include="Resources\default.cfg">
+      <LogicalName>Gamesense.res.default.cfg</LogicalName>
+    </EmbeddedResource>
+    <!-- 全关基线：所有功能开关为 0，只留两条界面偏好。玩家把配置调崩时拿它兜底。 -->
+    <EmbeddedResource Include="Resources\safe.cfg">
+      <LogicalName>Gamesense.res.safe.cfg</LogicalName>
+    </EmbeddedResource>
   </ItemGroup>
 
   <ItemGroup>
-    <!-- PreviewRef 是 Unity 预览台参考快照（命名空间 Gamesense.Preview），不参与本插件编译 -->
-    <Compile Remove="PreviewRef\**\*.cs" />
-    <!-- 配置随插件目录部署，运行时读取 -->
-    <None Update="theme.json">
-      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
-    </None>
+    <!-- theme.json 是 0.1/0.2 版老 UI 的配置文件，新 UI 走 schema + GsTheme.cs，不再需要 -->
+    <None Include="theme.json" Visible="false" />
   </ItemGroup>
 
 </Project>

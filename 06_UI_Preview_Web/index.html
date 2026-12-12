@@ -137,6 +137,15 @@
     border-radius:6px;color:var(--text-disabled);font-size:15px;
     transition:color calc(.15s / var(--anim-scale)) var(--ease-out-quint),background calc(.15s / var(--anim-scale)) var(--ease-out-quint)}
   .settings-btn:hover,.settings-btn.active{color:var(--text);background:var(--field)}
+  /* 顶栏「打开配置文件夹」：图标用纯 CSS 拼，不用 📁（系统字体没有 U+1F4C1 字形） */
+  .dir-btn{cursor:pointer;width:28px;height:28px;display:flex;align-items:center;justify-content:center;
+    border-radius:6px;color:var(--text-disabled);
+    transition:color calc(.15s / var(--anim-scale)) var(--ease-out-quint),background calc(.15s / var(--anim-scale)) var(--ease-out-quint)}
+  .dir-btn:hover{color:var(--text);background:var(--field)}
+  .dir-ico{position:relative;display:block;width:15px;height:11px;margin-top:3px;
+    background:currentColor;border-radius:2px}
+  .dir-ico::before{content:"";position:absolute;left:1.5px;top:-3.5px;width:7px;height:4px;
+    background:currentColor;border-radius:1.5px 1.5px 0 0}
 
   /* ===== 设置悬浮窗（复刻 NL 的 Settings 窗口：标题条 + 大 Logo + 信息块 + 设置行，整窗可拖） ===== */
   .settings-window{
@@ -1071,6 +1080,7 @@
         <div class="search-wrap" id="searchWrap">
           <input type="text" id="searchInput" placeholder="Search options…" data-placeholder="searchPlaceholder">
           <div class="search" id="searchIcon">⌕</div>
+          <div class="dir-btn" id="dirBtn" title="打开配置文件夹"><i class="dir-ico"></i></div>
           <div class="settings-btn" id="settingsBtn" title="设置">⚙</div>
         </div>
       </div>
@@ -4481,7 +4491,7 @@
       exCursor:"Unlock Cursor", exWpnZoom:"Weapon Preview Zoom",
       btnSave:"Save",
       setTitle:"About Gamesense", setLanguage:"Language", setAnimSpeed:"Anim Speed", setMenuScale:"Menu Scale", setAutoSave:"Auto Save",
-      setStyle:"Style", swUser:"Username", swBranch:"Branch", swBranchVal:"Preview", swUpdated:"Updated",
+      setStyle:"Style", setConfigDir:"Config Folder", setOpenFolder:"Open Folder", swUser:"Username", swBranch:"Branch", swBranchVal:"Preview", swUpdated:"Updated",
       swLicense:"License expires", swLicenseVal:"Never", swCopy:"Gamesense © 2026 · local preview only",
       tabConfigs:"Configs", cardConfigs:"CONFIG FILES", cfgCurrent:"Current Config",
       cfgNew:"New", cfgSave:"Save", cfgSaveAs:"Save As", cfgImport:"Import", cfgExport:"Export", cfgDelete:"Delete",
@@ -4668,7 +4678,7 @@
       exCursor:"解锁鼠标", exWpnZoom:"武器预览缩放",
       btnSave:"保存",
       setTitle:"关于 Gamesense", setLanguage:"语言", setAnimSpeed:"动画速度", setMenuScale:"菜单缩放", setAutoSave:"自动保存",
-      setStyle:"样式", swUser:"用户名", swBranch:"其余分支", swBranchVal:"预览版", swUpdated:"关于更新",
+      setStyle:"样式", setConfigDir:"配置文件夹", setOpenFolder:"打开文件夹", swUser:"用户名", swBranch:"其余分支", swBranchVal:"预览版", swUpdated:"关于更新",
       swLicense:"授权有效期", swLicenseVal:"永久", swCopy:"Gamesense © 2026 · 仅供本地预览",
       tabConfigs:"配置文件", cardConfigs:"配置文件", cfgCurrent:"当前配置",
       cfgNew:"新建", cfgSave:"保存", cfgSaveAs:"另存为", cfgImport:"导入", cfgExport:"导出", cfgDelete:"删除",
@@ -4942,7 +4952,7 @@
     let dragging = false, z = 1, sx = 0, sy = 0, ox = 0, oy = 0;
     const start = e => {
       if (e.button !== 0) return;
-      if (e.target.closest("button, input, .settings-btn, .search-wrap, .search")) return;
+      if (e.target.closest("button, input, .settings-btn, .dir-btn, .search-wrap, .search")) return;
       e.preventDefault();
       dragging = true;
       z = zoomNow();
@@ -5491,9 +5501,21 @@
   /* Menu Scale（真缩放窗口） */
   const scaleVal = document.getElementById("scaleVal");
   const scaleCombo = bindSetCombo("scaleRow",
-    [0.8, 0.9, 1, 1.1, 1.2].map(v => ({ label: Math.round(v * 100) + "%", value: v })),
+    [0.8, 0.9, 1, 1.1, 1.2, 1.4, 1.6, 1.8, 2].map(v => ({ label: Math.round(v * 100) + "%", value: v })),
     cfg.menuScale,
     v => { cfg.menuScale = v; applyMenuScale(); scaleVal.textContent = Math.round(v * 100) + "%"; scaleCombo.setSel(v); persist(); });
+
+  /* 配置文件夹：入口在顶栏（搜索框和齿轮之间）。浏览器沙箱里拉不起资源管理器，
+     只能把落点提示出来；插件里这一步走 explorer.exe */
+  (() => {
+    const btn = document.getElementById("dirBtn");
+    if (!btn) return;
+    btn.addEventListener("click", e => {
+      e.stopPropagation();
+      const zh = document.documentElement.lang === "zh";
+      notify(zh ? "配置文件夹" : "Config Folder", "%APPDATA%\\Gamesense\\cfg", 3.5);
+    });
+  })();
 
 
   /* ---------- Auto Save 开关：拨动静默写盘（关闭动作本身也落盘） ---------- */

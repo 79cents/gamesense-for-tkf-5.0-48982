@@ -30,6 +30,32 @@ namespace Gamesense.UI
 
         public static bool Exists(string name) { return File.Exists(FileOf(name)); }
 
+        /// <summary>
+        /// 打开 cfg 落点目录。编辑器里就是 persistentDataPath\Gamesense。
+        /// 目录可能被手动删过，先补建一次再拉资源管理器，否则 explorer 会开到父级去。
+        /// </summary>
+        public static bool OpenFolder()
+        {
+            try
+            {
+                Directory.CreateDirectory(Dir);
+                Debug.Log("[Gamesense] 打开配置目录：" + Dir);
+                System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo
+                {
+                    FileName = "explorer.exe",
+                    Arguments = "\"" + Dir.Replace('/', '\\') + "\"",
+                    UseShellExecute = false,
+                    CreateNoWindow = true,
+                });
+                return true;
+            }
+            catch (Exception e)
+            {
+                Debug.LogWarning("[Gamesense] 打开配置文件夹失败：" + e.Message);
+                return false;
+            }
+        }
+
         // ------------------------------------------------------------------ 存
 
         /// <summary>把当前 schema 里所有可保存控件（开关/滑条/下拉/多选/色点）的值写盘。</summary>

@@ -1,0 +1,138 @@
+// GsPointerModule.cs — 只认鼠标的输入模块
+//
+// 为什么不用 StandaloneInputModule：
+//   它每帧要读 InputManager 里的 Horizontal / Vertical / Submit / Cancel 四个轴。
+//   EFT 换过 inputmanager.asset，这几个轴要么不存在、要么被改名，
+//   GetAxisRaw("Horizontal") 一旦抛 ArgumentException，Process() 就断在半路，
+//   整个 uGUI 派发链停摆 —— 表现就是「菜单能弹出来，鼠标却点不着任何东西」。
+//   这里完全跳过轴名和按钮名，只读 Input.mousePosition / GetMouseButton / mouseScrollDelta。
+using System.Collections.Generic;
+using UnityEngine;
+using UnityEngine.EventSystems;
+
+namespace Gamesense.UI
+{
+    public class GsPointerModule : BaseInputModule
+    {
+        PointerEventData _data;
+        GameObject _hover;                       // 当前悬停
+        GameObject _pressed;                     // 本帧按下的目标，用来判定点击是否同元素
+        int _pressBtn;
+        Vector2 _lastPos = new Vector2(-999f, -999f);
+        // RaycastAll / FindFirstRaycast 在 interop 下要的是 Il2Cpp 的 List，托管 List 传不进去
+        readonly Il2CppSystem.Collections.Generic.List<RaycastResult> _hits
+            = new Il2CppSystem.Collections.Generic.List<RaycastResult>();
+
+        public override bool IsModuleSupported() => true;
+        public override bool ShouldActivateModule() => enabled && gameObject.activeInHierarchy;
+
+        public override void ActivateModule()
+        {
+            base.ActivateModule();
+            _hover = null;
+            _pressed = null;
+        }
+
+        public override void DeactivateModule()
+        {
+            base.DeactivateModule();
+            _hover = null;
+            _pressed = null;
+        }
+
+        public override void Process()
+        {
+            if (eventSystem == null) return;
+
+            Vector2 pos = Input.mousePosition;
+            Vector2 prev = _lastPos;
+            bool moved = (pos - prev).sqrMagnitude > 0.01f;
+            _lastPos = pos;
+
+            if (_data == null) _data = new PointerEventData(eventSystem);
+            _data.position = pos;
+            _data.delta = moved ? pos - prev : Vector2.zero;
+            _data.scrollDelta = Input.mouseScrollDelta;
+            _data.useDragThreshold = false;
+
+            _hits.Clear();
+            eventSystem.RaycastAll(_data, _hits);
+            var cur = FindFirstRaycast(_hits);
+            _data.pointerCurrentRaycast = cur;
+            var target = cur.gameObject;
+
+            // ---- 悬停进入 / 离开 / 移动 ----
+            if (_hover != target)
+            {
+                if (_hover != null)
+                    ExecuteEvents.ExecuteHierarchy(_hover, _data, ExecuteEvents.pointerExitHandler);
+                _hover = target;
+                if (_hover != null)
+                    ExecuteEvents.ExecuteHierarchy(_hover, _data, ExecuteEvents.pointerEnterHandler);
+            }
+            if (_hover != null)
+                ExecuteEvents.ExecuteHierarchy(_hover, _data, ExecuteEvents.pointerMoveHandler);
+
+            // ---- 滚轮 ----
+            if (_hover != null && Mathf.Abs(_data.scrollDelta.y) > 0.01f)
+                ExecuteEvents.ExecuteHierarchy(_hover, _data, ExecuteEvents.scrollHandler);
+
+            // ---- 三个键分开走，PointerEventData.button 决定控件怎么响应 ----
+            HandleButton(PointerEventData.InputButton.Left);
+            HandleButton(PointerEventData.InputButton.Right);
+            HandleButton(PointerEventData.InputButton.Middle);
+
+            // ---- 拖拽：滑条 / 滚动区 / 窗口标题栏都靠它 ----
+            if (_pressed != null && Input.GetMouseButton(_pressBtn))
+                ExecuteEvents.ExecuteHierarchy(_pressed, _data, ExecuteEvents.dragHandler);
+        }
+
+        void HandleButton(PointerEventData.InputButton btn)
+        {
+            int idx = (int)btn;
+            _data.button = btn;
+
+            bool down = Input.GetMouseButtonDown(idx);
+            bool up = Input.GetMouseButtonUp(idx);
+            if (!down && !up) return;
+
+            var under = _data.pointerCurrentRaycast.gameObject;
+
+            if (down)
+            {
+                _pressed = under;
+                _pressBtn = idx;
+                if (under == null) return;
+                _data.pointerPress = ExecuteEvents.GetEventHandler<IPointerDownHandler>(under);
+                _data.pointerDrag = ExecuteEvents.GetEventHandler<IDragHandler>(under);
+                eventSystem.SetSelectedGameObject(ExecuteEvents.GetEventHandler<ISelectHandler>(under));
+                ExecuteEvents.ExecuteHierarchy(under, _data, ExecuteEvents.pointerDownHandler);
+                ExecuteEvents.ExecuteHierarchy(under, _data, ExecuteEvents.initializePotentialDrag);
+                ExecuteEvents.ExecuteHierarchy(under, _data, ExecuteEvents.beginDragHandler);
+                return;
+            }
+
+            // up
+            var hitTarget = under != null ? under : _pressed;
+            if (hitTarget != null)
+                ExecuteEvents.ExecuteHierarchy(hitTarget, _data, ExecuteEvents.pointerUpHandler);
+
+            if (_pressed != null)
+            {
+                // 只有「按下」和「抬起」落在同一个元素上才算点击，跟原生行为一致
+                if (under == _pressed)
+                {
+                    var click = ExecuteEvents.GetEventHandler<IPointerClickHandler>(_pressed);
+                    if (click != null) ExecuteEvents.Execute(click, _data, ExecuteEvents.pointerClickHandler);
+                }
+                ExecuteEvents.ExecuteHierarchy(_pressed, _data, ExecuteEvents.endDragHandler);
+                ExecuteEvents.ExecuteHierarchy(_pressed, _data, ExecuteEvents.dropHandler);
+            }
+
+            _pressed = null;
+            _data.pointerPress = null;
+            _data.pointerDrag = null;
+            eventSystem.SetSelectedGameObject(null);
+        }
+    }
+}

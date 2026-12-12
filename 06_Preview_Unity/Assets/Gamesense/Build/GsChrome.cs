@@ -194,12 +194,59 @@ namespace Gamesense.UI
 
             NlBtn(rt, 0f, "▣", GsI18n.U("Save"), onSave, 100f, false);
 
-            // 右侧：搜索框 + 齿轮（两者不能重叠）
+            // 右侧从右往左排：齿轮 / 配置文件夹 / 搜索框（三者不能重叠）
             float gearW = 26f;
-            float gapSG = 8f;
-            float sw = 152f;
-            float sx = w - gearW - gapSG - sw;
+            float icoW = 26f;
+            float gapSG = 7f;
+            float sw = 116f;                        // 原 152，让出 36px 给配置文件夹图标
+            float gx = w - gearW;
+            float ix = gx - gapSG - icoW;
+            float sx = ix - gapSG - sw;
             float sy = (GsTheme.TopbarH - 28f) * 0.5f;
+
+            // 配置文件夹：编辑器里就是 persistentDataPath\Gamesense
+            var fb = GsUI.Place(rt, "configdir", ix, sy, icoW, 28f);
+            var fbHit = fb.gameObject.AddComponent<Image>();
+            fbHit.color = new Color(0f, 0f, 0f, 0.001f);
+            fbHit.raycastTarget = true;
+
+            // 悬停底色：对应 CSS 的 background:var(--field) + transition .15s
+            var fbBg = GsUI.Panel(fb, "hoverbg", 0f, 0f, icoW, 28f,
+                                  new Color(GsTheme.Field.r, GsTheme.Field.g, GsTheme.Field.b, 0f), 6);
+            fbBg.raycastTarget = false;
+
+            // 图标是「tab + 主体」两块圆角矩形拼的。
+            // 📁（U+1F4C1）在微软雅黑和 seguisym 里都没有字形，用字符会渲染成豆腐块，只能画。
+            var ink = GsTheme.TextDisabled;
+            var tabRt = GsUI.Place(fb, "icotab", 7f, 7f, 7f, 4f);
+            var tabIm = tabRt.gameObject.AddComponent<Image>();
+            tabIm.sprite = GsSprites.RoundRect(1); tabIm.type = Image.Type.Sliced;
+            tabIm.color = ink; tabIm.raycastTarget = false;
+
+            var bodyRt = GsUI.Place(fb, "icobody", 5.5f, 10.5f, 15f, 11f);
+            var bodyIm = bodyRt.gameObject.AddComponent<Image>();
+            bodyIm.sprite = GsSprites.RoundRect(2); bodyIm.type = Image.Type.Sliced;
+            bodyIm.color = ink; bodyIm.raycastTarget = false;
+
+            // 三级一起补间：两层图标色 + 底色 alpha，走同一条 OutQuint
+            var fh = fb.gameObject.AddComponent<GsIconHover>();
+            fh.OnK = k =>
+            {
+                var c = Color.Lerp(ink, Color.white, k);
+                tabIm.color = c;
+                bodyIm.color = c;
+                fbBg.color = new Color(GsTheme.Field.r, GsTheme.Field.g, GsTheme.Field.b, k);
+            };
+
+            var fp = fb.gameObject.AddComponent<GsPointer>();
+            fp.Enter = fh.Hot;
+            fp.Exit = fh.Rest;
+            fp.ClickE = _ =>
+            {
+                bool ok = GsConfigIO.OpenFolder();
+                GsNotify.Toast(ok ? (GsI18n.IsZh ? "已打开配置文件夹" : "Config folder opened")
+                                  : (GsI18n.IsZh ? "打开失败，详见日志" : "Open failed, see log"), 1.8f);
+            };
 
             var box = GsUI.Panel(rt, "search", sx, sy, sw, 28f, GsTheme.Field, 4, GsTheme.Border, 1f);
             box.raycastTarget = false;
@@ -255,19 +302,39 @@ namespace Gamesense.UI
 
             var mag = GsUI.TxtIn(box.rectTransform, "mag", "⌕", 13f, GsTheme.TextDisabled,
                                  TextAlignmentOptions.Right, 0f, 0f, 9f, 0f);
+            // 悬停：底色提亮 + placeholder 变亮，跟别的输入框一样走 .15s 补间
+            var sh = inRt.gameObject.AddComponent<GsIconHover>();
+            sh.OnK = k =>
+            {
+                box.color = Color.Lerp(GsTheme.Field, GsTheme.FieldHover, k);
+                ph.color = Color.Lerp(GsTheme.TextDisabled, GsTheme.TextSoft, k);
+            };
             var hit = inRt.gameObject.AddComponent<GsPointer>();
-            hit.Enter = () => { box.color = GsTheme.FieldHover; ph.color = GsTheme.TextSoft; };
-            hit.Exit = () => { box.color = GsTheme.Field; ph.color = GsTheme.TextDisabled; };
+            hit.Enter = sh.Hot;
+            hit.Exit = sh.Rest;
 
             // 齿轮
-            var g = GsUI.Place(rt, "settings", w - gearW, sy, gearW, 28f);
+            var g = GsUI.Place(rt, "settings", gx, sy, gearW, 28f);
             var gHit = g.gameObject.AddComponent<Image>();
             gHit.color = new Color(0f, 0f, 0f, 0.001f);
             gHit.raycastTarget = true;
+
+            var gBg = GsUI.Panel(g, "hoverbg", 0f, 0f, gearW, 28f,
+                                 new Color(GsTheme.Field.r, GsTheme.Field.g, GsTheme.Field.b, 0f), 6);
+            gBg.raycastTarget = false;
+
             var gt = GsUI.TxtIn(g, "t", "⚙", 14f, GsTheme.TextDisabled, TextAlignmentOptions.Center);
+
+            var gh = g.gameObject.AddComponent<GsIconHover>();
+            gh.OnK = k =>
+            {
+                gt.color = Color.Lerp(GsTheme.TextDisabled, Color.white, k);
+                gBg.color = new Color(GsTheme.Field.r, GsTheme.Field.g, GsTheme.Field.b, k);
+            };
+
             var gp = g.gameObject.AddComponent<GsPointer>();
-            gp.Enter = () => gt.color = Color.white;
-            gp.Exit = () => gt.color = GsTheme.TextDisabled;
+            gp.Enter = gh.Hot;
+            gp.Exit = gh.Rest;
             gp.ClickE = _ => onSettings?.Invoke();
 
             return rt;

@@ -1,5 +1,12 @@
+// Plugin.cs — Gamesense 主插件入口（BepInEx 5 / IL2CPP）
+//
+// 职责只有三件：
+//   1. 把配置目录指到 BepInEx\config\Gamesense，挂上 UI 驱动节点
+//   2. 菜单开着时拦掉 EFT 的玩家输入（否则点界面按钮会同时在游戏里开枪 / 走路 / 击发 Esc）
+//   3. 提供 BepInEx 配置项（总开关、呼出键、诊断日志）
+//
+// 界面本身全部在 UI\ 下，不依赖 EFT 类型 —— 这样预览工程和插件能共用同一套代码。
 using System;
-using System.Reflection;
 using BepInEx;
 using BepInEx.Configuration;
 using BepInEx.Logging;
@@ -7,112 +14,195 @@ using BepInEx.Unity.IL2CPP;
 using HarmonyLib;
 using UnityEngine;
 
-namespace Gamesense;
-
-[BepInPlugin("com.gamesense.tarkov", "Gamesense", "0.1.0")]
-public sealed class Plugin : BasePlugin
+namespace Gamesense
 {
-    public const string Guid = "com.gamesense.tarkov";
-    public const string Version = "0.1.0";
-
-    public static ManualLogSource LogSource;
-
-    private static ConfigEntry<bool> _enabled;
-    private static ConfigEntry<string> _hotkey;
-    private static ConfigEntry<int> _sortingOrder;
-    private static ConfigEntry<bool> _debugLog;
-
-    private static Harmony _harmony;
-    private static Ui.UiHost _host;
-    private static bool _errShown;
-
-    public override void Load()
+    [BepInPlugin(Guid, "Gamesense", Version)]
+    public sealed class Plugin : BasePlugin
     {
-        LogSource = Log;
-        _enabled = Config.Bind("1. 通用", "Enabled", true, "总开关。关闭后框架不再管理 Canvas 与呼出。");
-        _hotkey = Config.Bind("1. 通用", "Hotkey", "Insert", "呼出/收起菜单的按键（KeyCode 名称）。");
-        _sortingOrder = Config.Bind("3. 渲染", "SortingOrder", 30000, "主 Canvas 渲染层级，越大越靠前。");
-        _debugLog = Config.Bind("4. 诊断", "DebugLog", false, "输出详细调试日志。");
+        public const string Guid = "com.gamesense.tarkov";
+        public const string Version = "0.4.6";
 
-        Ui.SettingsState.Bind(Config);
+        public static ManualLogSource LogSource;
 
-        _host = new Ui.UiHost();
-        _harmony = new Harmony(Guid);
+        static ConfigEntry<bool> _enabled;
+        static ConfigEntry<string> _hotkeyMain;
+        static ConfigEntry<string> _hotkeyAlt;
+        static ConfigEntry<bool> _debugLog;
+        static ConfigEntry<bool> _blockInput;
 
-        // 主驱动：TarkovApplication.Update 在应用全程存在（主菜单 / 藏身处 / 战局均每帧调用），
-        // 保证任意界面按 Insert 都能呼出。GamePlayerOwner.LateUpdate 仅战局内存在，作为兜底补充。
-        bool patchedGlobal = TryPatch(typeof(EFT.TarkovApplication), "Update", nameof(OnAppUpdate));
-        bool patchedPlayer = TryPatch(typeof(EFT.GamePlayerOwner), "LateUpdate", nameof(OnPlayerLateUpdate));
+        static Harmony _harmony;
 
-        if (!patchedGlobal && !patchedPlayer)
+        public override void Load()
         {
-            LogSource.LogError("[Plugin] 找不到可挂载的每帧回调，UI 帧驱动未挂载。");
-        }
-        else
-        {
-            LogSource.LogInfo($"[Plugin] Gamesense v{Version} 已加载。全局驱动={patchedGlobal}，战局兜底={patchedPlayer}。");
-        }
-    }
+            LogSource = Log;
 
-    private bool TryPatch(Type owner, string method, string callback)
-    {
-        try
-        {
-            var m = AccessTools.Method(owner, method);
-            if (m == null)
+            _enabled = Config.Bind("1. 通用", "Enabled", true,
+                "总开关。关闭后不挂界面，也不拦输入。");
+            _hotkeyMain = Config.Bind("2. 呼出", "HotkeyMain", "F12",
+                "呼出 / 收起菜单的主键，填 Unity KeyCode 名称（F12 / Insert / Home …）。");
+            _hotkeyAlt = Config.Bind("2. 呼出", "HotkeyAlt", "Insert",
+                "备用呼出键。F12 在 Steam 里默认是截图键，留一个备用的。");
+            _blockInput = Config.Bind("3. 交互", "BlockGameInput", true,
+                "菜单打开时拦截游戏输入。关了之后点界面会在游戏里同时开枪 / 走动。");
+            _debugLog = Config.Bind("4. 诊断", "DebugLog", false,
+                "输出详细日志（schema 统计、每次呼出）。");
+
+            if (!_enabled.Value)
             {
-                LogSource.LogWarning($"[Plugin] 找不到 {owner.Name}.{method}，跳过。");
-                return false;
+                LogSource.LogInfo("[Gamesense] 配置里已关闭，跳过加载。");
+                return;
             }
-            _harmony.Patch(m, null, new HarmonyMethod(typeof(Plugin), callback));
+
+            // 存档目录：%APPDATA%\Gamesense\cfg\*.cfg
+            // 不用 BepInEx.Paths（IL2CPP 版的 Paths 类整体不可访问，CS0117），
+            // 也不往游戏根目录建 —— 装到 Program Files 的机器没写权限。
+            // %APPDATA% 是每用户目录，一定存在、一定可写、不需要管理员。
+            try
+            {
+                var appData = Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData);
+                if (string.IsNullOrEmpty(appData)) appData = Environment.GetEnvironmentVariable("APPDATA");
+                if (string.IsNullOrEmpty(appData)) throw new InvalidOperationException("拿不到 %APPDATA%");
+
+                var root = System.IO.Path.Combine(appData, "Gamesense");
+                var dir = System.IO.Path.Combine(root, "cfg");
+                System.IO.Directory.CreateDirectory(dir);
+
+                // 老版本存在 BepInEx\config\Gamesense 下，搬一次，别让玩家的配置凭空消失
+                try
+                {
+                    var oldDir = System.IO.Path.Combine(
+                        System.IO.Path.GetDirectoryName(Config.ConfigFilePath) ?? "", "Gamesense");
+                    if (System.IO.Directory.Exists(oldDir))
+                    {
+                        foreach (var f in System.IO.Directory.GetFiles(oldDir, "*.cfg"))
+                        {
+                            var to = System.IO.Path.Combine(dir, System.IO.Path.GetFileName(f));
+                            if (!System.IO.File.Exists(to)) System.IO.File.Copy(f, to);
+                        }
+                    }
+                }
+                catch (Exception e) { LogSource.LogWarning("[Gamesense] 旧配置迁移跳过：" + e.Message); }
+
+                Gamesense.UI.GsConfigIO.SetRoot(root);
+
+                // 一份 cfg 都没有（新装、或者玩家手动清空）就从 dll 里放一份出厂默认出来。
+                // 判据是文件而不是目录 —— 玩家常常只删了 default.cfg 而文件夹还在，
+                // 按目录判断会以为「已经有配置了」直接跳过，结果他一份都没有、界面全回硬编码默认值。
+                if (!System.IO.File.Exists(System.IO.Path.Combine(dir, "default.cfg")))
+                    Gamesense.UI.GsConfigIO.ReleaseDefault();
+
+                if (_debugLog.Value) LogSource.LogInfo("[Gamesense] 配置目录：" + dir);
+            }
+            catch (Exception e)
+            {
+                LogSource.LogWarning("[Gamesense] 配置目录创建失败，改用 persistentDataPath：" + e.Message);
+            }
+
+            // 呼出键写进 UI 层（UI 层不认识 BepInEx 配置，只认 KeyCode）
+            Gamesense.UI.GsBootstrap.MenuKeys = new[]
+            {
+                ParseKey(_hotkeyMain.Value, KeyCode.F12),
+                ParseKey(_hotkeyAlt.Value, KeyCode.Insert),
+            };
+
+            // 界面驱动
+            try
+            {
+                Gamesense.UI.GsBootstrap.Attach();
+            }
+            catch (Exception e)
+            {
+                LogSource.LogError("[Gamesense] UI 挂载失败：" + e);
+                return;
+            }
+
+            // 输入拦截
+            _harmony = new Harmony(Guid);
+            TryBlockInput();
+
+            // 崩溃兜底：managed 异常抛出来的那一刻先同步刷一次盘。
+            // 异步队列在崩溃路径上大概率来不及跑完，native crash 更是拦不住 —— 那种只能靠 0.5 秒防抖窗口。
+            try { Application.logMessageReceived += OnLogMessage; } catch { }
+
+            LogSource.LogInfo("[Gamesense] v" + Version + " 已加载。呼出键 "
+                              + _hotkeyMain.Value + " / " + _hotkeyAlt.Value);
+        }
+
+        public override bool Unload()
+        {
+            try { Application.logMessageReceived -= OnLogMessage; } catch { }
+            try { Gamesense.UI.GsAutoSave.ForceSync(); } catch { }
+            try { _harmony?.UnpatchSelf(); } catch { }
             return true;
         }
-        catch (Exception ex)
+
+        static void OnLogMessage(string cond, string stack, LogType type)
         {
-            LogSource.LogError($"[Plugin] 挂载 {owner.Name}.{method} 失败：{ex.Message}");
-            return false;
+            if (type != LogType.Exception) return;
+            try { Gamesense.UI.GsAutoSave.ForceSync(); } catch { }
         }
-    }
 
-    private static void OnAppUpdate() => TickFrame();
+        // ---------------------------------------------------------------- 输入拦截
 
-    private static void OnPlayerLateUpdate() => TickFrame();
-
-    private static void TickFrame()
-    {
-        try
+        static bool TryBlockInput()
         {
-            if (!_enabled.Value) return;
-
-            if (!_host.IsReady)
+            var t = AccessTools.TypeByName("EFT.GamePlayerOwner");
+            if (t == null)
             {
-                _host.EnsureBuilt(_sortingOrder.Value);
+                LogSource.LogWarning("[Gamesense] 找不到 EFT.GamePlayerOwner，输入拦截未挂载"
+                                     + "（菜单开着时点界面会同时传给角色）");
+                return false;
             }
 
-            var key = ParseKey(_hotkey.Value);
-            bool pressed = (int)key != 0 && Input.GetKeyDown(key);
-            _host.Tick(pressed, Time.deltaTime);
-        }
-        catch (Exception ex)
-        {
-            if (!_errShown)
+            // TranslateInput 是 GamePlayerOwner 把键鼠翻译成玩家动作的唯一入口。
+            // 在它前面挡一刀，射击 / 移动 / Esc 全断，而且不影响游戏自己的其他 Update。
+            var m = AccessTools.Method(t, "TranslateInput");
+            if (m == null)
             {
-                _errShown = true;
-                LogSource.LogError("[Plugin] TickFrame 异常：" + ex);
+                LogSource.LogWarning("[Gamesense] 找不到 GamePlayerOwner.TranslateInput，输入拦截跳过");
+                return false;
+            }
+
+            var prefix = new HarmonyMethod(typeof(Plugin).GetMethod(nameof(BlockInputPrefix),
+                System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.NonPublic));
+            _harmony.Patch(m, prefix);
+            LogSource.LogInfo("[Gamesense] 输入拦截已挂载：GamePlayerOwner.TranslateInput");
+            return true;
+        }
+
+        // Harmony Prefix：返回 false 就跳过原方法
+        static bool BlockInputPrefix()
+        {
+            try
+            {
+                if (!_blockInput.Value) return true;
+                var w = Gamesense.UI.GsWindow.Instance;
+                if (w == null || !w.Visible) return true;
+
+                // 菜单开着，或还有浮层没关 —— 游戏都不该收到输入
+                return false;
+            }
+            catch
+            {
+                return true;   // 出任何异常都放行，宁可漏拦也不能把玩家卡住
             }
         }
-    }
 
-    private static KeyCode ParseKey(string s)
-    {
-        if (string.IsNullOrWhiteSpace(s)) return KeyCode.Insert;
-        try
+        // ---------------------------------------------------------------- 小工具
+
+        static KeyCode ParseKey(string s, KeyCode fallback)
         {
-            return (KeyCode)Enum.Parse(typeof(KeyCode), s.Trim(), ignoreCase: true);
-        }
-        catch
-        {
-            return KeyCode.Insert;
+            if (string.IsNullOrWhiteSpace(s)) return fallback;
+            try
+            {
+                var k = (KeyCode)Enum.Parse(typeof(KeyCode), s.Trim(), true);
+                return (int)k == 0 ? fallback : k;
+            }
+            catch
+            {
+                LogSource.LogWarning("[Gamesense] 呼出键名无效：" + s + "，用 " + fallback);
+                return fallback;
+            }
         }
     }
 }
