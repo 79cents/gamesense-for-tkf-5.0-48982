@@ -22,7 +22,7 @@ if ($Target -eq 'beta') {
     $cfgName = 'Gamesense-beta'
 } else {
     $root = 'D:\Gamesense'
-    if (-not $Version) { $Version = '0.5.0' }
+    if (-not $Version) { $Version = '0.4.6' }
     $disp = 'Gamesense'
     $cfgName = 'Gamesense'
 }

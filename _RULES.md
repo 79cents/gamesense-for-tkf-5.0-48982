@@ -51,7 +51,7 @@
 |  | 正式版 | 测试版 |
 |---|---|---|
 | 目录 | `D:\Gamesense` | `D:\gamesense-beta` |
-| 版本号 | `0.5.0` | `1.0.1-beta` |
+| 版本号 | `0.4.6` | `1.0.1-beta` |
 | cfg 根 | `%APPDATA%\Gamesense` | `%APPDATA%\Gamesense-beta` |
 | BepInEx 显示名 | `Gamesense` | `Gamesense (Beta)` |
 

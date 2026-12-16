@@ -186,7 +186,7 @@ Gamesense 目录说明 / Directory Guide
                     GsNotify GsActions GsAutoSave GsSplash GsEsp GsGame GsWorld
       Resources\    ui_schema.json / esp_model.png / Fonts\ / Icons\
 
-  进度：与插件本体已同步到 0.5.0（正式版无战斗/自瞄，预览工程也不含 GsMap）。
+  进度：与插件本体已同步到 0.4.6（正式版无战斗/自瞄，预览工程也不含 GsMap）。
 
   其它：Library\ Temp\ Logs\ UserSettings\ Builds\ 为 Unity 自动生成，不要手改。
   可否修改：只改 Assets\Gamesense      入库：只 Assets + Packages + ProjectSettings
@@ -244,7 +244,7 @@ _backup                 成果备份（按时间戳，只读留存）
 
   |            | 正式版              | 测试版                  |
   | 目录       | D:\Gamesense        | D:\gamesense-beta       |
-  | 版本号     | 0.5.0               | 1.0.1-beta              |
+  | 版本号     | 0.4.6               | 1.0.1-beta              |
   | 显示名     | Gamesense           | Gamesense (Beta)        |
   | 配置根     | %APPDATA%\Gamesense | %APPDATA%\Gamesense-beta|
   | 源码       | 公开（本仓库）      | 不公开，只发 dll        |
@@ -263,7 +263,7 @@ _backup                 成果备份（按时间戳，只读留存）
 
 五、当前状态（2026-12-16）
 --------------------------------------------------------------------------------
-  · 正式版 v0.5.0：44 脚本 / 14,501 行，已合并 beta 的 ESP / 物资透视 / 地图 /
+  · 正式版 v0.4.6：44 脚本 / 14,501 行，已合并 beta 的 ESP / 物资透视 / 地图 /
     世界动作 / 数据库 / UI 内核修复；**不含战斗 / 自瞄**（schema 4 页 / 5 tab /
     10 卡 / 30 行，指纹 0006ee2e）
   · 网页预览：早期全量外观稿，功能可行性已全量核查，2 条做不了的（Asus 两项）已删
