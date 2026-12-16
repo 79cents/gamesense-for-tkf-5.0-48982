@@ -117,6 +117,10 @@ namespace Gamesense.UI
             var _ = GsHotkeys.Inst;              // 绑定按键的运行时派发（菜单关着也生效）
             Debug.Log("[Gamesense] UI 就绪：" + schema.Pages.Count + " 页 / " + schema.Tabs.Count + " tab"
                       + " / 语言=" + GsI18n.Lang);
+
+            // 启动动画。它会先把窗口压下去，5.2 秒后 OnDestroy 里再把窗口交回来，
+            // 所以玩家进游戏看到的顺序是：暗幕 + GS 变 Game sense → 菜单自己出现。
+            GsSplash.Play();
             return true;
         }
     }
@@ -143,6 +147,10 @@ namespace Gamesense.UI
                 if (!GsBootstrap.Build()) { enabled = false; }
                 return;   // 刚建好这一帧不处理按键，免得同一次 F12 又把它关掉
             }
+
+            // 启动动画期间不响应呼出键和 Esc：窗口这时候是关着的，
+            // 让它中途弹出来会和动画的淡出叠在一起。
+            if (GsSplash.IsPlaying) return;
 
             if (MenuKeyDown())
             {

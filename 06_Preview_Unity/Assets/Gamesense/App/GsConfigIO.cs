@@ -22,6 +22,12 @@ namespace Gamesense.UI
 
         static string Dir => Path.Combine(Application.persistentDataPath, "Gamesense");
 
+        /// <summary>
+        /// cfg 根目录。插件里由 Plugin 调 SetRoot 注入（%APPDATA%\Gamesense 或 \Gamesense-beta）；
+        /// 预览工程没有注入，直接给 persistentDataPath 下的 Gamesense，IsBeta() 因此判定为正式版。
+        /// </summary>
+        public static string Root => Dir;
+
         public static string FileOf(string name)
         {
             if (string.IsNullOrEmpty(name)) name = DefaultName;

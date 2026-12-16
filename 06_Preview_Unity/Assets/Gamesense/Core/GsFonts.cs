@@ -49,15 +49,36 @@ namespace Gamesense.UI
             }
         }
 
-        static TMP_FontAsset Build(string resPath)
+        static TMP_FontAsset _heavy;
+        static bool _heavyTried;
+
+        /// <summary>
+        /// 超粗字重（Segoe UI Black）。只给启动动画那种大标题用，
+        /// 常规界面继续走 Main，免得整站字重变粗。
+        /// 采样 320 / 图集 4096：SDF 清晰上限约为采样的 1.2 倍（≈380px），
+        /// 4K 下字高钳到 320 也在这个范围内；160 采样在 4K 会明显发糊。
+        /// 建不出来就退回 Main，不让启动动画因为缺字体整块不显示。
+        /// </summary>
+        public static TMP_FontAsset Heavy
+        {
+            get
+            {
+                if (_heavyTried) return _heavy;
+                _heavyTried = true;
+                _heavy = Build("Fonts/seguibl", 320, 12, 4096) ?? Main;
+                return _heavy;
+            }
+        }
+
+        static TMP_FontAsset Build(string resPath, int sampling = 90, int padding = 9, int atlas = 1024)
         {
             try
             {
                 var f = Resources.Load<Font>(resPath);
                 if (f == null) return null;
                 var fa = TMP_FontAsset.CreateFontAsset(
-                    f, 90, 9, UnityEngine.TextCore.LowLevel.GlyphRenderMode.SDFAA,
-                    1024, 1024, AtlasPopulationMode.Dynamic, true);
+                    f, sampling, padding, UnityEngine.TextCore.LowLevel.GlyphRenderMode.SDFAA,
+                    atlas, atlas, AtlasPopulationMode.Dynamic, true);
                 if (fa == null) return null;
                 fa.name = "Gs_" + System.IO.Path.GetFileNameWithoutExtension(resPath);
                 fa.atlasPopulationMode = AtlasPopulationMode.Dynamic;

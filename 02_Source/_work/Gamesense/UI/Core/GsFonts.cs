@@ -23,6 +23,8 @@ namespace Gamesense.UI
     {
         static TMP_FontAsset _main;
         static bool _tried;
+        static TMP_FontAsset _heavy;
+        static bool _triedHeavy;
 
         /// <summary>字体是否自带中文字形。false 时界面必须走英文，否则会触发游戏的坏字体资产。</summary>
         public static bool HasCjk { get; private set; }
@@ -93,6 +95,49 @@ namespace Gamesense.UI
             }
         }
 
+        // 启动动画用的特粗字重。和 Main 分开：Main 是界面正文字，Heavy 只给大字号标题用，
+        // 互不影响。
+        // 采样给到 320：SDF 的清晰上限大约是本值的 1.2 倍，也就是 380px，4K 下字高
+        // 钳到 320 也在这个范围内。之前用 160（上限约 190px），1080p 的 200px 刚好卡线，
+        // 4K 会明显发糊。
+        // 图集 4096：320 采样 + 12 padding 一个字形占 344px 见方，2048 只塞得下 25 格，
+        // 4096 能塞 121 格，留足余量。Alpha8 的 4096 是 16MB，只建一次，可以接受。
+        static readonly string[] HeavyFiles =
+        {
+            @"C:\Windows\Fonts\seguibl.ttf",   // Segoe UI Black，Win10/11 自带
+            @"C:\Windows\Fonts\segoeuib.ttf",  // 没有 Black 就退 Bold
+            @"C:\Windows\Fonts\ariblk.ttf",    // Arial Black
+            @"C:\Windows\Fonts\impact.ttf",    // Impact
+        };
+
+        /// <summary>
+        /// 特粗字重，专给启动动画这种大字号标题用。全部自建失败时退回 Main，
+        /// 保证动画至少能出字（字重偏细但不会空白）。
+        /// </summary>
+        public static TMP_FontAsset Heavy
+        {
+            get
+            {
+                if (_triedHeavy) return _heavy;
+                _triedHeavy = true;
+
+                for (int i = 0; i < HeavyFiles.Length; i++)
+                {
+                    var fa = Build(HeavyFiles[i], 320, 12, 4096);
+                    if (fa != null)
+                    {
+                        Source = Source ?? "自建中文";
+                        _heavy = fa;
+                        return _heavy;
+                    }
+                }
+
+                Debug.LogWarning("[Gamesense] 特粗字体一个都建不出来，启动动画退回界面字体");
+                _heavy = Main;
+                return _heavy;
+            }
+        }
+
         // IL2CPP 里 fallbackFontAssetTable 是 Il2CppSystem.Collections.Generic.List
         static Il2CppSystem.Collections.Generic.List<TMP_FontAsset> NewList()
         {
@@ -127,7 +172,7 @@ namespace Gamesense.UI
         /// 从字体文件建动态资产。两种 render mode 各试一次 —— 它们内部走的
         /// TextCore native 路径不完全相同，一个被裁剪不代表另一个也不行。
         /// </summary>
-        static TMP_FontAsset Build(string path)
+        static TMP_FontAsset Build(string path, int sampling = SamplingSize, int padding = 5, int atlas = AtlasSize)
         {
             if (!System.IO.File.Exists(path)) return null;
 
@@ -137,7 +182,7 @@ namespace Gamesense.UI
                 try
                 {
                     var fa = TMP_FontAsset.CreateFontAsset(
-                        path, 0, SamplingSize, 5, modes[i], AtlasSize, AtlasSize);
+                        path, 0, sampling, padding, modes[i], atlas, atlas);
 
                     if (fa == null) continue;
                     fa.atlasPopulationMode = AtlasPopulationMode.Dynamic;

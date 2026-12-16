@@ -44,6 +44,26 @@ $log = Join-Path $work 'out.txt'
 $txt = [IO.File]::ReadAllText($rsp.FullName)
 $txt = [regex]::Replace($txt, '-out:"[^"]*"',    '-out:"' + $out + '"')
 $txt = [regex]::Replace($txt, '-refout:"[^"]*"', '-refout:"' + $ref + '"')
+
+# rsp 是 Unity 最后一次编译时的源文件快照，新加的 .cs 不在里面，
+# 会报成「The name 'Xxx' does not exist in the current context」的假错误
+# （加 GsSplash.cs 时就踩过：代码本身是对的，只是快照里没登记）。
+# 这里把 Assets 下 rsp 里还没登记的 .cs 补进临时清单。
+# 跳过路径里带 \Editor\ 的脚本，它们属于 Assembly-CSharp-Editor，不该混进这份。
+$missing = New-Object System.Collections.Generic.List[string]
+$txtNorm = $txt.Replace('\', '/').ToLowerInvariant()
+Get-ChildItem (Join-Path $proj 'Assets') -Recurse -Filter '*.cs' -ErrorAction SilentlyContinue | ForEach-Object {
+    $rel = $_.FullName.Substring($proj.Length + 1)
+    if ($rel -match '\\Editor\\') { return }
+    # rsp 里的路径分隔符在不同 Unity 版本下可能是 / 也可能是 \，
+    # 统一成 / 再比，否则会把已经登记过的文件当缺失重复追加（报 CS2002）
+    $relNorm = $rel.Replace('\', '/').ToLowerInvariant()
+    if ($txtNorm.IndexOf($relNorm) -lt 0) { $missing.Add($rel) }
+}
+if ($missing.Count -gt 0) {
+    $txt = $txt.TrimEnd() + "`r`n" + (($missing | ForEach-Object { '"' + $_ + '"' }) -join "`r`n") + "`r`n"
+}
+
 [IO.File]::WriteAllText($tmp, $txt, (New-Object System.Text.UTF8Encoding($false)))
 
 # rsp 里的源文件路径是相对工程根的，CWD 必须切过去
@@ -58,6 +78,7 @@ $warns = @([regex]::Matches($t, '[^\r\n]*warning CS\d+[^\r\n]*') | ForEach-Objec
 $warns = @($warns | Where-Object { $_ -notmatch 'CS8032' })
 
 Write-Output ("rsp   " + $rsp.FullName)
+if ($missing.Count -gt 0) { Write-Output ("补齐 " + $missing.Count + " 个 rsp 未登记的源文件：" + ($missing -join ', ')) }
 Write-Output ("退出码 " + $code + "   error " + $errs.Count + " 条   warning " + $warns.Count + " 条")
 foreach ($e in $errs) { Write-Output ("  ERR " + $e) }
 foreach ($w in $warns) { Write-Output ("  WRN " + $w) }

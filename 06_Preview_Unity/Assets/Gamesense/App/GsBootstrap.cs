@@ -29,6 +29,9 @@ namespace Gamesense.UI
             drv.AddComponent<GsDriver>();
             var hot = GsHotkeys.Inst;              // 绑定按键的运行时派发（菜单关着也生效）
             Debug.Log("[Gamesense] UI 就绪：" + schema.Pages.Count + " 页 / " + schema.Tabs.Count + " tab");
+
+            // 启动动画：独立 Canvas（order 9000，压在菜单 8000 之上），播完自毁
+            GsSplash.Play();
         }
 
         public static GsWindow Window => _win;
@@ -43,6 +46,9 @@ namespace Gamesense.UI
 
         void Update()
         {
+            // 启动动画期间一概不响应，否则 F12 会在动画上面把菜单翻出来
+            if (GsSplash.IsPlaying) return;
+
             if (Input.GetKeyDown(KeyCode.F12) || Input.GetKeyDown(KeyCode.Insert))
             {
                 var w = GsWindow.Instance;
