@@ -51,9 +51,12 @@
 |  | 正式版 | 测试版 |
 |---|---|---|
 | 目录 | `D:\Gamesense` | `D:\gamesense-beta` |
-| 版本号 | `0.4.6` | `1.0.1-beta` |
+| 版本号 | `0.5.0` | `1.0.1-beta` |
 | cfg 根 | `%APPDATA%\Gamesense` | `%APPDATA%\Gamesense-beta` |
 | BepInEx 显示名 | `Gamesense` | `Gamesense (Beta)` |
+
+> 正式版**不含战斗 / 自瞄类功能**（无后坐、快速换弹、无限体力、自瞄 / 静默 / 扳机 / 夜视空桩等）。
+> 测试版里完善了战斗相关功能，除非用户明确要求，否则不要写进正式版。
 
 12. 两个目录是**独立工作副本，不共享 git 历史**（beta 有意不纳入版本库）。
     新功能只在 beta 里写，验收通过后 `_sync.ps1 b2m -Version <新号> -Apply` 搬回正式版。

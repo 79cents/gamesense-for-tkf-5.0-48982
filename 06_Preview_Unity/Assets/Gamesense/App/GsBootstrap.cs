@@ -22,6 +22,7 @@ namespace Gamesense.UI
             GsI18n.Lang = PlayerPrefs.GetString("gs_lang", "en");   // 记住上次选的语言
             GsConfigIO.Load(GsConfigIO.DefaultName);                // 顶栏「保存」写下的值，开机先套回去
             _win = GsWindow.Create(schema);
+            GsEsp.Init();                                          // ESP 画布：独立 Canvas，order 7000
             // 驱动器不能挂在窗口物体上：窗口 SetActive(false) 之后它的 Update 也停了，
             // 再按 Insert 就永远呼不回来。单独挂一个常驻空节点。
             var drv = new GameObject("~GsDriver");
@@ -46,6 +47,10 @@ namespace Gamesense.UI
 
         void Update()
         {
+            // 数据层每帧都在跑，内部按 0.1 秒节流；
+            // 编辑器里是空桩，不影响预览工程的运行
+            GsWorld.Tick(Time.unscaledTime);
+
             // 启动动画期间一概不响应，否则 F12 会在动画上面把菜单翻出来
             if (GsSplash.IsPlaying) return;
 
@@ -81,10 +86,16 @@ namespace Gamesense.UI
 
         void LateUpdate()
         {
+            if (GsEsp.Ready) GsEsp.Draw();
+
+            var w = GsWindow.Instance;
+
+            // 菜单没开时每帧兜底把 EventSystem 还给游戏：
+            // 某次收起没收干净的话，游戏 UI 拿不到鼠标位置，仓库拖不动、右键菜单掉到 (0,0)
+            if (w == null || !w.Visible) { GsUI.SleepEventSystem(); return; }
+
             // EFT 的 CursorController 每帧都会把光标锁回准星。只在开窗那一刻设一次会被它盖掉，
             // 表现就是菜单弹出来了、鼠标却拖不动点不着。所以在帧末持续压住，直到窗口关闭。
-            var w = GsWindow.Instance;
-            if (w == null || !w.Visible) return;
             if (Cursor.lockState != CursorLockMode.None) Cursor.lockState = CursorLockMode.None;
             if (!Cursor.visible) Cursor.visible = true;
         }

@@ -38,9 +38,8 @@ namespace Gamesense.UI
                 Instance.gameObject.SetActive(false);
                 UnityEngine.Object.Destroy(Instance.gameObject);
             }
-            GsUI.EnsureEventSystem();
-
-            // schema 里 t:"act" 的动作按钮全靠这个回调，之前从没接过 → 17 个 act 按钮全是死的
+            // 这里故意不建 EventSystem：建了就会常驻激活，GsPointerModule 每帧对整屏派发指针事件，
+            // 把游戏自己的仓库/背包/右键菜单全抢掉。等真正开菜单时再由 ClaimEventSystem 现场建。
             GsRowFactory.BindActHandler(GsActions.Run);
 
             var go = new GameObject("GamesenseUI");
@@ -53,6 +52,8 @@ namespace Gamesense.UI
             w.Schema = s;
             w.Build();
             Instance = w;
+            // 新窗口意味着 schema 里那批 RowDef 是新的，功能侧缓存的旧引用必须作废
+            GsVars.Invalidate();
             return w;
         }
 
@@ -335,6 +336,7 @@ namespace Gamesense.UI
             Cursor.lockState = _prevLock;
             Cursor.visible = _prevCursorVisible;
             GsUI.ReleaseEventSystem();                // 派发权还给游戏的 UI
+            GsUI.SleepEventSystem();                  // 再把自己的 EventSystem 停掉，别继续抢指针事件
         }
 
         /// <summary>关主窗时把挂在独立 canvas 上的浮层一起收掉，免得下次打开还叠着上一轮的弹层。</summary>

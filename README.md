@@ -14,8 +14,9 @@
 
 > 单人离线环境（SPT）自用 mod，**不支持正版联机塔科夫**。
 
-**状态：已可在游戏内运行。** 当前正式版 `0.4.6`，UI 外壳、交互、配置持久化全部打通，
-游戏功能本身陆续在接。
+**状态：已可在游戏内运行。** 当前正式版 `0.5.0`（已合并测试版除战斗外的功能：ESP / 物资透视、
+地图（自动楼层 / 小地图定位）、世界动作 / 技能 / 诊断，以及整套 UI 内核修复）。
+**正式版不包含战斗 / 自瞄相关功能**（无后坐、快速换弹、无限体力、自瞄 / 静默 / 扳机 / 夜视等均只在测试版）。
 
 ---
 
@@ -23,8 +24,8 @@
 
 | 位置 | 内容 |
 | --- | --- |
-| dll 文件属性 → 详细信息 | 公司 `79c1nt`、版权 `Copyright © 2026 79c1nt`、文件版本 `0.4.6.0` |
-| 插件启动日志 | `[Gamesense] v0.4.6 by 79c1nt  配置目录：...` |
+| dll 文件属性 → 详细信息 | 公司 `79c1nt`、版权 `Copyright © 2026 79c1nt`、文件版本 `0.5.0.0` |
+| 插件启动日志 | `[Gamesense] v0.5.0 by 79c1nt  配置目录：...` |
 | 菜单 → 设置 → 关于 | 底部版权行 `Gamesense © 2026 79c1nt` |
 
 署名写在 `Gamesense.csproj` 的 `<Authors>` / `<Company>` / `<Copyright>`，
@@ -85,7 +86,7 @@ _backup              按时间戳的历史备份（不入库）
 |  | 正式版 | 测试版 |
 | --- | --- | --- |
 | 目录 | `D:\Gamesense` | `D:\gamesense-beta` |
-| 版本号 | `0.4.6` | `1.0.1-beta` |
+| 版本号 | `0.5.0` | `1.0.1-beta` |
 | BepInEx 显示名 | `Gamesense` | `Gamesense (Beta)` |
 | 配置根 | `%APPDATA%\Gamesense` | `%APPDATA%\Gamesense-beta` |
 | 源码 | **公开**（就是本仓库） | **不公开**，只发 dll |
@@ -116,7 +117,7 @@ _stamp.ps1 -Target beta -Version 1.0.2beta         # 只改版本标识（会自
 - `_sync.ps1` 覆盖前先把目标目录的 `Plugin.cs` / `csproj` 留底，重打身份失败就还原，
   不留半身份的东西给人编译。
 - `_sync.ps1 diff` 每次都会打出两边的身份，任何一项相同就报警。
-- `Plugin.cs` 启动时**无条件**打一行 `[Gamesense] v0.4.6  配置目录：...`，
+- `Plugin.cs` 启动时**无条件**打一行 `[Gamesense] v0.5.0  配置目录：...`，
   装错 dll 时这是日志里唯一能一眼看出来的地方。
 
 想只更新验收过的功能，别用整目录覆盖 —— 用 `-Only` 点名文件，
@@ -125,17 +126,18 @@ beta 里没做完的功能就留在 beta。整目录覆盖（不带 `-Only`）�
 ## 数据驱动链路
 
 ```
-06_UI_Preview_Web\index.html   （UI 真值：492,946 字节）
-        ↓  _export_schema.py
-ui_schema.json                 （170,152 字节，9 页 / 10 tab / 16 子页签 / 56 卡 / 302 行）
-        ↓  自动复制到两处
-02_Source\_work\Gamesense\Resources\ui_schema.json      （打进 dll 当嵌入资源）
-06_Preview_Unity\Assets\Gamesense\Resources\ui_schema.json
-        ↓
+02_Source\_work\Gamesense\Resources\ui_schema.json   （唯一数据源：95,775 字节，
+        4 页 / 5 tab / 3 子页签 / 10 卡 / 30 行）
+        ↓  同步到
+06_Preview_Unity\Assets\Gamesense\Resources\ui_schema.json   （Unity 预览用）
+02_Source\_work\Gamesense\Resources\default.cfg / safe.cfg   （首部 schema=0006ee2e 指纹）
+        ↓  嵌入 dll
 窗口画出来
 ```
 
-**HTML 改了只重跑提取器，不用改 C#。** C# 只管"控件怎么画"，不管"有哪些控件"。
+正式版的 `ui_schema.json` 已去掉 combat 页（战斗 / 自瞄不进正式版），
+结构指纹为 `0006ee2e`。`06_UI_Preview_Web\index.html` 是早期全量网页稿，仅作外观参考。
+**C# 只管"控件怎么画"，不管"有哪些控件"；改界面结构必须同步重算指纹并重生成两份 cfg。**
 
 ## 从源码编译
 
@@ -164,7 +166,7 @@ Unity 预览工程需要 Unity 6000.5.7f1，并且要自备三个字体
 
 ```
 # Gamesense config v1
-schema=3a7f19c2          ← 结构指纹，schema 一变就对不上，防错位
+schema=0006ee2e          ← 结构指纹，schema 一变就对不上，防错位
 lang=zh
 scale=167                ← 按分辨率算出来的默认缩放（1600p → 167%）
 accent=#4D7DFF
@@ -179,20 +181,24 @@ accent=#4D7DFF
 
 ## 当前进度
 
-**插件本体**：38 个 .cs / 10,096 行，`net10.0`，引用游戏目录的 interop
+**插件本体**：44 个 .cs / 14,501 行，`net10.0`，引用游戏目录的 interop
 
-- `UI/Core`（11）主题、补间、贴图、字体、JSON、schema、i18n、布局工具箱
+- `UI/Core`（13）主题、补间、贴图、字体、JSON、schema、i18n、布局工具箱、Dev/Vars/指针模块
 - `UI/Widgets`（6）开关、滑条、下拉、滚动、杂项、图标悬停
 - `UI/Build`（5）行 / 卡 / 页工厂、侧栏顶栏、准星预览台
-- `UI/App`（14）窗口、启动、浮层、设置、配置页、存档读写、自动保存、热键…
+- `UI/App`（19）窗口、启动、浮层、设置、配置页、存档读写、自动保存、热键、
+  ESP、地图、世界实体快照、游戏动作、启动动画…
 - `Resources`：`ui_schema.json`、`esp_model.raw`、`default.cfg`、`safe.cfg` 全部嵌入 dll
 
-**网页预览**（UI 真值）：10 个侧栏页 / 16 子页签 / 56 卡 / 302 行；
+地图底图资源（`maps\`，约 180 MB）不进仓库：正式版放到
+`<游戏>\BepInEx\plugins\Gamesense\maps\`，或 `%APPDATA%\Gamesense\maps\`。
+
+**网页预览稿**（早期全量 HTML，外观参考）：10 个侧栏页 / 16 子页签 / 56 卡 / 302 行；
 I18N 中英各 597 词条、159 条下拉翻译、309 条功能简介；
 开关 / 滑条 / 单选 / 多选 / 齿轮面板 / 色板 / 悬停简介 / 轴行弹窗 /
 热键绑定 / 准星实时预览 / 交互式 ESP 预览 / 三栏物品浏览全可交互。
 
-**Unity 预览**：33 个 .cs / 8,632 行，编译 clean，8 项结构审计全绿。
+**Unity 预览**：41 个 .cs / 11,890 行，编译 clean，8 项结构审计全绿。
 只用来验外观，入口方式与插件不同（走 `Resources.Load`，插件走嵌入资源）。
 
 ## 已知限制

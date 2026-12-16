@@ -112,7 +112,7 @@ Gamesense 目录说明 / Directory Guide
         safe.cfg            全关基线，调崩时兜底
         esp_model.png       上面 .raw 的来源图，仅留档
 
-  合计 38 个 .cs / 10,096 行。
+  合计 44 个 .cs / 14,501 行。
   bin\ 与 obj\ 是编译中间产物（约 135 MB），可随时清空，csproj 全指向游戏目录。
   **平时不要主动清** —— 磁盘够用，等整个项目完工时再统一决定保留哪些。
 
@@ -177,17 +177,16 @@ Gamesense 目录说明 / Directory Guide
   注意：目录名与前一条同属 06 预览组，是并列关系不是编号写错。
         不要单独改前缀 —— check.ps1 / ProjectSettings.asset 里有十几处硬编码路径。
 
-  Assets\Gamesense\       33 个脚本 / 8,632 行，分四支（数据驱动，不硬编码功能行）
-      Core\（9）    GsTheme GsUI GsSchema GsI18n GsJson GsSprites GsTween GsEase GsFonts
+  Assets\Gamesense\       41 个脚本 / 11,890 行，分四支（数据驱动，不硬编码功能行）
+      Core\（12）   GsTheme GsUI GsSchema GsI18n GsJson GsSprites GsTween GsEase GsFonts GsDev GsVars GsPointerModule
       Widgets\（6） GsSwitch GsSlider GsCombo GsScroll GsMisc GsIconHover
       Build\（5）   GsChrome GsPageFactory GsCardFactory GsRowFactory GsXhStage
-      App\（13）    GsWindow GsBootstrap GsPops GsSettings GsConfigs GsConfigIO
+      App\（18）    GsWindow GsBootstrap GsPops GsSettings GsConfigs GsConfigIO
                     GsCtxMenu GsKeybinds GsHotkeys GsItemBrowser GsEspPreview
-                    GsNotify GsActions
+                    GsNotify GsActions GsAutoSave GsSplash GsEsp GsGame GsWorld
       Resources\    ui_schema.json / esp_model.png / Fonts\ / Icons\
 
-  进度：**落后于插件本体**（停在 0.3.2，只补过顶栏和 GsIconHover）。
-        已决定不追平 —— U6 只验外观，功能全部在插件侧开发。
+  进度：与插件本体已同步到 0.5.0（正式版无战斗/自瞄，预览工程也不含 GsMap）。
 
   其它：Library\ Temp\ Logs\ UserSettings\ Builds\ 为 Unity 自动生成，不要手改。
   可否修改：只改 Assets\Gamesense      入库：只 Assets + Packages + ProjectSettings
@@ -245,7 +244,7 @@ _backup                 成果备份（按时间戳，只读留存）
 
   |            | 正式版              | 测试版                  |
   | 目录       | D:\Gamesense        | D:\gamesense-beta       |
-  | 版本号     | 0.4.6               | 1.0.1-beta              |
+  | 版本号     | 0.5.0               | 1.0.1-beta              |
   | 显示名     | Gamesense           | Gamesense (Beta)        |
   | 配置根     | %APPDATA%\Gamesense | %APPDATA%\Gamesense-beta|
   | 源码       | 公开（本仓库）      | 不公开，只发 dll        |
@@ -262,13 +261,14 @@ _backup                 成果备份（按时间戳，只读留存）
   同名插件会被判重复，可能整个不加载。
 
 
-五、当前状态（2026-12-12 夜）
+五、当前状态（2026-12-16）
 --------------------------------------------------------------------------------
-  · 插件本体 v0.4.6：38 脚本 / 10,096 行，游戏内跑通（呼出、交互、缩放、
-    配置读写、自动保存全部验证过）
-  · 网页预览：UI 真值，功能可行性已全量核查，2 条做不了的（Asus 两项）已删
-  · Unity 预览：33 脚本 / 8,632 行，编译 clean、8 项审计全绿，停在 0.3.2 不追平
-  · 测试版 v1.0.1-beta：已建好，与正式版逐字节一致（除版本标识四处）
+  · 正式版 v0.5.0：44 脚本 / 14,501 行，已合并 beta 的 ESP / 物资透视 / 地图 /
+    世界动作 / 数据库 / UI 内核修复；**不含战斗 / 自瞄**（schema 4 页 / 5 tab /
+    10 卡 / 30 行，指纹 0006ee2e）
+  · 网页预览：早期全量外观稿，功能可行性已全量核查，2 条做不了的（Asus 两项）已删
+  · Unity 预览：41 脚本 / 11,890 行，编译 clean、8 项审计全绿
+  · 测试版 v1.0.1-beta：战斗相关功能的独占开发分支（只发 dll，不含正式版）
 
 
 六、历史整理记录

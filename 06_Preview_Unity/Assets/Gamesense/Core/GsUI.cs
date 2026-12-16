@@ -10,9 +10,13 @@ namespace Gamesense.UI
     public static class GsUI
     {
         // ---------- 基本节点 ----------
+        // IL2CPP interop 里 GameObject(string, params Type[]) 的参数类型是
+        // Il2CppReferenceArray<Il2CppSystem.Type>，传不了 System.Type[]，
+        // 所以一律先建空物体再逐个 AddComponent（泛型 AddComponent 是 interop 提供的）。
         public static RectTransform Rect(Transform p, string n)
         {
-            var go = new GameObject(n, typeof(RectTransform));
+            var go = new GameObject(n);
+            go.AddComponent<RectTransform>();
             go.transform.SetParent(p, false);
             var rt = (RectTransform)go.transform;
             rt.localScale = Vector3.one;
@@ -138,7 +142,7 @@ namespace Gamesense.UI
             var rt = Rect(p, n);
             var t = rt.gameObject.AddComponent<TextMeshProUGUI>();
             t.font = GsFonts.Main;
-            t.text = s;
+            t.text = GsFonts.Sanitize(s);
             t.fontSize = size;
             t.color = c;
             t.alignment = al;
@@ -170,7 +174,7 @@ namespace Gamesense.UI
             var rt = Fill(host, n, l, t, r, b);
             var tx = rt.gameObject.AddComponent<TextMeshProUGUI>();
             tx.font = GsFonts.Main;
-            tx.text = s;
+            tx.text = GsFonts.Sanitize(s);
             tx.fontSize = size;
             tx.color = c;
             tx.alignment = al;
@@ -198,25 +202,193 @@ namespace Gamesense.UI
         }
 
         // ---------- Canvas ----------
+        // ---------- 全局菜单缩放 ----------
+        // 之前「菜单缩放」只改主窗那个 Canvas，设置窗 / 下拉 / 功能简介 / ESP 预览
+        // 全都留在 100%，于是主窗放大到 120% 之后，靠窗口右缘定位的 ESP 预览会钻到窗口下面。
+        // 改成所有画布登记在一起，一次全改。
+        static readonly System.Collections.Generic.List<CanvasScaler> _scalers
+            = new System.Collections.Generic.List<CanvasScaler>();
+
+        public static float UiScale { get; private set; } = 1f;
+
+        public static void SetUiScale(float s)
+        {
+            s = Mathf.Clamp(s, 0.5f, 2f);
+            bool changed = Mathf.Abs(s - UiScale) > 0.0001f;
+            UiScale = s;
+            if (!changed) return;             // 没变就别折腾 CanvasScaler，免得每开一次设置面板抖一下
+            _scalers.RemoveAll(x => x == null);
+            for (int i = 0; i < _scalers.Count; i++)
+            {
+                var sc = _scalers[i];
+                if (sc == null) continue;
+                sc.scaleFactor = UiScale;
+                // 逼 CanvasScaler 当帧重新 Handle 一次，不然同一帧里算位置读到的还是旧 lossyScale
+                sc.enabled = false;
+                sc.enabled = true;
+            }
+        }
+
         public static Canvas MakeCanvas(string name, int order, Transform parent = null)
         {
-            var go = new GameObject(name, typeof(RectTransform), typeof(Canvas), typeof(CanvasScaler), typeof(GraphicRaycaster));
+            var go = new GameObject(name);
+            go.AddComponent<RectTransform>();
             if (parent != null) go.transform.SetParent(parent, false);
-            var cv = go.GetComponent<Canvas>();
+            var cv = go.AddComponent<Canvas>();
             cv.renderMode = RenderMode.ScreenSpaceOverlay;
             cv.sortingOrder = order;
-            var sc = go.GetComponent<CanvasScaler>();
+            var sc = go.AddComponent<CanvasScaler>();
             sc.uiScaleMode = CanvasScaler.ScaleMode.ConstantPixelSize;
-            sc.scaleFactor = 1f;
+            sc.scaleFactor = UiScale;
             sc.referencePixelsPerUnit = 100f;
+            go.AddComponent<GraphicRaycaster>();
+            _scalers.Add(sc);
             return cv;
         }
 
+        static EventSystem _es;
+
+        /// <summary>自己的 EventSystem，菜单可见时抢成 current。</summary>
+        public static EventSystem OwnEventSystem => _es;
+
+        /// <summary>
+        /// 保证 uGUI 有一个「真的在派发事件」的 EventSystem。
+        /// EFT 进图后会把自带的 EventSystem 关掉（战局里不需要鼠标 UI），
+        /// EventSystem.current 变成 null，所有 uGUI 事件从那一刻起没人派发 ——
+        /// 菜单照样弹得出来，但鼠标点不着任何东西。
+        /// 所以这里建的是常驻的一份，并且换成 GsPointerModule 接管鼠标：
+        /// StandaloneInputModule 每帧要读 EFT 改过的 Horizontal / Submit 等轴，
+        /// 轴名一旦对不上就抛异常、派发链整条断掉。
+        /// </summary>
         public static void EnsureEventSystem()
         {
-            if (UnityEngine.Object.FindAnyObjectByType<EventSystem>() != null) return;
-            var go = new GameObject("GsEventSystem", typeof(EventSystem), typeof(StandaloneInputModule));
-            UnityEngine.Object.DontDestroyOnLoad(go);
+            if (_es == null)
+            {
+                var go = new GameObject("GsEventSystem");
+                UnityEngine.Object.DontDestroyOnLoad(go);
+                _es = go.AddComponent<EventSystem>();
+                go.AddComponent<GsPointerModule>();
+            }
+            if (!_es.gameObject.activeSelf) _es.gameObject.SetActive(true);
+            if (!_es.enabled) _es.enabled = true;
+        }
+
+        /// <summary>把 EventSystem.current 抢到我们自己这份上。</summary>
+        public static void ClaimEventSystem()
+        {
+            EnsureEventSystem();
+            var cur = EventSystem.current;
+            if (cur != null && cur != _es) _prevEs = cur;
+            if (cur != _es)
+            {
+                try { EventSystem.current = _es; } catch { /* setter 不可写就靠重新启用的顺序 */ }
+            }
+        }
+
+        static EventSystem _prevEs;
+
+        /// <summary>菜单收起后把派发权还给游戏那一份（它要是已经被停掉就不用还）。</summary>
+        public static void ReleaseEventSystem()
+        {
+            var p = _prevEs;
+            _prevEs = null;
+            if (p == null || p == _es) return;
+            // 场景切换后旧的那份可能被 EFT 停用了，这里顺手叫醒它，
+            // 否则 current 会落空，仓库 / 背包 / 右键菜单全拿不到鼠标。
+            if (!p.gameObject.activeSelf) p.gameObject.SetActive(true);
+            if (!p.enabled) p.enabled = true;
+            if (!p.gameObject.activeInHierarchy) return;
+            try { EventSystem.current = p; } catch { }
+        }
+
+        /// <summary>
+        /// 菜单收起后把自己的 EventSystem 整个停掉。
+        ///
+        /// 为什么必须停、不能只靠 ReleaseEventSystem 还 current：
+        ///   EventSystem.Update() 对所有「活着」的 EventSystem 都会跑，不止 current 那一个。
+        ///   我们这份常驻激活的话，GsPointerModule.Process() 每帧还是会 RaycastAll 整屏，
+        ///   然后对命中的游戏 UI 逐个 ExecuteEvents —— 仓库格子拖不动、背包右键菜单位置跑到 (0,0)，
+        ///   就是这个抢先派发造成的。停掉 GameObject 才真正让它闭嘴。
+        /// </summary>
+        public static void SleepEventSystem()
+        {
+            if (_es == null) return;
+
+            // 先把 current 让出去：SetActive(false) 触发 OnDisable 会把 current 置空，
+            // 场景里要是还有游戏自己的 EventSystem，得让它重新顶上，否则游戏 UI 一起哑掉。
+            if (EventSystem.current == _es)
+            {
+                // 必须把「未激活」的也算进来：EFT 进图时会把自带的那份停掉，
+                // 回到藏身处它往往还没重新启用。只找 isActiveAndEnabled 的话一个都找不到，
+                // current 就被留成 null —— 仓库拖不动、右键菜单固定跑到 (0,0) 就是这么来的。
+                EventSystem fallback = null;
+                var all = UnityEngine.Object.FindObjectsOfType<EventSystem>(true);
+                if (all != null)
+                {
+                    for (int i = 0; i < all.Length; i++)
+                    {
+                        var e = all[i];
+                        if (e != null && e != _es) { fallback = e; break; }
+                    }
+                }
+                if (fallback != null)
+                {
+                    // 找到之后先把它叫醒，再交给 current；不叫醒等于交了一份哑的
+                    if (!fallback.gameObject.activeSelf) fallback.gameObject.SetActive(true);
+                    if (!fallback.enabled) fallback.enabled = true;
+                }
+                try { EventSystem.current = fallback; } catch { }
+            }
+
+            if (_es.gameObject.activeSelf) _es.gameObject.SetActive(false);
+        }
+
+        // ---------- 浮层定位 ----------
+        /// <summary>
+        /// 取 RectTransform 的四个世界角。0 左下 / 1 左上 / 2 右上 / 3 右下。
+        /// 不能用 RectTransform.GetWorldCorners：IL2CPP interop 把它的参数类型编成了
+        /// Il2CppStructArray&lt;Vector3&gt;，从 Vector3[] 传进去只是把数据拷到 native 侧，
+        /// 调用结束后不会回写托管数组 —— 读出来永远是四个 (0,0,0)，
+        /// 于是所有「贴着某个控件弹出的浮层」都会被算到屏幕左下角去。
+        /// 这里改用 localToWorldMatrix（返回值类型，安全）+ rect（返回值类型，安全）手算，
+        /// 全程走托管路径，不经过任何 out 数组。
+        /// </summary>
+        public static void WorldCorners(RectTransform rt, Vector3[] out4)
+        {
+            if (out4 == null || out4.Length < 4) return;
+            if (rt == null)
+            {
+                for (int i = 0; i < 4; i++) out4[i] = Vector3.zero;
+                return;
+            }
+            var m = rt.localToWorldMatrix;
+            var r = rt.rect;                       // 原点在 pivot 的本地矩形
+            out4[0] = m.MultiplyPoint3x4(new Vector3(r.xMin, r.yMin, 0f));   // 左下
+            out4[1] = m.MultiplyPoint3x4(new Vector3(r.xMin, r.yMax, 0f));   // 左上
+            out4[2] = m.MultiplyPoint3x4(new Vector3(r.xMax, r.yMax, 0f));   // 右上
+            out4[3] = m.MultiplyPoint3x4(new Vector3(r.xMax, r.yMin, 0f));   // 右下
+        }
+
+        /// <summary>
+        /// 浮层定位用的坐标范围，返回**屏幕像素**。
+        /// 关键：ScreenSpaceOverlay 下元素的 `position`（世界坐标）就等于屏幕像素，
+        /// 不管 CanvasScaler.scaleFactor 是多少 —— 因为 Canvas 的 localScale 会把缩放补回来。
+        /// 所以 `GetWorldCorners` 拿到的角、`Input.mousePosition`、`Screen.width` 是同一套单位；
+        /// 而 `sizeDelta` / `anchoredPosition` 是画布本地单位，和它差一个 lossyScale，
+        /// 两边混算时必须显式乘上缩放。参数只为保持调用点签名一致。
+        /// </summary>
+        public static Vector2 CanvasSize(RectTransform canvasRoot)
+        {
+            return new Vector2(Screen.width, Screen.height);
+        }
+
+        /// 画布本地单位 → 屏幕像素的比例（= CanvasScaler.scaleFactor）。
+        /// 直接用登记过的 UiScale，而不是读 lossyScale：CanvasScaler 改完 scaleFactor 之后，
+        /// Canvas 根节点的 localScale 要等到 willRenderCanvases 才刷新，同一帧里 lossyScale
+        /// 还是旧值 —— 拿旧缩放去换算新位置，浮层就会落到错误的地方（开设置面板就跑偏）。
+        public static float ScaleOf(Transform any)
+        {
+            return UiScale > 0.0001f ? UiScale : 1f;
         }
 
         // ---------- 工具 ----------

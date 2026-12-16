@@ -6,18 +6,24 @@ using UnityEngine.UI;
 
 namespace Gamesense.UI
 {
-    public class GsScroll : MonoBehaviour
+    public class GsScroll : MonoBehaviour, IScrollHandler
     {
         readonly int _uid = GsUI.NextUid();
         public ScrollRect Rect { get; private set; }
         public RectTransform Content { get; private set; }
         public RectTransform Viewport { get; private set; }
 
+        /// 一格滚轮滚多少。按行高算而不是写死像素 —— 不同字号、不同列表密度下手感才一致。
+        const float RowUnit = 44f;
+        const float RowsPerNotch = 3f;
+        /// 追目标的最低速度（像素/秒）。低于这个数，短距离也会拖出可见延迟。
+        const float MinSpeed = 2400f;
+
         RectTransform _bar, _handle;
         CanvasGroup _barCg;
         bool _hoverBar, _dragging;
         float _wheelTarget;
-        bool _wheelBusy;
+        bool _wheelInit;
 
         public static GsScroll Create(Transform parent, float x, float y, float w, float h, float padRight = 0f)
         {
@@ -82,14 +88,14 @@ namespace Gamesense.UI
             hp.UpE = _ => sc._dragging = false;
             hp.DragE = e => sc.DragHandle(e);
 
-            // 空白区的滚轮热区。之前这里只有一张 Image、没有 GsPointer，
-            // 滚轮会落到已停用的 ScrollRect 上；现在也接到同一个手写 Wheel。
+            // 空白区的射线兜底：只有一张透明图，不放任何 GsPointer。
+            // 滚轮由 GsScroll 自己以 IScrollHandler 接 —— GsPointerModule 是从命中的元素
+            // 往上冒泡派发的，所以鼠标停在列表项上也能冒到容器这一层，
+            // 不再依赖「所有子控件都不吃射线」这个一碰就碎的前提。
             var wheelHit = GsUI.Fill(rt, "wheelHit", 0, 0, 0, 0).gameObject.AddComponent<Image>();
             wheelHit.color = new Color(0, 0, 0, 0.001f);
             wheelHit.raycastTarget = true;
             wheelHit.transform.SetSiblingIndex(0);   // 放最底层，不挡子控件
-            var whp = wheelHit.gameObject.AddComponent<GsPointer>();
-            whp.WheelE = e => sc.Wheel(e.scrollDelta.y);
 
             sr.onValueChanged.AddListener(_ => sc.UpdateHandle());
             return sc;
@@ -111,15 +117,17 @@ namespace Gamesense.UI
 
         public void ScrollToTop()
         {
-            // 滚轮补间还在跑的话会把手动归位的位置又拉回去，先杀掉
-            GsTween.KillKey("wheel_" + _uid);
-            _wheelBusy = false;
             if (Content != null) Content.anchoredPosition = new Vector2(Content.anchoredPosition.x, 0f);
+            _wheelTarget = 0f;
+            _wheelInit = true;
             UpdateHandle();
         }
 
-        /// 滚轮：不是直接跳，走一段短补间，和网页滚轮的平滑手感对齐。
-        /// 连续滚多格时以当前目标为基准累加，不会因为每格都从头插值而抖。
+        /// <summary>
+        /// 滚轮只累加目标，不改实际位置；真正的位移由 LateUpdate 每帧逼近。
+        /// 连续滚多格时目标一路往前推、中途从不重置缓动 —— 跟手和顺滑可以同时拿到，
+        /// 不用在「直接跳（生硬）」和「每格一段补间（拖沓）」之间二选一。
+        /// </summary>
         public void Wheel(float dy)
         {
             if (Content == null || Viewport == null) return;
@@ -128,22 +136,43 @@ namespace Gamesense.UI
             float scrollable = ch - vh;
             if (scrollable <= 0.5f) return;
 
+            if (!_wheelInit) { _wheelTarget = Content.anchoredPosition.y; _wheelInit = true; }
+
             // content 的 pivot 钉在顶部：内容往上走（露出后面的行）= anchoredPosition.y 变大。
             // 所以滚轮 delta 要取反，夹取区间是 [0, scrollable]，不是负区间。
-            float step = -dy * 100f;
+            float step = -dy * RowUnit * RowsPerNotch;
             if (Mathf.Abs(step) < 0.01f) return;
 
-            float from = _wheelBusy ? _wheelTarget : Content.anchoredPosition.y;
-            _wheelTarget = Mathf.Clamp(from + step, 0f, scrollable);
-            _wheelBusy = true;
+            _wheelTarget = Mathf.Clamp(_wheelTarget + step, 0f, scrollable);
+        }
 
-            GsTween.KillKey("wheel_" + _uid);
-            GsTween.Run("wheel_" + _uid, Content.anchoredPosition.y, _wheelTarget, 0.14f, v =>
+        public void OnScroll(PointerEventData e) => Wheel(e.scrollDelta.y);
+
+        void LateUpdate()
+        {
+            if (!_wheelInit || Content == null || Viewport == null) return;
+
+            float scrollable = Content.rect.height - Viewport.rect.height;
+            if (scrollable <= 0.5f) { _wheelTarget = 0f; return; }
+            _wheelTarget = Mathf.Clamp(_wheelTarget, 0f, scrollable);
+
+            float cur = Content.anchoredPosition.y;
+            float d = _wheelTarget - cur;
+            if (Mathf.Abs(d) < 0.05f)
             {
-                if (Content == null) return;
-                Content.anchoredPosition = new Vector2(Content.anchoredPosition.x, v);
-                UpdateHandle();
-            }, () => { _wheelBusy = false; });
+                if (d != 0f)
+                {
+                    Content.anchoredPosition = new Vector2(Content.anchoredPosition.x, _wheelTarget);
+                    UpdateHandle();
+                }
+                return;
+            }
+
+            // 距离越远追得越快，短距离也保底一个速度，避免最后几像素拖成一条尾巴
+            float speed = Mathf.Max(MinSpeed, Mathf.Abs(d) * 18f);
+            float nx = Mathf.MoveTowards(cur, _wheelTarget, speed * Time.unscaledDeltaTime);
+            Content.anchoredPosition = new Vector2(Content.anchoredPosition.x, nx);
+            UpdateHandle();
         }
 
         void UpdateHandle()
@@ -178,9 +207,6 @@ namespace Gamesense.UI
         void DragHandle(PointerEventData e)
         {
             if (Content == null || Viewport == null) return;
-            // 手动拖手柄期间不能让滚轮补间继续改位置，否则拖完还会被拉回去
-            GsTween.KillKey("wheel_" + _uid);
-            _wheelBusy = false;
             float vh = Viewport.rect.height;
             float ch = Content.rect.height;
             float hh = _handle.sizeDelta.y;
@@ -193,6 +219,8 @@ namespace Gamesense.UI
             float delta = -dy / track * scrollable;
             float next = Mathf.Clamp(Content.anchoredPosition.y + delta, 0f, scrollable);
             Content.anchoredPosition = new Vector2(Content.anchoredPosition.x, next);
+            _wheelTarget = next;     // 拖完把目标对齐，否则松手后内容会自己往旧目标跑
+            _wheelInit = true;
             UpdateHandle();
         }
     }

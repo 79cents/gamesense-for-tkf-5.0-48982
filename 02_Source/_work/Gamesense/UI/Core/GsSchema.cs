@@ -33,6 +33,10 @@ namespace Gamesense.UI
         public string Lock, Tip;
         public DotSpec Dot;
 
+        /// schema 里标了 "ready": true 表示这个功能已经真正接进游戏。
+        /// 没标的一律按「未实现」处理，渲染时调暗且不可交互（见 GsDev.TodoMode）
+        public bool Ready;
+
         // 运行时状态
         public bool Value;
     }
@@ -45,6 +49,9 @@ namespace Gamesense.UI
         public List<RowDef> Rows = new List<RowDef>();
         public List<DescDef> Desc = new List<DescDef>();
         public bool Locked;
+
+        /// 整卡已实现。卡里只有部分行实现时别标这个，去给具体行标 Ready
+        public bool Ready;
 
         /// HTML 里的 data-card 标识，用来做卡间联动（目前只有 combat 页的 "legit"）
         public string Id = "";
@@ -298,6 +305,7 @@ namespace Gamesense.UI
             c.TitleText = GsJson.Str(d, "title_text", "");
             c.Id = GsJson.Str(d, "id", "");
             c.Locked = GsJson.Bool(d, "locked");
+            c.Ready = GsJson.Bool(d, "ready");
             var rows = GsJson.ListOf(d, "rows") ?? new List<object>();
             foreach (var ro in rows) c.Rows.Add(ParseRow(GsJson.Obj(ro)));
             var descs = GsJson.ListOf(d, "desc") ?? new List<object>();
@@ -358,6 +366,7 @@ namespace Gamesense.UI
             r.Submenu = GsJson.Bool(d, "submenu");
             r.Lock = GsJson.Str(d, "lock");
             r.Tip = GsJson.Str(d, "tip");
+            r.Ready = GsJson.Bool(d, "ready");
 
             var opts = GsJson.ListOf(d, "opts");
             if (opts != null) foreach (var o in opts) r.Opts.Add(o as string ?? o.ToString());

@@ -6,6 +6,7 @@
  },
  "i18n": {
   "en": {
+   "lAimCircle": "Draw FOV Circle",
    "groupVisuals": "VISUALS",
    "tabPlayers": "ESP",
    "tabLoot": "Loot",
@@ -58,13 +59,14 @@
    "lFilter": "Loot Filter",
    "lMinValue": "Min Item Value",
    "cardCombat": "COMBAT",
-   "cNoRecoil": "No Recoil",
    "cNoSpread": "No Spread",
    "cAutoFire": "Auto Fire Mode",
    "cHeal": "Continuous Heal",
    "cMedical": "Medical Enhance",
-   "cReload": "Quick Reload",
    "cFix": "Malfunction Auto Fix",
+   "wVisor": "Clear Visor",
+   "wThermal": "Thermal Vision",
+   "wNV": "Night Vision",
    "cInteract": "Interact Distance",
    "cardMap": "MAP",
    "mExtract": "Extract Markers",
@@ -87,7 +89,6 @@
    "cardTraderRep": "TRADER · REPUTATION",
    "cardGod": "GOD MODE",
    "cardCod": "SURVIVAL · REGEN",
-   "cardSurv": "SURVIVAL · INFINITE",
    "cardProd": "PRODUCTION · BUILD",
    "subMiscSurv": "Survival",
    "godMode": "God Mode",
@@ -103,7 +104,6 @@
    "codBleed": "Keep Bleeding",
    "codDesc": "How long without damage before regen kicks in. Bleeds and fractures heal by default; turn on Keep Bleeding to keep them. The two surgery rows below heal on the move and do every limb in one go.",
    "svFall": "No Falling Damage",
-   "svStam": "Infinite Stamina",
    "svEnergy": "Infinite Energy",
    "svHydra": "Infinite Hydration",
    "svWeight": "Item Weight %",
@@ -233,6 +233,8 @@
    "pfSkipAim": "Skip Unseen Bot Aim",
    "pfFarBot": "Far Bot Frame Skip",
    "pfOcclude": "Occlusion Culling",
+   "pfDiag": "Dump Raid Data",
+   "actDiag": "Dump",
    "pfCorpse": "Corpse Freeze 5s",
    "pfBatchBot": "Batch Bot Spawn",
    "pfFx": "Skip Empty Effects",
@@ -244,7 +246,6 @@
    "cmAutoRate": "Fire Rate",
    "cmInfAmmo": "Infinite Ammo",
    "cmHud": "HUD",
-   "wThermal": "Thermal Vision",
    "wNoVisor": "No Visor Overlay",
    "wAirDrop": "Airdrop",
    "wMortar": "Mortar Strike",
@@ -293,7 +294,6 @@
    "subThrow": "Grenade",
    "subInput": "Handling",
    "cardWeaponFire": "WEAPON · FIREPOWER",
-   "cardWeaponFix": "WEAPON · FIXES",
    "subMiscSearch": "Search",
    "subMiscPerf": "Performance",
    "cardSearch": "SEARCH · QUICK",
@@ -605,9 +605,11 @@
    "pcT3": "Price Tier 3",
    "pcT4": "Price Tier 4",
    "pcT5": "Price Tier 5",
-   "gFragMark": "Frag marker"
+   "gFragMark": "Frag marker",
+   "cardEspLoot": "ESP · LOOT"
   },
   "zh": {
+   "lAimCircle": "显示 FOV 圈",
    "groupVisuals": "视觉",
    "tabPlayers": "透视绘制",
    "tabLoot": "物资",
@@ -660,13 +662,14 @@
    "lFilter": "物资过滤",
    "lMinValue": "最低物品价值",
    "cardCombat": "战斗",
-   "cNoRecoil": "无后坐",
    "cNoSpread": "无扩散",
    "cAutoFire": "自动开火模式",
    "cHeal": "持续治疗",
    "cMedical": "医疗增强",
-   "cReload": "快速换弹",
    "cFix": "故障自动修复",
+   "wVisor": "面罩透明",
+   "wThermal": "热成像",
+   "wNV": "夜视",
    "cInteract": "交互距离",
    "cardMap": "地图",
    "mExtract": "撤离点标记",
@@ -689,7 +692,6 @@
    "cardTraderRep": "商人 · 声望",
    "cardGod": "无敌",
    "cardCod": "生存 · 回血",
-   "cardSurv": "生存 · 无限",
    "cardProd": "生产 · 建造",
    "subMiscSurv": "生存",
    "godMode": "无敌模式",
@@ -705,7 +707,6 @@
    "codBleed": "保留流血",
    "codDesc": "多久没挨打才开始回血。默认连流血和骨折一起治好，想留着就开「保留流血」。下面两个手术项是边跑边治、一次治完所有部位。",
    "svFall": "无坠落伤害",
-   "svStam": "无限体力",
    "svEnergy": "无限能量",
    "svHydra": "无限水分",
    "svWeight": "物品重量 %",
@@ -835,6 +836,8 @@
    "pfSkipAim": "不可见 Bot 跳过瞄准",
    "pfFarBot": "远处 Bot 降帧",
    "pfOcclude": "遮挡剔除",
+   "pfDiag": "导出对局诊断",
+   "actDiag": "导出",
    "pfCorpse": "尸体 5 秒固化",
    "pfBatchBot": "大量 Bot 分批生成",
    "pfFx": "空画面特效跳过",
@@ -846,7 +849,6 @@
    "cmAutoRate": "射速",
    "cmInfAmmo": "无限子弹",
    "cmHud": "HUD",
-   "wThermal": "热成像",
    "wNoVisor": "无视野遮挡",
    "wAirDrop": "空投",
    "wMortar": "迫击炮",
@@ -895,7 +897,6 @@
    "subThrow": "投掷",
    "subInput": "操作",
    "cardWeaponFire": "武器 · 火力",
-   "cardWeaponFix": "武器 · 修正",
    "subMiscSearch": "搜索",
    "subMiscPerf": "性能",
    "cardSearch": "搜索 · 快速",
@@ -939,7 +940,7 @@
    "lVisible": "仅可见目标",
    "rAim": "启用自瞄",
    "rAimFov": "FOV 范围",
-   "rAimSmooth": "自瞄速度",
+   "rAimSmooth": "自瞄平滑",
    "rAimPart": "命中区域",
    "rAimWall": "允许穿墙",
    "rAimTarget": "目标优先",
@@ -1207,7 +1208,8 @@
    "pcT3": "价格档位 3",
    "pcT4": "价格档位 4",
    "pcT5": "价格档位 5",
-   "gFragMark": "破片标记"
+   "gFragMark": "破片标记",
+   "cardEspLoot": "透视绘制 · 物资"
   }
  },
  "opt_zh": {
@@ -1373,35 +1375,11 @@
  },
  "tabs": [
   {
-   "page": "combat",
-   "key": "",
-   "text": "Combat",
-   "icon": "✛",
-   "active": true,
-   "g": 0
-  },
-  {
    "page": "map",
    "key": "",
    "text": "Map",
    "icon": "▣",
-   "active": false,
-   "g": 0
-  },
-  {
-   "page": "trader",
-   "key": "",
-   "text": "Trader",
-   "icon": "≡",
-   "active": false,
-   "g": 0
-  },
-  {
-   "page": "inventory",
-   "key": "",
-   "text": "Inventory",
-   "icon": "▤",
-   "active": false,
+   "active": true,
    "g": 0
   },
   {
@@ -1413,26 +1391,10 @@
    "g": 1
   },
   {
-   "page": "loot",
-   "key": "",
-   "text": "Loot",
-   "icon": "◍",
-   "active": false,
-   "g": 1
-  },
-  {
    "page": "world",
    "key": "",
    "text": "World",
    "icon": "✦",
-   "active": false,
-   "g": 1
-  },
-  {
-   "page": "crosshair",
-   "key": "",
-   "text": "Crosshair",
-   "icon": "⊕",
    "active": false,
    "g": 1
   },
@@ -1489,14 +1451,8 @@
           "text": "Enable ESP",
           "t": "switch",
           "on": true,
-          "tip": "pEsp"
-         },
-         {
-          "key": "eVisible",
-          "text": "Visible Only",
-          "t": "switch",
-          "on": false,
-          "tip": "eVisible"
+          "tip": "pEsp",
+          "ready": true
          },
          {
           "key": "eFaction",
@@ -1514,7 +1470,8 @@
           "empty": null,
           "preview": "All",
           "width": "",
-          "tip": "eFaction"
+          "tip": "eFaction",
+          "ready": true
          },
          {
           "key": "pRender",
@@ -1524,7 +1481,8 @@
           "max": 500.0,
           "val": 200.0,
           "unit": "m",
-          "tip": "pRender"
+          "tip": "pRender",
+          "ready": true
          }
         ],
         "desc": []
@@ -1538,101 +1496,31 @@
           "text": "Bone Skeleton",
           "t": "switch",
           "on": false,
-          "tip": "pSkeleton"
+          "tip": "pSkeleton",
+          "ready": true
          },
          {
           "key": "eHead",
           "text": "Head Circle",
           "t": "switch",
           "on": false,
-          "tip": "eHead"
-         },
-         {
-          "key": "eSnapline",
-          "text": "Snapline",
-          "t": "switch",
-          "on": false,
-          "tip": "eSnapline"
-         },
-         {
-          "key": "exBone",
-          "text": "Skeleton Thickness",
-          "t": "slider",
-          "min": 1.0,
-          "max": 4.0,
-          "val": 1.0,
-          "unit": "",
-          "tip": "exBone"
-         },
-         {
-          "key": "pOutline",
-          "text": "Character Outline",
-          "t": "switch",
-          "on": true,
-          "tip": "pOutline"
-         },
-         {
-          "key": "eGlow",
-          "text": "Outline Glow",
-          "t": "switch",
-          "on": false,
-          "tip": "eGlow"
+          "tip": "eHead",
+          "ready": true
          }
         ],
         "desc": []
        },
        {
-        "title": "cardPmark",
-        "title_text": "方位标记",
+        "title": "cardEspLoot",
+        "title_text": "ESP · 物资",
         "rows": [
          {
-          "key": "mkOn",
-          "text": "Enable Markers",
+          "key": "lEsp",
+          "text": "Loot ESP",
           "t": "switch",
           "on": true,
-          "gear": "pmark",
-          "gear_text": "⚙",
-          "tip": "mkOn"
-         },
-         {
-          "key": "mkRadius",
-          "text": "Visible Radius",
-          "t": "slider",
-          "min": 100.0,
-          "max": 1200.0,
-          "val": 420.0,
-          "unit": "px",
-          "tip": "mkRadius"
-         },
-         {
-          "key": "mkDist",
-          "text": "Visible Distance",
-          "t": "slider",
-          "min": 10.0,
-          "max": 500.0,
-          "val": 200.0,
-          "unit": "m",
-          "tip": "mkDist"
-         },
-         {
-          "key": "mkSize",
-          "text": "Marker Size",
-          "t": "slider",
-          "min": 10.0,
-          "max": 36.0,
-          "val": 18.0,
-          "unit": "px",
-          "tip": "mkSize"
-         },
-         {
-          "key": "mkDscale",
-          "text": "Distance Scale",
-          "t": "slider",
-          "min": 40.0,
-          "max": 140.0,
-          "val": 80.0,
-          "unit": "%",
-          "tip": "mkDscale"
+          "tip": "lEsp",
+          "ready": true
          }
         ],
         "desc": []
@@ -1659,7 +1547,8 @@
           "empty": null,
           "preview": "2D Box",
           "width": "",
-          "tip": "eBoxStyle"
+          "tip": "eBoxStyle",
+          "ready": true
          },
          {
           "key": "pColor",
@@ -1678,14 +1567,16 @@
           "empty": null,
           "preview": "Blue",
           "width": "",
-          "tip": "pColor"
+          "tip": "pColor",
+          "ready": true
          },
          {
           "key": "eFill",
           "text": "Filled Box",
           "t": "switch",
           "on": false,
-          "tip": "eFill"
+          "tip": "eFill",
+          "ready": true
          },
          {
           "key": "eFillOpacity",
@@ -1695,7 +1586,8 @@
           "max": 100.0,
           "val": 18.0,
           "unit": "%",
-          "tip": "eFillOpacity"
+          "tip": "eFillOpacity",
+          "ready": true
          },
          {
           "key": "eThick",
@@ -1705,7 +1597,8 @@
           "max": 4.0,
           "val": 1.0,
           "unit": "",
-          "tip": "eThick"
+          "tip": "eThick",
+          "ready": true
          }
         ],
         "desc": []
@@ -1719,42 +1612,24 @@
           "text": "Name / Role Tag",
           "t": "switch",
           "on": false,
-          "tip": "pName"
-         },
-         {
-          "key": "eWeapon",
-          "text": "Weapon / Holding",
-          "t": "switch",
-          "on": false,
-          "tip": "eWeapon"
+          "tip": "pName",
+          "ready": true
          },
          {
           "key": "pDist",
           "text": "Distance Label",
           "t": "switch",
           "on": true,
-          "tip": "pDist"
+          "tip": "pDist",
+          "ready": true
          },
          {
           "key": "pHealth",
           "text": "Health Bar",
           "t": "switch",
           "on": true,
-          "tip": "pHealth"
-         },
-         {
-          "key": "eArmor",
-          "text": "Armor / Gear",
-          "t": "switch",
-          "on": false,
-          "tip": "eArmor"
-         },
-         {
-          "key": "exText",
-          "text": "Text Outline",
-          "t": "switch",
-          "on": true,
-          "tip": "exText"
+          "tip": "pHealth",
+          "ready": true
          },
          {
           "key": "eFontSize",
@@ -1764,924 +1639,11 @@
           "max": 20.0,
           "val": 12.0,
           "unit": "",
-          "tip": "eFontSize"
+          "tip": "eFontSize",
+          "ready": true
          }
         ],
         "desc": []
-       },
-       {
-        "title": "cardPmarkDisp",
-        "title_text": "标记显示",
-        "rows": [
-         {
-          "key": "mkArrows",
-          "text": "Show Arrows",
-          "t": "switch",
-          "on": true,
-          "tip": "mkArrows"
-         },
-         {
-          "key": "mkVeg",
-          "text": "Vegetation Block",
-          "t": "switch",
-          "on": true,
-          "tip": "mkVeg"
-         },
-         {
-          "key": "mkGhost",
-          "text": "Ghost Marker",
-          "t": "switch",
-          "on": true,
-          "tip": "mkGhost"
-         },
-         {
-          "key": "mkScav",
-          "text": "Hide PMC When Scav",
-          "t": "switch",
-          "on": false,
-          "tip": "mkScav"
-         },
-         {
-          "key": "mkLight",
-          "text": "Head Light",
-          "t": "switch",
-          "on": false,
-          "tip": "mkLight"
-         },
-         {
-          "key": "eArrows",
-          "text": "Off-screen Arrows",
-          "t": "switch",
-          "on": false,
-          "tip": "eArrows"
-         }
-        ],
-        "desc": []
-       }
-      ]
-     ]
-    }
-   ]
-  },
-  {
-   "id": "loot",
-   "subtabs": [],
-   "blocks": [
-    {
-     "sub": "",
-     "cols": [
-      [
-       {
-        "title": "cardLoot",
-        "title_text": "LOOT",
-        "rows": [
-         {
-          "key": "lEsp",
-          "text": "Loot ESP",
-          "t": "switch",
-          "on": true,
-          "tip": "lEsp"
-         },
-         {
-          "key": "lTint",
-          "text": "Item Value Tint",
-          "t": "switch",
-          "on": true,
-          "tip": "lTint"
-         },
-         {
-          "key": "lStash",
-          "text": "Hidden Stash Marker",
-          "t": "switch",
-          "on": false,
-          "tip": "lStash"
-         },
-         {
-          "key": "lBackpack",
-          "text": "Backpack Marker",
-          "t": "switch",
-          "on": false,
-          "tip": "lBackpack"
-         },
-         {
-          "key": "lCorpse",
-          "text": "Corpse Marker",
-          "t": "switch",
-          "on": false,
-          "tip": "lCorpse"
-         },
-         {
-          "key": "lFilter",
-          "text": "Loot Filter",
-          "t": "combo",
-          "opts": [
-           "Keys",
-           "Valuables",
-           "Medical",
-           "Ammo",
-           "Gear"
-          ],
-          "idx": 0,
-          "multi": true,
-          "checked": [
-           true,
-           true,
-           false,
-           false,
-           false
-          ],
-          "empty": null,
-          "preview": "",
-          "width": "",
-          "tip": "lFilter"
-         },
-         {
-          "key": "lMinValue",
-          "text": "Min Item Value",
-          "t": "slider",
-          "min": 0.0,
-          "max": 50000.0,
-          "val": 5000.0,
-          "unit": "k",
-          "tip": "lMinValue"
-         }
-        ],
-        "desc": []
-       }
-      ],
-      [
-       {
-        "title": "cardLootFilter",
-        "title_text": "LOOT · FILTER",
-        "rows": [
-         {
-          "key": "lfCont",
-          "text": "Searchable Containers",
-          "t": "switch",
-          "on": true,
-          "tip": "lfCont"
-         },
-         {
-          "key": "lfInside",
-          "text": "Show Contents",
-          "t": "switch",
-          "on": true,
-          "tip": "lfInside"
-         },
-         {
-          "key": "lfMax",
-          "text": "Max Items / Container",
-          "t": "slider",
-          "min": 1.0,
-          "max": 12.0,
-          "val": 4.0,
-          "unit": "",
-          "tip": "lfMax"
-         },
-         {
-          "key": "lfBlock",
-          "text": "Block Keywords",
-          "t": "combo",
-          "opts": [
-           "patron_",
-           "mod_",
-           "weapon_",
-           "barter_"
-          ],
-          "idx": 0,
-          "multi": true,
-          "checked": [
-           false,
-           false,
-           false,
-           false
-          ],
-          "empty": null,
-          "preview": "",
-          "width": "",
-          "tip": "lfBlock"
-         },
-         {
-          "key": "lfBuried",
-          "text": "Buried Stash Only",
-          "t": "switch",
-          "on": false,
-          "tip": "lfBuried"
-         },
-         {
-          "key": "lfTrap",
-          "text": "Trap & Minefield",
-          "t": "switch",
-          "on": true,
-          "gear": "trap",
-          "gear_text": "⚙",
-          "tip": "lfTrap"
-         }
-        ],
-        "desc": []
-       },
-       {
-        "title": "cardLootSense",
-        "title_text": "LOOT · SENSE",
-        "rows": [
-         {
-          "key": "snItem",
-          "text": "Item Glow",
-          "t": "switch",
-          "on": true,
-          "tip": "snItem"
-         },
-         {
-          "key": "snCont",
-          "text": "Container Glow",
-          "t": "switch",
-          "on": true,
-          "tip": "snCont"
-         },
-         {
-          "key": "snExfil",
-          "text": "Exfil Glow",
-          "t": "switch",
-          "on": true,
-          "tip": "snExfil"
-         },
-         {
-          "key": "snCorpse",
-          "text": "Corpse Glow",
-          "t": "switch",
-          "on": false,
-          "tip": "snCorpse"
-         },
-         {
-          "key": "snSound",
-          "text": "Sense Sound",
-          "t": "switch",
-          "on": true,
-          "tip": "snSound"
-         },
-         {
-          "key": "snPower",
-          "text": "Glow Intensity",
-          "t": "slider",
-          "min": 0.0,
-          "max": 100.0,
-          "val": 60.0,
-          "unit": "%",
-          "tip": "snPower"
-         },
-         {
-          "key": "snLife",
-          "text": "Life Span",
-          "t": "slider",
-          "min": 1.0,
-          "max": 20.0,
-          "val": 6.0,
-          "unit": "s",
-          "tip": "snLife"
-         },
-         {
-          "key": "snIcon",
-          "text": "Icon Size",
-          "t": "slider",
-          "min": 16.0,
-          "max": 64.0,
-          "val": 32.0,
-          "unit": "px",
-          "tip": "snIcon"
-         },
-         {
-          "key": "snOff",
-          "text": "Vertical Offset",
-          "t": "slider",
-          "min": -20.0,
-          "max": 40.0,
-          "val": 0.0,
-          "unit": "px",
-          "tip": "snOff"
-         }
-        ],
-        "desc": []
-       }
-      ]
-     ]
-    }
-   ]
-  },
-  {
-   "id": "combat",
-   "subtabs": [
-    {
-     "id": "aim",
-     "key": "subAim",
-     "text": "自瞄",
-     "active": true,
-     "muted": false
-    },
-    {
-     "id": "weapon",
-     "key": "subWeapon",
-     "text": "武器",
-     "active": false,
-     "muted": false
-    },
-    {
-     "id": "throw",
-     "key": "subThrow",
-     "text": "投掷",
-     "active": false,
-     "muted": false
-    },
-    {
-     "id": "input",
-     "key": "subInput",
-     "text": "操作",
-     "active": false,
-     "muted": false
-    }
-   ],
-   "blocks": [
-    {
-     "sub": "aim",
-     "cols": [
-      [
-       {
-        "title": "cardRageAim",
-        "title_text": "AIMBOT · 暴力",
-        "rows": [
-         {
-          "key": "rAim",
-          "text": "Enable Aimbot",
-          "t": "switch",
-          "on": false,
-          "lock": "aim",
-          "tip": "rAim"
-         },
-         {
-          "key": "rAimFov",
-          "text": "FOV Radius",
-          "t": "slider",
-          "min": 1.0,
-          "max": 180.0,
-          "val": 25.0,
-          "unit": "°",
-          "tip": "rAimFov"
-         },
-         {
-          "key": "rAimSmooth",
-          "text": "Aim Smooth",
-          "t": "slider",
-          "min": 1.0,
-          "max": 20.0,
-          "val": 6.0,
-          "unit": "",
-          "tip": "rAimSmooth"
-         },
-         {
-          "key": "rAimPart",
-          "text": "Hitboxes",
-          "t": "combo",
-          "opts": [
-           "Head",
-           "Neck",
-           "Chest",
-           "Stomach",
-           "Pelvis",
-           "Arms",
-           "Legs",
-           "Feet"
-          ],
-          "idx": 0,
-          "multi": true,
-          "checked": [
-           true,
-           false,
-           true,
-           false,
-           false,
-           false,
-           false,
-           false
-          ],
-          "empty": "None",
-          "preview": "",
-          "width": "width:186px",
-          "tip": "rAimPart"
-         },
-         {
-          "key": "rAimWall",
-          "text": "Wall Penetration",
-          "t": "switch",
-          "on": false,
-          "tip": "rAimWall"
-         },
-         {
-          "key": "rAimTarget",
-          "text": "Target Priority",
-          "t": "combo",
-          "opts": [
-           "Crosshair",
-           "Nearest",
-           "Lowest HP",
-           "Threat"
-          ],
-          "idx": 0,
-          "multi": false,
-          "checked": [],
-          "empty": null,
-          "preview": "Crosshair",
-          "width": "",
-          "tip": "rAimTarget"
-         },
-         {
-          "key": "rAimKey",
-          "text": "Aim Key",
-          "t": "combo",
-          "opts": [
-           "Right Mouse",
-           "Left Mouse",
-           "Left Shift",
-           "Always"
-          ],
-          "idx": 0,
-          "multi": false,
-          "checked": [],
-          "empty": null,
-          "preview": "Right Mouse",
-          "width": "",
-          "tip": "rAimKey"
-         },
-         {
-          "key": "rAimDist",
-          "text": "Max Distance",
-          "t": "slider",
-          "min": 10.0,
-          "max": 500.0,
-          "val": 150.0,
-          "unit": "m",
-          "tip": "rAimDist"
-         },
-         {
-          "key": "rAimVisible",
-          "text": "Visible Only",
-          "t": "switch",
-          "on": false,
-          "tip": "rAimVisible"
-         },
-         {
-          "key": "rAimCircle",
-          "text": "Draw FOV Circle",
-          "t": "switch",
-          "on": false,
-          "tip": "rAimCircle"
-         },
-         {
-          "key": "rAimPredict",
-          "text": "Movement Prediction",
-          "t": "switch",
-          "on": false,
-          "tip": "rAimPredict"
-         },
-         {
-          "key": "rAimPlayers",
-          "text": "Players Only (Ignore AI)",
-          "t": "switch",
-          "on": false,
-          "tip": "rAimPlayers"
-         },
-         {
-          "key": "rSilent",
-          "text": "Silent Aim",
-          "t": "switch",
-          "on": false,
-          "tip": "rSilent"
-         },
-         {
-          "key": "rElev",
-          "text": "Ballistic Elevation",
-          "t": "switch",
-          "on": true,
-          "tip": "rElev"
-         },
-         {
-          "key": "cAutoFire",
-          "text": "Auto Fire Mode",
-          "t": "switch",
-          "on": false,
-          "tip": "cAutoFire"
-         }
-        ],
-        "desc": []
-       }
-      ],
-      [
-       {
-        "title": "cardLightAim",
-        "title_text": "AIMBOT · 演练",
-        "rows": [
-         {
-          "t": "note",
-          "key": "lockHint",
-          "text": "Rage is enabled — Light settings are locked. Turn off Rage options first."
-         },
-         {
-          "key": "lAim",
-          "text": "Legit Aim",
-          "t": "switch",
-          "on": false,
-          "tip": "lAim"
-         },
-         {
-          "key": "lAimFov",
-          "text": "FOV Radius",
-          "t": "slider",
-          "min": 1.0,
-          "max": 90.0,
-          "val": 12.0,
-          "unit": "°",
-          "tip": "lAimFov"
-         },
-         {
-          "key": "lAimSmooth",
-          "text": "Aim Smooth",
-          "t": "slider",
-          "min": 1.0,
-          "max": 50.0,
-          "val": 25.0,
-          "unit": "",
-          "tip": "lAimSmooth"
-         },
-         {
-          "key": "lAimPart",
-          "text": "Hitboxes",
-          "t": "combo",
-          "opts": [
-           "Head",
-           "Neck",
-           "Chest",
-           "Stomach",
-           "Pelvis",
-           "Arms",
-           "Legs",
-           "Feet"
-          ],
-          "idx": 0,
-          "multi": true,
-          "checked": [
-           true,
-           false,
-           true,
-           false,
-           false,
-           false,
-           false,
-           false
-          ],
-          "empty": "None",
-          "preview": "",
-          "width": "width:186px",
-          "tip": "lAimPart"
-         },
-         {
-          "key": "lAimWall",
-          "text": "Wall Penetration",
-          "t": "switch",
-          "on": false,
-          "tip": "lAimWall"
-         },
-         {
-          "key": "lAimKey",
-          "text": "Aim Key",
-          "t": "combo",
-          "opts": [
-           "Right Mouse",
-           "Left Mouse",
-           "Left Alt",
-           "Always"
-          ],
-          "idx": 0,
-          "multi": false,
-          "checked": [],
-          "empty": null,
-          "preview": "Right Mouse",
-          "width": "",
-          "tip": "lAimKey"
-         },
-         {
-          "key": "lTrig",
-          "text": "Triggerbot",
-          "t": "switch",
-          "on": false,
-          "tip": "lTrig"
-         },
-         {
-          "key": "lTrigDelay",
-          "text": "Trigger Delay",
-          "t": "slider",
-          "min": 0.0,
-          "max": 300.0,
-          "val": 60.0,
-          "unit": "ms",
-          "tip": "lTrigDelay"
-         },
-         {
-          "key": "lHuman",
-          "text": "Humanize Jitter",
-          "t": "switch",
-          "on": false,
-          "tip": "lHuman"
-         },
-         {
-          "key": "lVisible",
-          "text": "Visible Only",
-          "t": "switch",
-          "on": false,
-          "tip": "lVisible"
-         }
-        ],
-        "desc": [],
-        "id": "legit"
-       }
-      ]
-     ]
-    },
-    {
-     "sub": "weapon",
-     "cols": [
-      [
-       {
-        "title": "cardWeaponFire",
-        "title_text": "武器 · 火力",
-        "rows": [
-         {
-          "key": "cmAutoGun",
-          "text": "Auto Full-Auto",
-          "t": "switch",
-          "on": false,
-          "tip": "cmAutoGun"
-         },
-         {
-          "key": "cmAutoRate",
-          "text": "Fire Rate",
-          "t": "slider",
-          "min": 100.0,
-          "max": 1500.0,
-          "val": 500.0,
-          "unit": "",
-          "tip": "cmAutoRate"
-         },
-         {
-          "key": "cmInfAmmo",
-          "text": "Infinite Ammo",
-          "t": "switch",
-          "on": false,
-          "tip": "cmInfAmmo"
-         },
-         {
-          "key": "cmEnemyDmg",
-          "text": "Enemy Damage Multiplier",
-          "t": "slider",
-          "min": 1.0,
-          "max": 20.0,
-          "val": 1.0,
-          "unit": "x",
-          "tip": "cmEnemyDmg"
-         }
-        ],
-        "desc": []
-       }
-      ],
-      [
-       {
-        "title": "cardWeaponFix",
-        "title_text": "武器 · 修正",
-        "rows": [
-         {
-          "key": "cNoRecoil",
-          "text": "No Recoil",
-          "t": "switch",
-          "on": true,
-          "tip": "cNoRecoil"
-         },
-         {
-          "key": "cNoSpread",
-          "text": "No Spread",
-          "t": "switch",
-          "on": false,
-          "tip": "cNoSpread"
-         },
-         {
-          "key": "cReload",
-          "text": "Quick Reload",
-          "t": "switch",
-          "on": false,
-          "tip": "cReload"
-         },
-         {
-          "key": "cFix",
-          "text": "Malfunction Auto Fix",
-          "t": "switch",
-          "on": false,
-          "tip": "cFix"
-         }
-        ],
-        "desc": []
-       }
-      ]
-     ]
-    },
-    {
-     "sub": "throw",
-     "cols": [
-      [
-       {
-        "title": "cardThrowMain",
-        "title_text": "投掷 · 手雷",
-        "rows": [
-         {
-          "key": "wFastThrow",
-          "text": "Fast Throw",
-          "t": "switch",
-          "on": false,
-          "gear": "quick",
-          "gear_text": "⚙",
-          "tip": "wFastThrow"
-         },
-         {
-          "key": "wThrowCount",
-          "text": "Throw Count",
-          "t": "slider",
-          "min": 1.0,
-          "max": 3.0,
-          "val": 1.0,
-          "unit": "",
-          "tip": "wThrowCount"
-         },
-         {
-          "key": "pbNadeCarry",
-          "text": "Nade Carry Over",
-          "t": "switch",
-          "on": false,
-          "tip": "pbNadeCarry"
-         },
-         {
-          "key": "thNoSprintBreak",
-          "text": "Throw Without Sprint Break",
-          "t": "switch",
-          "on": false,
-          "tip": "thNoSprintBreak"
-         }
-        ],
-        "desc": [
-         {
-          "key": "thDesc",
-          "text": "快速投掷跳过拔销动作。转下一颗直接给你同类手雷，不用掉回武器再切回来。"
-         }
-        ]
-       }
-      ],
-      [
-       {
-        "title": "cardThrowPose",
-        "title_text": "投掷 · 姿势与键位",
-        "rows": [
-         {
-          "key": "throwOver",
-          "text": "Throw · Overhand",
-          "t": "act",
-          "act": "bindOver",
-          "akey": "bindKey",
-          "atext": "Bind",
-          "tip": "throwOver"
-         },
-         {
-          "key": "throwUnder",
-          "text": "Throw · Underhand",
-          "t": "act",
-          "act": "bindUnder",
-          "akey": "bindKey",
-          "atext": "Bind",
-          "tip": "throwUnder"
-         },
-         {
-          "key": "thTypeKey",
-          "text": "Per-Type Grenade Key",
-          "t": "switch",
-          "on": false,
-          "tip": "thTypeKey"
-         }
-        ],
-        "desc": [
-         {
-          "key": "thPoseDesc",
-          "text": "上下抛落点差很远，所以各给一个键。"
-         }
-        ]
-       }
-      ]
-     ]
-    },
-    {
-     "sub": "input",
-     "cols": [
-      [
-       {
-        "title": "cardInputMain",
-        "title_text": "操作 · 输入",
-        "rows": [
-         {
-          "key": "pbQueue",
-          "text": "Input Queue",
-          "t": "switch",
-          "on": true,
-          "tip": "pbQueue"
-         },
-         {
-          "key": "pbReloadInPlace",
-          "text": "Reload In Place",
-          "t": "switch",
-          "on": true,
-          "tip": "pbReloadInPlace"
-         },
-         {
-          "key": "pbTactical",
-          "text": "Separate Tactical Key",
-          "t": "switch",
-          "on": true,
-          "tip": "pbTactical"
-         },
-         {
-          "key": "cInteract",
-          "text": "Interact Distance",
-          "t": "switch",
-          "on": false,
-          "tip": "cInteract"
-         }
-        ],
-        "desc": [
-         {
-          "key": "inputDesc",
-          "text": "输入队列会留住你在动作进行中按的键，而不是直接丢掉 —— 换弹、瞄准、冲刺就能顺下来。"
-         }
-        ]
-       }
-      ],
-      [
-       {
-        "title": "cardHud",
-        "title_text": "操作 · 显示",
-        "rows": [
-         {
-          "key": "cmHud",
-          "text": "HUD",
-          "t": "combo",
-          "opts": [
-           "Compass",
-           "Ammo",
-           "Coords"
-          ],
-          "idx": 0,
-          "multi": true,
-          "checked": [
-           true,
-           true,
-           false
-          ],
-          "empty": "Off",
-          "preview": "",
-          "width": "width:176px",
-          "tip": "cmHud"
-         },
-         {
-          "key": "hudOpacity",
-          "text": "HUD Opacity",
-          "t": "slider",
-          "min": 20.0,
-          "max": 100.0,
-          "val": 100.0,
-          "unit": "%",
-          "tip": "hudOpacity"
-         },
-         {
-          "key": "exWater",
-          "text": "Status Watermark",
-          "t": "switch",
-          "on": true,
-          "tip": "exWater"
-         },
-         {
-          "key": "exCount",
-          "text": "Player Counter",
-          "t": "switch",
-          "on": true,
-          "tip": "exCount"
-         }
-        ],
-        "desc": [
-         {
-          "key": "hudDesc",
-          "text": "HUD 叠在游戏原有 HUD 上，不受游戏内设置影响。"
-         }
-        ]
        }
       ]
      ]
@@ -2692,247 +1654,14 @@
    "id": "map",
    "subtabs": [
     {
-     "id": "markers",
-     "key": "subMapMarkers",
-     "text": "Markers",
-     "active": true,
-     "muted": false
-    },
-    {
      "id": "minimap",
      "key": "subMapMini",
      "text": "Minimap",
-     "active": false,
-     "muted": false
-    },
-    {
-     "id": "view",
-     "key": "subMapView",
-     "text": "View",
-     "active": false,
+     "active": true,
      "muted": false
     }
    ],
    "blocks": [
-    {
-     "sub": "markers",
-     "cols": [
-      [
-       {
-        "title": "cardMap",
-        "title_text": "MAP",
-        "rows": [
-         {
-          "key": "mExtract",
-          "text": "Extract Markers",
-          "t": "switch",
-          "on": true,
-          "tip": "mExtract"
-         },
-         {
-          "key": "mExtractState",
-          "text": "Extract States",
-          "t": "combo",
-          "opts": [
-           "Open",
-           "Closed",
-           "Conditional"
-          ],
-          "idx": 0,
-          "multi": true,
-          "checked": [
-           true,
-           true,
-           true
-          ],
-          "empty": "Off",
-          "preview": "",
-          "width": "width:186px",
-          "tip": "mExtractState"
-         },
-         {
-          "key": "mBtr",
-          "text": "BTR Marker",
-          "t": "switch",
-          "on": false,
-          "tip": "mBtr"
-         },
-         {
-          "key": "mAirdrop",
-          "text": "Airdrop Marker",
-          "t": "switch",
-          "on": false,
-          "tip": "mAirdrop"
-         },
-         {
-          "key": "mQuest",
-          "text": "Quest Marker",
-          "t": "switch",
-          "on": true,
-          "tip": "mQuest"
-         },
-         {
-          "key": "mTransit",
-          "text": "Transit Marker",
-          "t": "switch",
-          "on": false,
-          "tip": "mTransit"
-         },
-         {
-          "key": "mSecret",
-          "text": "Secret / Heli Crash",
-          "t": "switch",
-          "on": false,
-          "tip": "mSecret"
-         },
-         {
-          "key": "mLootSense",
-          "text": "Loot Sense",
-          "t": "switch",
-          "on": true,
-          "gear": "",
-          "gear_text": "⚙",
-          "submenu": true,
-          "axis": "looting",
-          "tip": "mLootSense"
-         },
-         {
-          "key": "mSound",
-          "text": "Sound Indicators",
-          "t": "switch",
-          "on": false,
-          "gear": "",
-          "gear_text": "⚙",
-          "submenu": true,
-          "axis": "sound",
-          "tip": "mSound"
-         }
-        ],
-        "desc": []
-       }
-      ],
-      [
-       {
-        "title": "cardMapEntities",
-        "title_text": "MAP · ENTITIES",
-        "rows": [
-         {
-          "key": "mPlayers",
-          "text": "Player Markers",
-          "t": "combo",
-          "opts": [
-           "Friendly",
-           "Enemy",
-           "Scav",
-           "Boss",
-           "Other Bot"
-          ],
-          "idx": 0,
-          "multi": true,
-          "checked": [
-           true,
-           true,
-           true,
-           true,
-           false
-          ],
-          "empty": "Off",
-          "preview": "",
-          "width": "width:186px",
-          "tip": "mPlayers"
-         },
-         {
-          "key": "mCorpses",
-          "text": "Corpse Markers",
-          "t": "combo",
-          "opts": [
-           "Friendly",
-           "My Kills",
-           "Boss",
-           "Other"
-          ],
-          "idx": 0,
-          "multi": true,
-          "checked": [
-           false,
-           true,
-           true,
-           false
-          ],
-          "empty": "Off",
-          "preview": "",
-          "width": "width:186px",
-          "tip": "mCorpses"
-         },
-         {
-          "key": "mWishlist",
-          "text": "Wishlist Items",
-          "t": "combo",
-          "opts": [
-           "In World",
-           "In Containers"
-          ],
-          "idx": 0,
-          "multi": true,
-          "checked": [
-           true,
-           false
-          ],
-          "empty": "Off",
-          "preview": "",
-          "width": "width:186px",
-          "tip": "mWishlist"
-         },
-         {
-          "key": "mDoorLock",
-          "text": "Door Lock State",
-          "t": "switch",
-          "on": true,
-          "tip": "mDoorLock"
-         },
-         {
-          "key": "mBackpack",
-          "text": "Dropped Backpacks",
-          "t": "switch",
-          "on": true,
-          "tip": "mBackpack"
-         },
-         {
-          "key": "mStash",
-          "text": "Hidden Stashes",
-          "t": "switch",
-          "on": true,
-          "tip": "mStash"
-         },
-         {
-          "key": "mColors",
-          "text": "Marker Colors",
-          "t": "combo",
-          "opts": [
-           "Default",
-           "Custom"
-          ],
-          "idx": 0,
-          "multi": false,
-          "checked": [],
-          "empty": null,
-          "preview": "Default",
-          "width": "min-width:104px",
-          "gear": "markerColor",
-          "gear_text": "⚙",
-          "tip": "mColors"
-         }
-        ],
-        "desc": [
-         {
-          "key": "mEntitiesDesc",
-          "text": "Each marker class has its own color — with a dozen entity types on one screen, color is the only way the map stays readable."
-         }
-        ]
-       }
-      ]
-     ]
-    },
     {
      "sub": "minimap",
      "cols": [
@@ -2946,7 +1675,8 @@
           "text": "Enable Minimap",
           "t": "switch",
           "on": true,
-          "tip": "mmOn"
+          "tip": "mmOn",
+          "ready": true
          },
          {
           "key": "mmShape",
@@ -2962,7 +1692,8 @@
           "empty": null,
           "preview": "Square",
           "width": "",
-          "tip": "mmShape"
+          "tip": "mmShape",
+          "ready": true
          },
          {
           "key": "mmPos",
@@ -2981,7 +1712,8 @@
           "empty": null,
           "preview": "Top Right",
           "width": "",
-          "tip": "mmPos"
+          "tip": "mmPos",
+          "ready": true
          },
          {
           "key": "mmSize",
@@ -2991,7 +1723,8 @@
           "max": 360.0,
           "val": 200.0,
           "unit": "px",
-          "tip": "mmSize"
+          "tip": "mmSize",
+          "ready": true
          },
          {
           "key": "mmZoom",
@@ -3001,7 +1734,8 @@
           "max": 200.0,
           "val": 100.0,
           "unit": "%",
-          "tip": "mmZoom"
+          "tip": "mmZoom",
+          "ready": true
          },
          {
           "key": "mmOpacity",
@@ -3011,27 +1745,23 @@
           "max": 100.0,
           "val": 85.0,
           "unit": "%",
-          "tip": "mmOpacity"
-         },
-         {
-          "key": "mmAnim",
-          "text": "Transition Animation",
-          "t": "switch",
-          "on": true,
-          "tip": "mmAnim"
+          "tip": "mmOpacity",
+          "ready": true
          },
          {
           "key": "mmRotate",
           "text": "Rotate With View",
           "t": "switch",
           "on": true,
-          "tip": "mmRotate"
+          "tip": "mmRotate",
+          "ready": true
          },
          {
           "key": "mmAutoFloor",
           "text": "Auto Floor Level",
           "t": "switch",
           "on": true,
+          "ready": true,
           "tip": "mmAutoFloor"
          }
         ],
@@ -3041,64 +1771,7 @@
           "text": "Corner map that keeps tracking you without covering the screen — Tarkov's full map hides everything while you read it."
          }
         ]
-       }
-      ],
-      [
-       {
-        "title": "cardMiniKeys",
-        "title_text": "MINIMAP · HOTKEYS",
-        "rows": [
-         {
-          "key": "mmKeyToggle",
-          "text": "Show / Hide",
-          "t": "act",
-          "act": "bindMinimap",
-          "akey": "bindKey",
-          "atext": "Bind",
-          "tip": "mmKeyToggle"
-         },
-         {
-          "key": "mmKeyPos",
-          "text": "Move Position",
-          "t": "act",
-          "act": "bindMiniPos",
-          "akey": "bindKey",
-          "atext": "Bind",
-          "tip": "mmKeyPos"
-         },
-         {
-          "key": "mmKeyZoom",
-          "text": "Zoom In / Out",
-          "t": "act",
-          "act": "bindMiniZoom",
-          "akey": "bindKey",
-          "atext": "Bind",
-          "tip": "mmKeyZoom"
-         },
-         {
-          "key": "mmKeyFloor",
-          "text": "Floor Up / Down",
-          "t": "act",
-          "act": "bindMiniFloor",
-          "akey": "bindKey",
-          "atext": "Bind",
-          "tip": "mmKeyFloor"
-         }
-        ],
-        "desc": [
-         {
-          "key": "mmKeyDesc",
-          "text": "Bound keys open the shortcut window — nothing is drawn on the rows themselves."
-         }
-        ]
-       }
-      ]
-     ]
-    },
-    {
-     "sub": "view",
-     "cols": [
-      [
+       },
        {
         "title": "cardMapView",
         "title_text": "MAP · VIEW",
@@ -3118,108 +1791,19 @@
           "empty": null,
           "preview": "Dynamic Maps",
           "width": "",
-          "tip": "mvSource"
-         },
-         {
-          "key": "mvSelf",
-          "text": "Self Marker",
-          "t": "switch",
-          "on": true,
-          "tip": "mvSelf"
-         },
-         {
-          "key": "mvFog",
-          "text": "Fog of War",
-          "t": "switch",
-          "on": false,
-          "tip": "mvFog"
-         },
-         {
-          "key": "mvRoute",
-          "text": "Route Line",
-          "t": "switch",
-          "on": true,
-          "tip": "mvRoute"
-         },
-         {
-          "key": "mvZoom",
-          "text": "Map Zoom",
-          "t": "slider",
-          "min": 50.0,
-          "max": 200.0,
-          "val": 100.0,
-          "unit": "%",
-          "tip": "mvZoom"
-         },
-         {
-          "key": "mvPeek",
-          "text": "Hold to Peek Map",
-          "t": "switch",
-          "on": true,
-          "tip": "mvPeek"
+          "tip": "mvSource",
+          "ready": true
          },
          {
           "key": "mvAutoCenter",
           "text": "Auto Center",
           "t": "switch",
           "on": true,
-          "tip": "mvAutoCenter"
-         },
-         {
-          "key": "mvRetain",
-          "text": "Retain Position",
-          "t": "switch",
-          "on": false,
-          "tip": "mvRetain"
-         },
-         {
-          "key": "mvFloor",
-          "text": "Auto Level Select",
-          "t": "switch",
-          "on": true,
-          "tip": "mvFloor"
+          "tip": "mvAutoCenter",
+          "ready": true
          }
         ],
         "desc": []
-       }
-      ],
-      [
-       {
-        "title": "cardMapInteract",
-        "title_text": "MAP · INTERACT",
-        "rows": [
-         {
-          "key": "mvZoomMouse",
-          "text": "Zoom To Cursor",
-          "t": "switch",
-          "on": true,
-          "tip": "mvZoomMouse"
-         },
-         {
-          "key": "mvPeekKey",
-          "text": "Peek Key",
-          "t": "act",
-          "act": "bindPeek",
-          "akey": "bindKey",
-          "atext": "Bind",
-          "tip": "mvPeekKey"
-         },
-         {
-          "key": "mvZoomKey",
-          "text": "Zoom Key",
-          "t": "act",
-          "act": "bindMapZoom",
-          "akey": "bindKey",
-          "atext": "Bind",
-          "tip": "mvZoomKey"
-         }
-        ],
-        "desc": [
-         {
-          "key": "mvInteractDesc",
-          "text": "Zoom to cursor keeps the point you are aiming at under the crosshair while scaling — manual drag is otherwise needed every time."
-         }
-        ]
        }
       ]
      ]
@@ -3235,289 +1819,9 @@
      "cols": [
       [
        {
-        "title": "wMain",
-        "title_text": "镜头",
-        "rows": [
-         {
-          "key": "wFov",
-          "text": "视野范围",
-          "t": "slider",
-          "min": 60.0,
-          "max": 160.0,
-          "val": 130.0,
-          "unit": "",
-          "tip": "wFov"
-         },
-         {
-          "key": "wZoom",
-          "text": "覆盖缩放",
-          "t": "slider",
-          "min": 0.0,
-          "max": 100.0,
-          "val": 0.0,
-          "unit": "",
-          "gear": "zoom",
-          "gear_text": "⚙",
-          "tip": "wZoom"
-         },
-         {
-          "key": "wThird",
-          "text": "强制第三人称",
-          "t": "switch",
-          "on": false,
-          "gear": "third",
-          "gear_text": "⚙",
-          "tip": "wThird"
-         }
-        ],
-        "desc": [],
-        "_w": 4
-       },
-       {
-        "title": "wEnv",
-        "title_text": "环境",
-        "rows": [
-         {
-          "key": "wNight",
-          "text": "夜间模式",
-          "t": "switch",
-          "on": true,
-          "dot": {
-           "col": "night",
-           "bg": "#3A2B28"
-          },
-          "tip": "wNight"
-         },
-         {
-          "key": "wStatic",
-          "text": "静态物体",
-          "t": "switch",
-          "on": true,
-          "dot": {
-           "col": "static",
-           "bg": "#5C5449"
-          },
-          "tip": "wStatic"
-         },
-         {
-          "key": "wPost",
-          "text": "后处理",
-          "t": "switch",
-          "on": true,
-          "dot": {
-           "col": "post",
-           "bg": "#6B3A34"
-          },
-          "tip": "wPost"
-         },
-         {
-          "key": "wFog",
-          "text": "雾效修改",
-          "t": "combo",
-          "opts": [
-           "Override",
-           "Multiply",
-           "Off"
-          ],
-          "idx": 0,
-          "multi": false,
-          "checked": [],
-          "empty": null,
-          "preview": "Override",
-          "width": "",
-          "gear": "fog",
-          "gear_text": "⚙",
-          "tip": "wFog"
-         },
-         {
-          "key": "wSky",
-          "text": "天空盒修改",
-          "t": "combo",
-          "opts": [
-           "Clouds",
-           "Clear",
-           "Night",
-           "Custom"
-          ],
-          "idx": 0,
-          "multi": false,
-          "checked": [],
-          "empty": null,
-          "preview": "Clouds",
-          "width": "",
-          "dot": {
-           "col": "sky",
-           "bg": "#D4389B"
-          },
-          "tip": "wSky"
-         },
-         {
-          "key": "wLight",
-          "text": "光照",
-          "t": "slider",
-          "min": 0.0,
-          "max": 24.0,
-          "val": 13.0,
-          "unit": "",
-          "tip": "wLight"
-         }
-        ],
-        "desc": [],
-        "_w": 7
-       },
-       {
-        "title": "wHit",
-        "title_text": "命中与弹道",
-        "rows": [
-         {
-          "key": "wHitmark",
-          "text": "命中标记",
-          "t": "switch",
-          "on": true,
-          "gear": "hitmark",
-          "gear_text": "⚙",
-          "tip": "wHitmark"
-         },
-         {
-          "key": "wHitsnd",
-          "text": "命中音效",
-          "t": "switch",
-          "on": true,
-          "gear": "hitsnd",
-          "gear_text": "⚙",
-          "tip": "wHitsnd"
-         },
-         {
-          "key": "wBullet",
-          "text": "子弹落点",
-          "t": "switch",
-          "on": false,
-          "gear": "bullet",
-          "gear_text": "⚙",
-          "tip": "wBullet"
-         }
-        ],
-        "desc": [],
-        "_w": 4
-       }
-      ],
-      [
-       {
-        "title": "wVisual",
-        "title_text": "视觉修正",
-        "rows": [
-         {
-          "key": "wRecoil",
-          "text": "视觉后坐力",
-          "t": "combo",
-          "opts": [
-           "Remove All",
-           "Partial",
-           "Off"
-          ],
-          "idx": 0,
-          "multi": false,
-          "checked": [],
-          "empty": null,
-          "preview": "Remove All",
-          "width": "",
-          "tip": "wRecoil"
-         },
-         {
-          "key": "wEffects",
-          "text": "移除效果",
-          "t": "combo",
-          "opts": [
-           "Flash",
-           "Smoke",
-           "Sway"
-          ],
-          "idx": 0,
-          "multi": true,
-          "checked": [
-           false,
-           false,
-           false
-          ],
-          "empty": "Off",
-          "preview": "",
-          "width": "width:176px",
-          "tip": "wEffects"
-         },
-         {
-          "key": "wThermal",
-          "text": "热成像",
-          "t": "switch",
-          "on": false,
-          "tip": "wThermal"
-         },
-         {
-          "key": "wNoVisor",
-          "text": "无视野遮挡",
-          "t": "switch",
-          "on": false,
-          "tip": "wNoVisor"
-         }
-        ],
-        "desc": [],
-        "_w": 5
-       },
-       {
-        "title": "wEsp",
-        "title_text": "世界 ESP",
-        "rows": [
-         {
-          "key": "wBomb",
-          "text": "炸弹",
-          "t": "switch",
-          "on": true,
-          "gear": "bomb",
-          "gear_text": "⚙",
-          "tip": "wBomb"
-         },
-         {
-          "key": "wWeapon",
-          "text": "武器",
-          "t": "switch",
-          "on": true,
-          "gear": "weapon",
-          "gear_text": "⚙",
-          "tip": "wWeapon"
-         },
-         {
-          "key": "wNade",
-          "text": "手雷",
-          "t": "switch",
-          "on": true,
-          "gear": "nade",
-          "gear_text": "⚙",
-          "tip": "wNade"
-         },
-         {
-          "key": "wCross",
-          "text": "准星",
-          "t": "combo",
-          "opts": [
-           "Sniper, Penetration",
-           "All",
-           "Sniper",
-           "Penetration"
-          ],
-          "idx": 0,
-          "multi": false,
-          "checked": [],
-          "empty": null,
-          "preview": "Sniper, Penetration",
-          "width": "max-width:170px",
-          "tip": "wCross"
-         }
-        ],
-        "desc": [],
-        "_w": 5
-       },
-       {
         "title": "wOther",
         "title_text": "呼叫",
+        "ready": true,
         "rows": [
          {
           "key": "wAirDrop",
@@ -3554,1030 +1858,6 @@
          }
         ],
         "_w": 5
-       },
-       {
-        "title": "cardWorldNade",
-        "title_text": "手雷",
-        "rows": [
-         {
-          "key": "wNadePred",
-          "text": "手雷预测",
-          "t": "switch",
-          "on": true,
-          "gear": "nadepred",
-          "gear_text": "⚙",
-          "tip": "wNadePred"
-         },
-         {
-          "key": "wNadeWarn",
-          "text": "手雷接近警告",
-          "t": "switch",
-          "on": true,
-          "dot": {
-           "col": "nadewarn",
-           "bg": "#E8A0A0"
-          },
-          "tip": "wNadeWarn"
-         }
-        ],
-        "desc": [],
-        "_w": 3
-       }
-      ]
-     ]
-    }
-   ]
-  },
-  {
-   "id": "crosshair",
-   "subtabs": [],
-   "blocks": [
-    {
-     "sub": "",
-     "cols": [
-      [
-       {
-        "title": "cardCrosshair",
-        "title_text": "CROSSHAIR",
-        "rows": [
-         {
-          "key": "xhOn",
-          "text": "Enable Crosshair",
-          "t": "switch",
-          "on": true,
-          "tip": "xhOn"
-         },
-         {
-          "key": "xhStyle",
-          "text": "Style",
-          "t": "combo",
-          "opts": [
-           "Dot",
-           "Cross",
-           "Circle",
-           "Chevron",
-           "T-Shape",
-           "Off"
-          ],
-          "idx": 1,
-          "multi": false,
-          "checked": [],
-          "empty": null,
-          "preview": "Cross",
-          "width": "",
-          "tip": "xhStyle"
-         },
-         {
-          "key": "xhColor",
-          "text": "Color",
-          "t": "dot",
-          "col": "xhair",
-          "bg": "#3DE08A",
-          "tip": "xhColor"
-         },
-         {
-          "key": "xhSize",
-          "text": "Size",
-          "t": "slider",
-          "min": 4.0,
-          "max": 48.0,
-          "val": 12.0,
-          "unit": "px",
-          "tip": "xhSize"
-         },
-         {
-          "key": "xhThick",
-          "text": "Thickness",
-          "t": "slider",
-          "min": 1.0,
-          "max": 6.0,
-          "val": 2.0,
-          "unit": "px",
-          "tip": "xhThick"
-         },
-         {
-          "key": "xhGap",
-          "text": "Gap",
-          "t": "slider",
-          "min": 0.0,
-          "max": 24.0,
-          "val": 6.0,
-          "unit": "px",
-          "tip": "xhGap"
-         },
-         {
-          "key": "xhOutline",
-          "text": "Outline",
-          "t": "switch",
-          "on": true,
-          "tip": "xhOutline"
-         },
-         {
-          "key": "xhHide",
-          "text": "Hide Game Crosshair",
-          "t": "switch",
-          "on": true,
-          "tip": "xhHide"
-         },
-         {
-          "key": "xhPreview",
-          "text": "Crosshair Preview",
-          "t": "plain",
-          "tip": "xhPreview"
-         }
-        ],
-        "desc": [],
-        "stage": [
-         {
-          "kind": "crosshair",
-          "after": 9
-         }
-        ]
-       }
-      ],
-      [
-       {
-        "title": "cardHitFeed",
-        "title_text": "HIT FEEDBACK",
-        "rows": [
-         {
-          "key": "hfDir",
-          "text": "Damage Indicator",
-          "t": "switch",
-          "on": true,
-          "tip": "hfDir"
-         },
-         {
-          "key": "hfNum",
-          "text": "Damage Numbers",
-          "t": "switch",
-          "on": true,
-          "tip": "hfNum"
-         },
-         {
-          "key": "hfArmor",
-          "text": "Armor Hit Marker",
-          "t": "switch",
-          "on": false,
-          "tip": "hfArmor"
-         },
-         {
-          "key": "hfKill",
-          "text": "Kill Confirm",
-          "t": "switch",
-          "on": true,
-          "tip": "hfKill"
-         },
-         {
-          "key": "hfDur",
-          "text": "Indicator Duration",
-          "t": "slider",
-          "min": 1.0,
-          "max": 30.0,
-          "val": 12.0,
-          "unit": "s",
-          "tip": "hfDur"
-         }
-        ],
-        "desc": []
-       }
-      ]
-     ]
-    }
-   ]
-  },
-  {
-   "id": "trader",
-   "subtabs": [],
-   "blocks": [
-    {
-     "sub": "",
-     "cols": [
-      [
-       {
-        "title": "cardPrice",
-        "title_text": "PRICE DISPLAY",
-        "rows": [
-         {
-          "key": "prFlea",
-          "text": "Show Flea Price",
-          "t": "switch",
-          "on": true,
-          "tip": "prFlea"
-         },
-         {
-          "key": "prSlot",
-          "text": "Per-Slot Value",
-          "t": "switch",
-          "on": true,
-          "tip": "prSlot"
-         },
-         {
-          "key": "prTrader",
-          "text": "Trader Prices",
-          "t": "switch",
-          "on": false,
-          "tip": "prTrader"
-         },
-         {
-          "key": "prTax",
-          "text": "Show Tax",
-          "t": "switch",
-          "on": false,
-          "tip": "prTax"
-         },
-         {
-          "key": "prColor",
-          "text": "Price Coloring",
-          "t": "combo",
-          "opts": [
-           "Off",
-           "By Price",
-           "By Penetration",
-           "By Armor Level"
-          ],
-          "idx": 1,
-          "multi": false,
-          "checked": [],
-          "empty": null,
-          "preview": "By Price",
-          "width": "",
-          "gear": "price",
-          "gear_text": "⚙",
-          "tip": "prColor"
-         },
-         {
-          "key": "prCache",
-          "text": "Price Cache",
-          "t": "combo",
-          "opts": [
-           "Permanent",
-           "5 min",
-           "10 min",
-           "Manual"
-          ],
-          "idx": 0,
-          "multi": false,
-          "checked": [],
-          "empty": null,
-          "preview": "Permanent",
-          "width": "",
-          "tip": "prCache"
-         }
-        ],
-        "desc": []
-       },
-       {
-        "title": "cardTradeFlow",
-        "title_text": "TRADER · WORKFLOW",
-        "rows": [
-         {
-          "key": "tfAutoTab",
-          "text": "Auto Buy / Sell Tab",
-          "t": "switch",
-          "on": true,
-          "tip": "tfAutoTab"
-         },
-         {
-          "key": "tfQuestAuto",
-          "text": "Auto Select Quest Items",
-          "t": "switch",
-          "on": true,
-          "tip": "tfQuestAuto"
-         },
-         {
-          "key": "tfRememberRepair",
-          "text": "Remember Repair Trader",
-          "t": "switch",
-          "on": true,
-          "tip": "tfRememberRepair"
-         },
-         {
-          "key": "tfRememberTab",
-          "text": "Remember Last Tab",
-          "t": "switch",
-          "on": true,
-          "tip": "tfRememberTab"
-         },
-         {
-          "key": "tfAvatarIcon",
-          "text": "Quest Icons On Avatar",
-          "t": "switch",
-          "on": true,
-          "tip": "tfAvatarIcon"
-         }
-        ],
-        "desc": [
-         {
-          "key": "tfDesc",
-          "text": "Switching to the sell tab and back is the single most repeated action in a trader session — it now follows what you clicked."
-         }
-        ]
-       }
-      ],
-      [
-       {
-        "title": "cardQuickSell",
-        "title_text": "QUICK SELL",
-        "rows": [
-         {
-          "key": "qsOn",
-          "text": "Enable",
-          "t": "switch",
-          "on": false,
-          "tip": "qsOn"
-         },
-         {
-          "key": "qsMode",
-          "text": "Mode",
-          "t": "combo",
-          "opts": [
-           "Best Value",
-           "Flea Only",
-           "Trader Only"
-          ],
-          "idx": 0,
-          "multi": false,
-          "checked": [],
-          "empty": null,
-          "preview": "Best Value",
-          "width": "",
-          "tip": "qsMode"
-         },
-         {
-          "key": "qsBasis",
-          "text": "Price Basis",
-          "t": "combo",
-          "opts": [
-           "Lowest",
-           "Average",
-           "Highest"
-          ],
-          "idx": 1,
-          "multi": false,
-          "checked": [],
-          "empty": null,
-          "preview": "Average",
-          "width": "",
-          "tip": "qsBasis"
-         },
-         {
-          "key": "qsMul",
-          "text": "Price Multiplier",
-          "t": "slider",
-          "min": 10.0,
-          "max": 300.0,
-          "val": 100.0,
-          "unit": "%",
-          "tip": "qsMul"
-         },
-         {
-          "key": "qsSkip",
-          "text": "Skip Found-in-Raid",
-          "t": "switch",
-          "on": true,
-          "tip": "qsSkip"
-         }
-        ],
-        "desc": []
-       },
-       {
-        "title": "cardTraderRep",
-        "title_text": "TRADER · REPUTATION",
-        "rows": [
-         {
-          "key": "trTrader",
-          "text": "Trader",
-          "t": "combo",
-          "opts": [
-           "Prapor",
-           "Therapist",
-           "Fence",
-           "Skier",
-           "Peacekeeper",
-           "Mechanic",
-           "Ragman",
-           "Jaeger"
-          ],
-          "idx": 0,
-          "multi": false,
-          "checked": [],
-          "empty": null,
-          "preview": "Prapor",
-          "width": "",
-          "tip": "trTrader"
-         },
-         {
-          "key": "trRep",
-          "text": "Reputation",
-          "t": "combo",
-          "opts": [
-           "0.20",
-           "1.00",
-           "2.00",
-           "4.00",
-           "6.00"
-          ],
-          "idx": 1,
-          "multi": false,
-          "checked": [],
-          "empty": null,
-          "preview": "1.00",
-          "width": "",
-          "tip": "trRep"
-         },
-         {
-          "key": "trSpent",
-          "text": "Money Spent",
-          "t": "combo",
-          "opts": [
-           "10k",
-           "50k",
-           "100k",
-           "500k",
-           "1M",
-           "5M"
-          ],
-          "idx": 2,
-          "multi": false,
-          "checked": [],
-          "empty": null,
-          "preview": "100k",
-          "width": "",
-          "tip": "trSpent"
-         },
-         {
-          "key": "trApplyRow",
-          "text": "Apply To Trader",
-          "t": "act",
-          "act": "traderRep",
-          "akey": "trApply",
-          "atext": "Apply",
-          "tip": "trApplyRow"
-         }
-        ],
-        "desc": [
-         {
-          "key": "trDesc",
-          "text": "Reputation and spent money unlock trader tiers — applied on the server."
-         }
-        ]
-       },
-       {
-        "title": "cardFlea",
-        "title_text": "FLEA · MARKET",
-        "rows": [
-         {
-          "key": "flExpand",
-          "text": "Auto Expand Categories",
-          "t": "switch",
-          "on": true,
-          "tip": "flExpand"
-         },
-         {
-          "key": "flLockHint",
-          "text": "Locked Item Unlock Hint",
-          "t": "switch",
-          "on": true,
-          "tip": "flLockHint"
-         },
-         {
-          "key": "flPriceClick",
-          "text": "Click Price To Fill",
-          "t": "switch",
-          "on": true,
-          "tip": "flPriceClick"
-         },
-         {
-          "key": "flBarterIcon",
-          "text": "Barter Real Icons",
-          "t": "switch",
-          "on": false,
-          "tip": "flBarterIcon"
-         },
-         {
-          "key": "flClearFilter",
-          "text": "Clear Filter On Empty",
-          "t": "switch",
-          "on": true,
-          "tip": "flClearFilter"
-         }
-        ],
-        "desc": [
-         {
-          "key": "flDesc",
-          "text": "Locked trader items are greyed out with no explanation in stock Tarkov — hovering now tells you which quest unlocks them."
-         }
-        ]
-       }
-      ]
-     ]
-    }
-   ]
-  },
-  {
-   "id": "inventory",
-   "subtabs": [
-    {
-     "id": "give",
-     "key": "subInvGive",
-     "text": "Items",
-     "active": true,
-     "muted": false
-    },
-    {
-     "id": "ammo",
-     "key": "subInvAmmo",
-     "text": "Ammo",
-     "active": false,
-     "muted": false
-    },
-    {
-     "id": "ui",
-     "key": "subInvUi",
-     "text": "UI",
-     "active": false,
-     "muted": false
-    },
-    {
-     "id": "mod",
-     "key": "subInvMod",
-     "text": "Modding",
-     "active": false,
-     "muted": false
-    }
-   ],
-   "blocks": [
-    {
-     "sub": "give",
-     "cols": [
-      [
-       {
-        "title": "cardGiveItem",
-        "title_text": "给予",
-        "rows": [
-         {
-          "key": "giBrowse",
-          "text": "Item Browser",
-          "t": "act",
-          "act": "browse",
-          "akey": "giOpen",
-          "atext": "Open",
-          "tip": "giBrowse"
-         },
-         {
-          "key": "giCat",
-          "text": "Category",
-          "t": "combo",
-          "opts": [
-           "All",
-           "Weapons",
-           "Ammo",
-           "Armor",
-           "Medical",
-           "Keys",
-           "Valuables",
-           "Barter"
-          ],
-          "idx": 0,
-          "multi": false,
-          "checked": [],
-          "empty": null,
-          "preview": "All",
-          "width": "",
-          "tip": "giCat"
-         },
-         {
-          "key": "giQty",
-          "text": "Quantity",
-          "t": "slider",
-          "min": 1.0,
-          "max": 60.0,
-          "val": 1.0,
-          "unit": "",
-          "tip": "giQty"
-         },
-         {
-          "key": "giFir",
-          "text": "Mark Found in Raid",
-          "t": "switch",
-          "on": true,
-          "tip": "giFir"
-         },
-         {
-          "key": "gpWeapon",
-          "text": "Weapon Preset",
-          "t": "combo",
-          "opts": [
-           "None",
-           "AK-74M · CQB",
-           "M4A1 · DMR",
-           "SVD · Sniper"
-          ],
-          "idx": 1,
-          "multi": false,
-          "checked": [],
-          "empty": null,
-          "preview": "AK-74M · CQB",
-          "width": "min-width:112px",
-          "tip": "gpWeapon"
-         },
-         {
-          "key": "gpKit",
-          "text": "Kit",
-          "t": "combo",
-          "opts": [
-           "None",
-           "Standard Kit",
-           "Heavy Kit"
-          ],
-          "idx": 1,
-          "multi": false,
-          "checked": [],
-          "empty": null,
-          "preview": "Standard Kit",
-          "width": "min-width:112px",
-          "tip": "gpKit"
-         }
-        ],
-        "desc": [
-         {
-          "key": "giDesc",
-          "text": "Items come from the server database — search by name or template ID."
-         },
-         {
-          "key": "gpDesc",
-          "text": "Presets live in your own profile — pick one and give it in one click."
-         }
-        ]
-       }
-      ],
-      [
-       {
-        "title": "cardProd",
-        "title_text": "生产 · 建造",
-        "rows": [
-         {
-          "key": "prodInstant",
-          "text": "Instant Production",
-          "t": "switch",
-          "on": false,
-          "tip": "prodInstant"
-         },
-         {
-          "key": "prodConstruct",
-          "text": "Instant Construction",
-          "t": "switch",
-          "on": false,
-          "tip": "prodConstruct"
-         },
-         {
-          "key": "prodMagSpeed",
-          "text": "Mag Speed Control",
-          "t": "switch",
-          "on": false,
-          "tip": "prodMagSpeed"
-         },
-         {
-          "key": "prodReload",
-          "text": "Reload Mag Speed",
-          "t": "slider",
-          "min": 10.0,
-          "max": 100.0,
-          "val": 85.0,
-          "unit": "%",
-          "tip": "prodReload"
-         },
-         {
-          "key": "prodUnload",
-          "text": "Unload Mag Speed",
-          "t": "slider",
-          "min": 10.0,
-          "max": 100.0,
-          "val": 30.0,
-          "unit": "%",
-          "tip": "prodUnload"
-         }
-        ],
-        "desc": [
-         {
-          "key": "prodDesc",
-          "text": "Instant Production covers hideout crafting, Instant Construction covers upgrades. 100% is stock speed."
-         }
-        ]
-       }
-      ]
-     ]
-    },
-    {
-     "sub": "ammo",
-     "cols": [
-      [
-       {
-        "title": "cardLoadout",
-        "title_text": "LOADOUT · AMMO",
-        "rows": [
-         {
-          "key": "ldContinuous",
-          "text": "Reload Without Bag",
-          "t": "switch",
-          "on": true,
-          "tip": "ldContinuous"
-         },
-         {
-          "key": "ldKey",
-          "text": "Reload Key",
-          "t": "act",
-          "act": "bindReload",
-          "akey": "bindKey",
-          "atext": "Bind",
-          "tip": "ldKey"
-         },
-         {
-          "key": "ldMode",
-          "text": "Ammo Pick Mode",
-          "t": "combo",
-          "opts": [
-           "Highest Penetration",
-           "Last Mag",
-           "Manual"
-          ],
-          "idx": 0,
-          "multi": false,
-          "checked": [],
-          "empty": null,
-          "preview": "Highest Penetration",
-          "width": "",
-          "tip": "ldMode"
-         },
-         {
-          "key": "ldSpeedCap",
-          "text": "Move Speed Cap",
-          "t": "slider",
-          "min": 0.0,
-          "max": 100.0,
-          "val": 60.0,
-          "unit": "%",
-          "tip": "ldSpeedCap"
-         },
-         {
-          "key": "ldReachable",
-          "text": "Vest & Pockets Only",
-          "t": "switch",
-          "on": true,
-          "tip": "ldReachable"
-         }
-        ],
-        "desc": []
-       }
-      ],
-      [
-       {
-        "title": "cardAmmoPreset",
-        "title_text": "AMMO · PRESET",
-        "rows": [
-         {
-          "key": "ldTabs",
-          "text": "Keep Loading on Tab Switch",
-          "t": "switch",
-          "on": true,
-          "tip": "ldTabs"
-         },
-         {
-          "key": "ldFallback",
-          "text": "Mag Preset Fallback",
-          "t": "switch",
-          "on": false,
-          "tip": "ldFallback"
-         },
-         {
-          "key": "ldNotify",
-          "text": "Reload Notify",
-          "t": "switch",
-          "on": true,
-          "tip": "ldNotify"
-         },
-         {
-          "key": "ldPreset",
-          "text": "Mag Presets",
-          "t": "act",
-          "act": "magPreset",
-          "akey": "giOpen",
-          "atext": "Open",
-          "tip": "ldPreset"
-         }
-        ],
-        "desc": [
-         {
-          "key": "ldDesc",
-          "text": "Hold the key and scroll to pick the ammo — the magazine fills without ever opening the inventory. Stock Tarkov makes you open the bag, find the ammo and drag it in, with no defense the whole time."
-         }
-        ]
-       }
-      ]
-     ]
-    },
-    {
-     "sub": "ui",
-     "cols": [
-      [
-       {
-        "title": "cardInvUi",
-        "title_text": "INVENTORY · UI",
-        "rows": [
-         {
-          "key": "iuHistory",
-          "text": "Flea Search History",
-          "t": "switch",
-          "on": true,
-          "tip": "iuHistory"
-         },
-         {
-          "key": "iuSlotSearch",
-          "text": "Slot Linked Search",
-          "t": "switch",
-          "on": true,
-          "tip": "iuSlotSearch"
-         },
-         {
-          "key": "iuOpenAll",
-          "text": "Open → All Containers",
-          "t": "switch",
-          "on": true,
-          "tip": "iuOpenAll"
-         }
-        ],
-        "desc": []
-       }
-      ],
-      [
-       {
-        "title": "cardWinInput",
-        "title_text": "WINDOW · INPUT",
-        "rows": [
-         {
-          "key": "iuWinPos",
-          "text": "Remember Window Position",
-          "t": "switch",
-          "on": true,
-          "tip": "iuWinPos"
-         },
-         {
-          "key": "iuWinSize",
-          "text": "Remember Window Size",
-          "t": "switch",
-          "on": true,
-          "tip": "iuWinSize"
-         },
-         {
-          "key": "iuHighlight",
-          "text": "Highlight Drop Targets",
-          "t": "switch",
-          "on": false,
-          "tip": "iuHighlight"
-         },
-         {
-          "key": "iuHold",
-          "text": "Aim / Sprint as Hold",
-          "t": "combo",
-          "opts": [
-           "Hold",
-           "Toggle"
-          ],
-          "idx": 0,
-          "multi": false,
-          "checked": [],
-          "empty": null,
-          "preview": "Hold",
-          "width": "",
-          "tip": "iuHold"
-         },
-         {
-          "key": "iuFont",
-          "text": "Inspect Font Size",
-          "t": "slider",
-          "min": 80.0,
-          "max": 140.0,
-          "val": 100.0,
-          "unit": "%",
-          "tip": "iuFont"
-         }
-        ],
-        "desc": [
-         {
-          "key": "iuDesc",
-          "text": "Every one of these removes a step you repeat dozens of times per raid — dragging windows back, retyping the last flea search, opening nested bags one layer at a time."
-         }
-        ]
-       }
-      ]
-     ]
-    },
-    {
-     "sub": "mod",
-     "cols": [
-      [
-       {
-        "title": "cardModding",
-        "title_text": "MODDING · INSPECT",
-        "rows": [
-         {
-          "key": "mdTotals",
-          "text": "Total Stats With Mods",
-          "t": "switch",
-          "on": true,
-          "tip": "mdTotals"
-         },
-         {
-          "key": "mdDelta",
-          "text": "Stat Delta Colors",
-          "t": "switch",
-          "on": true,
-          "tip": "mdDelta"
-         },
-         {
-          "key": "mdSnap",
-          "text": "Snap To Screen Side",
-          "t": "combo",
-          "opts": [
-           "Off",
-           "Left",
-           "Right",
-           "Auto"
-          ],
-          "idx": 3,
-          "multi": false,
-          "checked": [],
-          "empty": null,
-          "preview": "Auto",
-          "width": "",
-          "tip": "mdSnap"
-         },
-         {
-          "key": "mdRemember",
-          "text": "Remember Inspect Size",
-          "t": "switch",
-          "on": true,
-          "tip": "mdRemember"
-         },
-         {
-          "key": "mdSlotOutline",
-          "text": "Compatible Slot Outline",
-          "t": "switch",
-          "on": true,
-          "tip": "mdSlotOutline"
-         },
-         {
-          "key": "mdKeepBind",
-          "text": "Keep Binds After Death",
-          "t": "switch",
-          "on": true,
-          "tip": "mdKeepBind"
-         }
-        ],
-        "desc": [
-         {
-          "key": "mdDesc",
-          "text": "Stock Tarkov only shows single-item stats, so comparing two builds means memorising numbers or opening a third-party site."
-         }
-        ]
-       }
-      ],
-      [
-       {
-        "title": "cardModdingTree",
-        "title_text": "MODDING · TREE",
-        "rows": [
-         {
-          "key": "mdGrow",
-          "text": "Mod Tree Grows Left/Up",
-          "t": "switch",
-          "on": true,
-          "tip": "mdGrow"
-         },
-         {
-          "key": "mdZoom",
-          "text": "Mod Tree Wheel Zoom",
-          "t": "switch",
-          "on": true,
-          "tip": "mdZoom"
-         },
-         {
-          "key": "mdSavePreset",
-          "text": "One Click Save Preset",
-          "t": "switch",
-          "on": true,
-          "tip": "mdSavePreset"
-         },
-         {
-          "key": "mdHideStock",
-          "text": "Hide Stock Presets",
-          "t": "switch",
-          "on": false,
-          "tip": "mdHideStock"
-         }
-        ],
-        "desc": []
        }
       ]
      ]
@@ -4588,31 +1868,10 @@
    "id": "misc",
    "subtabs": [
     {
-     "id": "main",
-     "key": "subMiscMain",
-     "text": "常规",
-     "active": true,
-     "muted": false
-    },
-    {
-     "id": "search",
-     "key": "subMiscSearch",
-     "text": "搜索",
-     "active": false,
-     "muted": false
-    },
-    {
      "id": "perf",
      "key": "subMiscPerf",
      "text": "性能",
-     "active": false,
-     "muted": false
-    },
-    {
-     "id": "surv",
-     "key": "subMiscSurv",
-     "text": "生存",
-     "active": false,
+     "active": true,
      "muted": false
     },
     {
@@ -4625,195 +1884,6 @@
    ],
    "blocks": [
     {
-     "sub": "main",
-     "cols": [
-      [
-       {
-        "title": "cardRaid",
-        "title_text": "战局",
-        "rows": [
-         {
-          "key": "rdPause",
-          "text": "Pause Raid",
-          "t": "switch",
-          "on": false,
-          "tip": "rdPause"
-         },
-         {
-          "key": "rdExtract",
-          "text": "Instant Extract",
-          "t": "switch",
-          "on": false,
-          "tip": "rdExtract"
-         },
-         {
-          "key": "rdDoors",
-          "text": "Open Doors",
-          "t": "switch",
-          "on": false,
-          "tip": "rdDoors"
-         },
-         {
-          "key": "rdPower",
-          "text": "Remote Power",
-          "t": "switch",
-          "on": false,
-          "tip": "rdPower"
-         }
-        ],
-        "desc": []
-       }
-      ],
-      [
-       {
-        "title": "cardInv",
-        "title_text": "物品栏",
-        "rows": [
-         {
-          "key": "ivQuickLoad",
-          "text": "Quick Load",
-          "t": "switch",
-          "on": true,
-          "tip": "ivQuickLoad"
-         },
-         {
-          "key": "ivCtrlMove",
-          "text": "Ctrl Quick Move",
-          "t": "switch",
-          "on": true,
-          "tip": "ivCtrlMove"
-         },
-         {
-          "key": "ivMulti",
-          "text": "Multiselect",
-          "t": "switch",
-          "on": false,
-          "tip": "ivMulti"
-         },
-         {
-          "key": "ivSwap",
-          "text": "In-Place Swap",
-          "t": "switch",
-          "on": true,
-          "tip": "ivSwap"
-         },
-         {
-          "key": "ivUnsearched",
-          "text": "Add to Unsearched",
-          "t": "switch",
-          "on": false,
-          "tip": "ivUnsearched"
-         },
-         {
-          "key": "ivAmmoAnim",
-          "text": "Load Ammo Anim",
-          "t": "switch",
-          "on": true,
-          "tip": "ivAmmoAnim"
-         },
-         {
-          "key": "exDura",
-          "text": "No Wear",
-          "t": "switch",
-          "on": false,
-          "tip": "exDura"
-         }
-        ],
-        "desc": []
-       }
-      ]
-     ]
-    },
-    {
-     "sub": "search",
-     "cols": [
-      [
-       {
-        "title": "cardSearch",
-        "title_text": "搜索 · 快速",
-        "rows": [
-         {
-          "key": "exExamine",
-          "text": "Instant Search",
-          "t": "combo",
-          "opts": [
-           "Off",
-           "Fast",
-           "Cabinet",
-           "Chain"
-          ],
-          "idx": 2,
-          "multi": false,
-          "checked": [],
-          "empty": null,
-          "preview": "Cabinet",
-          "width": "",
-          "tip": "exExamine"
-         },
-         {
-          "key": "mcDrawerSound",
-          "text": "Drawer Slide Sound",
-          "t": "switch",
-          "on": true,
-          "tip": "mcDrawerSound"
-         },
-         {
-          "key": "mcGroupCabinets",
-          "text": "Group Adjacent Cabinets",
-          "t": "switch",
-          "on": true,
-          "tip": "mcGroupCabinets"
-         },
-         {
-          "key": "mcGroupGap",
-          "text": "Cabinet Group Gap",
-          "t": "slider",
-          "min": 1.0,
-          "max": 10.0,
-          "val": 3.0,
-          "unit": "m",
-          "tip": "mcGroupGap"
-         }
-        ],
-        "desc": [
-         {
-          "key": "searchDesc",
-          "text": "快速搜索决定搜刮要等多久。整柜模式把相邻柜子并成一次搜索动作，抽屉音效和成组只是让这个过程没那么吵、没那么碎。"
-         }
-        ]
-       }
-      ],
-      [
-       {
-        "title": "cardUiSmall",
-        "title_text": "界面 · 窗口",
-        "rows": [
-         {
-          "key": "exCursor",
-          "text": "Unlock Cursor",
-          "t": "switch",
-          "on": false,
-          "tip": "exCursor"
-         },
-         {
-          "key": "exWpnZoom",
-          "text": "Weapon Preview Zoom",
-          "t": "switch",
-          "on": true,
-          "tip": "exWpnZoom"
-         }
-        ],
-        "desc": [
-         {
-          "key": "uiDesc",
-          "text": "解锁鼠标让菜单在多人服务器上也能点。武器预览缩放只在检视窗里生效，不影响实际瞄具。"
-         }
-        ]
-       }
-      ]
-     ]
-    },
-    {
      "sub": "perf",
      "cols": [
       [
@@ -4822,313 +1892,16 @@
         "title_text": "性能 · 优化",
         "rows": [
          {
-          "key": "pfOn",
-          "text": "Enable Optimizations",
-          "t": "switch",
-          "on": true,
-          "tip": "pfOn"
-         },
-         {
-          "key": "pfTier",
-          "text": "Profile",
-          "t": "combo",
-          "opts": [
-           "Light",
-           "Balanced",
-           "Aggressive"
-          ],
-          "idx": 1,
-          "multi": false,
-          "checked": [],
-          "empty": null,
-          "preview": "Balanced",
-          "width": "",
-          "tip": "pfTier"
-         },
-         {
-          "key": "pfSkipAim",
-          "text": "Skip Unseen Bot Aim",
-          "t": "switch",
-          "on": true,
-          "tip": "pfSkipAim"
-         },
-         {
-          "key": "pfFarBot",
-          "text": "Far Bot Frame Skip",
-          "t": "switch",
-          "on": true,
-          "tip": "pfFarBot"
-         },
-         {
-          "key": "pfOcclude",
-          "text": "Occlusion Culling",
-          "t": "switch",
-          "on": true,
-          "tip": "pfOcclude"
+          "key": "pfDiag",
+          "text": "Dump Raid Data",
+          "t": "act",
+          "act": "diag",
+          "akey": "actDiag",
+          "atext": "Dump",
+          "ready": true
          }
         ],
         "desc": []
-       }
-      ],
-      [
-       {
-        "title": "cardPerfFx",
-        "title_text": "性能 · 效果",
-        "rows": [
-         {
-          "key": "pfCorpse",
-          "text": "Corpse Freeze 5s",
-          "t": "switch",
-          "on": true,
-          "tip": "pfCorpse"
-         },
-         {
-          "key": "pfBatchBot",
-          "text": "Batch Bot Spawn",
-          "t": "switch",
-          "on": false,
-          "tip": "pfBatchBot"
-         },
-         {
-          "key": "pfFx",
-          "text": "Skip Empty Effects",
-          "t": "switch",
-          "on": true,
-          "tip": "pfFx"
-         },
-         {
-          "key": "pfOverlay",
-          "text": "Perf Overlay",
-          "t": "switch",
-          "on": false,
-          "tip": "pfOverlay"
-         }
-        ],
-        "desc": [
-         {
-          "key": "perfDesc",
-          "text": "Bot count is Tarkov's real bottleneck — skipping aim for unseen bots is the single biggest win here. Profile only seeds the defaults below it."
-         }
-        ]
-       }
-      ]
-     ]
-    },
-    {
-     "sub": "surv",
-     "cols": [
-      [
-       {
-        "title": "cardGod",
-        "title_text": "无敌",
-        "rows": [
-         {
-          "key": "godMode",
-          "text": "God Mode",
-          "t": "switch",
-          "on": false,
-          "tip": "godMode"
-         },
-         {
-          "key": "godKeep1",
-          "text": "Keep 1 Health",
-          "t": "switch",
-          "on": false,
-          "tip": "godKeep1"
-         },
-         {
-          "key": "godKeepScope",
-          "text": "Keep Scope",
-          "t": "combo",
-          "opts": [
-           "All",
-           "Head And Thorax"
-          ],
-          "idx": 0,
-          "multi": false,
-          "checked": [],
-          "empty": null,
-          "preview": "All",
-          "width": "min-width:124px",
-          "tip": "godKeepScope"
-         },
-         {
-          "key": "godHeadImmune",
-          "text": "Ignore Headshot Damage",
-          "t": "switch",
-          "on": false,
-          "tip": "godHeadImmune"
-         },
-         {
-          "key": "godHeadPct",
-          "text": "Head Damage %",
-          "t": "slider",
-          "min": 0.0,
-          "max": 100.0,
-          "val": 100.0,
-          "unit": "%",
-          "tip": "godHeadPct"
-         },
-         {
-          "key": "godBodyPct",
-          "text": "Body Damage %",
-          "t": "slider",
-          "min": 0.0,
-          "max": 100.0,
-          "val": 100.0,
-          "unit": "%",
-          "tip": "godBodyPct"
-         }
-        ],
-        "desc": [
-         {
-          "key": "godDesc",
-          "text": "无敌只管掉血，摔死还得单独开「无坠落伤害」。受伤百分比拉到 0 等于受伤免疫。"
-         }
-        ]
-       },
-       {
-        "title": "cardSurv",
-        "title_text": "生存 · 无限",
-        "rows": [
-         {
-          "key": "svFall",
-          "text": "No Falling Damage",
-          "t": "switch",
-          "on": false,
-          "tip": "svFall"
-         },
-         {
-          "key": "svStam",
-          "text": "Infinite Stamina",
-          "t": "switch",
-          "on": false,
-          "tip": "svStam"
-         },
-         {
-          "key": "svEnergy",
-          "text": "Infinite Energy",
-          "t": "switch",
-          "on": false,
-          "tip": "svEnergy"
-         },
-         {
-          "key": "svHydra",
-          "text": "Infinite Hydration",
-          "t": "switch",
-          "on": false,
-          "tip": "svHydra"
-         },
-         {
-          "key": "svWeight",
-          "text": "Item Weight %",
-          "t": "slider",
-          "min": 0.0,
-          "max": 100.0,
-          "val": 100.0,
-          "unit": "%",
-          "tip": "svWeight"
-         },
-         {
-          "key": "svGhost",
-          "text": "Ghost Mode",
-          "t": "switch",
-          "on": false,
-          "tip": "svGhost"
-         },
-         {
-          "key": "svSpeed",
-          "text": "Move Speed",
-          "t": "slider",
-          "min": 1.0,
-          "max": 10.0,
-          "val": 1.0,
-          "unit": "x",
-          "tip": "svSpeed"
-         }
-        ],
-        "desc": [
-         {
-          "key": "svDesc",
-          "text": "Stamina, energy and hydration stop draining, so no food or water needed. Weight 100% is vanilla."
-         }
-        ]
-       }
-      ],
-      [
-       {
-        "title": "cardMed",
-        "title_text": "生存 · 医疗",
-        "rows": [
-         {
-          "key": "codOn",
-          "text": "COD Regen",
-          "t": "switch",
-          "on": false,
-          "tip": "codOn"
-         },
-         {
-          "key": "codRate",
-          "text": "Heal Rate",
-          "t": "slider",
-          "min": 0.0,
-          "max": 100.0,
-          "val": 10.0,
-          "unit": "",
-          "tip": "codRate"
-         },
-         {
-          "key": "codWait",
-          "text": "Heal Wait",
-          "t": "slider",
-          "min": 0.0,
-          "max": 600.0,
-          "val": 10.0,
-          "unit": "s",
-          "tip": "codWait"
-         },
-         {
-          "key": "codBleed",
-          "text": "Keep Bleeding",
-          "t": "switch",
-          "on": false,
-          "tip": "codBleed"
-         },
-         {
-          "key": "cHeal",
-          "text": "Continuous Heal",
-          "t": "switch",
-          "on": false,
-          "tip": "cHeal"
-         },
-         {
-          "key": "cMedical",
-          "text": "Medical Enhance",
-          "t": "switch",
-          "on": false,
-          "tip": "cMedical"
-         },
-         {
-          "key": "exSurgery",
-          "text": "Surgery While Moving",
-          "t": "switch",
-          "on": false,
-          "tip": "exSurgery"
-         },
-         {
-          "key": "exBatch",
-          "text": "Batch Surgery",
-          "t": "switch",
-          "on": false,
-          "tip": "exBatch"
-         }
-        ],
-        "desc": [
-         {
-          "key": "codDesc",
-          "text": "多久没挨打才开始回血。默认连流血和骨折一起治好，想保留就开「保留流血」。"
-         }
-        ]
        }
       ]
      ]
@@ -5142,132 +1915,20 @@
         "title_text": "SKILLS",
         "rows": [
          {
-          "key": "skLevel",
-          "text": "Profile Level",
-          "t": "slider",
-          "min": 1.0,
-          "max": 79.0,
-          "val": 42.0,
-          "unit": "",
-          "tip": "skLevel"
-         },
-         {
-          "key": "skSkill",
-          "text": "Skill",
-          "t": "combo",
-          "opts": [
-           "Endurance",
-           "Strength",
-           "Health",
-           "Metabolism",
-           "Immunity",
-           "Stress Resistance",
-           "Attention",
-           "Perception",
-           "Search",
-           "Sniper",
-           "Assault",
-           "Recoil Control"
-          ],
-          "idx": 0,
-          "multi": false,
-          "checked": [],
-          "empty": null,
-          "preview": "Endurance",
-          "width": "",
-          "tip": "skSkill"
-         },
-         {
-          "key": "skSkillLevel",
-          "text": "Skill Level",
-          "t": "slider",
-          "min": 0.0,
-          "max": 50.0,
-          "val": 10.0,
-          "unit": "",
-          "tip": "skSkillLevel"
-         },
-         {
           "key": "skMax",
           "text": "Max All Skills",
           "t": "act",
           "act": "maxSkills",
           "akey": "skMaxBtn",
           "atext": "Apply",
-          "tip": "skMax"
+          "tip": "skMax",
+          "ready": true
          }
         ],
         "desc": [
          {
           "key": "skDesc",
           "text": "Skill edits are written server-side — relog after raising elite skills."
-         }
-        ]
-       }
-      ],
-      [
-       {
-        "title": "cardProfile",
-        "title_text": "PROFILE",
-        "rows": [
-         {
-          "key": "pfSeason",
-          "text": "Season",
-          "t": "combo",
-          "opts": [
-           "Summer",
-           "Autumn",
-           "Winter",
-           "Spring"
-          ],
-          "idx": 0,
-          "multi": false,
-          "checked": [],
-          "empty": null,
-          "preview": "Summer",
-          "width": "min-width:104px",
-          "tip": "pfSeason"
-         },
-         {
-          "key": "pfRows",
-          "text": "Stash Rows",
-          "t": "combo",
-          "opts": [
-           "12",
-           "14",
-           "16",
-           "18",
-           "20"
-          ],
-          "idx": 1,
-          "multi": false,
-          "checked": [],
-          "empty": null,
-          "preview": "14",
-          "width": "min-width:80px",
-          "tip": "pfRows"
-         },
-         {
-          "key": "pfGift",
-          "text": "Claim Gifts",
-          "t": "act",
-          "act": "gift",
-          "akey": "pfGiftBtn",
-          "atext": "Claim",
-          "tip": "pfGift"
-         },
-         {
-          "key": "giStash",
-          "text": "Duplicate From Stash",
-          "t": "switch",
-          "on": false,
-          "tip": "giStash"
-         }
-        ],
-        "desc": [
-         {
-          "key": "pfDesc",
-          "text": "Profile edits only touch your own save file."
          }
         ]
        }
@@ -5876,7 +2537,7 @@
   "mmKeyFloor": "绑键切换小地图楼层",
   "mvPeekKey": "按住就在地图上探身看掩体后",
   "mvZoomKey": "绑一个键缩放大地图",
-  "wThermal": "把画面渲染成热成像，人体最亮",
+  "wThermal": "直接开热成像，人和敌人都发亮",
   "wNoVisor": "去掉头盔面罩那层遮挡",
   "wAirDrop": "在你所在位置叫一次空投",
   "wMortar": "对标记点呼叫迫击炮",
@@ -5910,7 +2571,6 @@
   "codWait": "脱战几秒后开始回血",
   "codBleed": "回血后仍保留出血状态",
   "svFall": "摔下去不掉血",
-  "svStam": "体力用不完",
   "svEnergy": "精力用不完",
   "svHydra": "水分不会掉",
   "svWeight": "装备重量按百分比缩放",
@@ -6010,12 +2670,12 @@
   "pfFx": "空的特效跳过不算",
   "pfOverlay": "显示帧时间和耗时",
   "cFix": "武器卡壳时自动修好",
+  "wVisor": "把面罩那层雾压掉，看得更清楚",
+  "wNV": "直接开夜视，暗处也能看清",
   "cHeal": "自动用医疗品维持血量",
   "cInteract": "拉长可交互的距离",
   "cMedical": "医疗品回得更多更快",
-  "cNoRecoil": "开枪没有后坐",
   "cNoSpread": "子弹不会随机偏移",
-  "cReload": "换弹动作大幅加快",
   "eArmor": "显示目标穿的护甲等级",
   "eArrows": "目标出屏时给指向箭头",
   "eBoxStyle": "透视框的画法",
@@ -6187,7 +2847,7 @@
   "mmKeyFloor": "Bind keys to switch the minimap floor",
   "mvPeekKey": "Hold to peek around cover on the map view",
   "mvZoomKey": "Bind a key to zoom the map view",
-  "wThermal": "Renders the world in thermal so bodies stand out",
+  "wThermal": "Turns thermal imaging on",
   "wNoVisor": "Hides the helmet visor and face-shield overlay",
   "wAirDrop": "Calls an airdrop at your position",
   "wMortar": "Calls a mortar strike on the marked point",
@@ -6221,7 +2881,6 @@
   "codWait": "Seconds without damage before regen starts",
   "codBleed": "Keeps the bleeding state after regen",
   "svFall": "Falls never hurt you",
-  "svStam": "Stamina never runs out",
   "svEnergy": "Energy never runs out",
   "svHydra": "Hydration never drops",
   "svWeight": "How much your gear weighs, in percent",
@@ -6321,12 +2980,12 @@
   "pfFx": "Skips empty screen effects",
   "pfOverlay": "Shows frame time and cost",
   "cFix": "Auto-fixes weapon jams",
+  "wVisor": "Strips the fog off your visor",
+  "wNV": "Turns night vision on",
   "cHeal": "Keeps healing you with meds automatically",
   "cInteract": "Extends the reach of interactions",
   "cMedical": "Meds heal more and faster",
-  "cNoRecoil": "Removes weapon recoil",
   "cNoSpread": "Removes bullet spread",
-  "cReload": "Speeds up reloading",
   "eArmor": "Shows the target armor tier",
   "eArrows": "Arrows pointing to off-screen targets",
   "eBoxStyle": "Shape of the ESP box",

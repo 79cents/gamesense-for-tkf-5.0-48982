@@ -37,6 +37,15 @@ namespace Gamesense.UI
         public static bool Exists(string name) { return File.Exists(FileOf(name)); }
 
         /// <summary>
+        /// 把整套 UI 当前值序列化成 cfg 文本。
+        /// 预览工程只做界面演示，不做序列化 —— 返回 null，
+        /// GsAutoSave 拿到 null 就会安静跳过，不会误写文件。
+        /// </summary>
+        public static string Build() => null;
+
+        public static bool WriteFile(string path, string text) => false;
+
+        /// <summary>
         /// 打开 cfg 落点目录。编辑器里就是 persistentDataPath\Gamesense。
         /// 目录可能被手动删过，先补建一次再拉资源管理器，否则 explorer 会开到父级去。
         /// </summary>

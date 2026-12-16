@@ -70,6 +70,12 @@ namespace Gamesense.UI
             }
         }
 
+        /// <summary>
+        /// 插件版用它在字体缺中文字时把非 ASCII 换成 '?'。
+        /// Unity 预览里字体资产固定（Deng 兜中文），不需要降级，直通。
+        /// </summary>
+        public static string Sanitize(string s) => s;
+
         static TMP_FontAsset Build(string resPath, int sampling = 90, int padding = 9, int atlas = 1024)
         {
             try

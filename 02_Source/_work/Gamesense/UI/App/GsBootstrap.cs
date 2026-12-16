@@ -114,6 +114,10 @@ namespace Gamesense.UI
                 return false;
             }
 
+            // ESP 画布挂在字体确认可用之后建：它里面的文字控件跟菜单走同一套 TMP 字体，
+            // 字体没就绪就建，框会先出来、字全是空白。
+            GsEsp.Init();
+
             var _ = GsHotkeys.Inst;              // 绑定按键的运行时派发（菜单关着也生效）
             Debug.Log("[Gamesense] UI 就绪：" + schema.Pages.Count + " 页 / " + schema.Tabs.Count + " tab"
                       + " / 语言=" + GsI18n.Lang);
@@ -147,6 +151,13 @@ namespace Gamesense.UI
                 if (!GsBootstrap.Build()) { enabled = false; }
                 return;   // 刚建好这一帧不处理按键，免得同一次 F12 又把它关掉
             }
+
+            // 实体快照每 0.1 秒自己节流，这里每帧调一下就行。
+            // 放在启动动画检查之前：动画期间也得扫，否则动画一结束 ESP 会空一帧。
+            GsWorld.Tick(Time.unscaledTime);
+
+            // 地图自己 0.25 秒认一次图，换图时才重载底图纹理。
+            GsMap.Tick(Time.unscaledTime);
 
             // 启动动画期间不响应呼出键和 Esc：窗口这时候是关着的，
             // 让它中途弹出来会和动画的淡出叠在一起。
@@ -188,8 +199,24 @@ namespace Gamesense.UI
             // EFT 的 CursorController 每帧都会把光标锁回准星。只在开窗那一刻设一次会被它盖掉，
             // 表现就是菜单弹出来了、鼠标却拖不动点不着。所以在帧末持续压住，直到窗口关闭。
             if (!GsBootstrap.Ready) return;
+
+            // ESP 跟着帧末走：这一帧的相机矩阵已经算完，画出来的框不会慢一帧。
+            // 菜单开不开都画，只是菜单 sortingOrder 更高会把它压住。
+            GsEsp.Draw();
+            GsMap.Draw();
+
             var w = GsWindow.Instance;
-            if (w == null || !w.Visible) return;
+
+            // 菜单没开：每帧兜底，确认我们那份 EventSystem 没在背后占着 current。
+            // 它占着却在 Process() 里提前 return 的话，游戏 UI 就等于没有输入模块 ——
+            // 仓库格子拖不动、背包右键菜单跑到左下角，都是这个造成的。
+            if (w == null || !w.Visible)
+            {
+                if (UnityEngine.EventSystems.EventSystem.current == GsUI.OwnEventSystem)
+                    GsUI.SleepEventSystem();
+                return;
+            }
+
             if (Cursor.lockState != CursorLockMode.None) Cursor.lockState = CursorLockMode.None;
             if (!Cursor.visible) Cursor.visible = true;
 

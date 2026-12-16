@@ -11,6 +11,12 @@ namespace Gamesense.UI
 {
     public class GsConfigs : MonoBehaviour
     {
+        /// <summary>
+        /// 当前配置名。插件版由实例状态决定；预览工程只有一套配置，
+        /// 恒回 PlayerPrefs 里记下的名字，供 GsAutoSave / GsWindow 读取。
+        /// </summary>
+        public static string Cur => PlayerPrefs.GetString("gs_last_cfg", "default");
+
         // ---------------------------------------------------------------- 数据
         class CfgItem
         {

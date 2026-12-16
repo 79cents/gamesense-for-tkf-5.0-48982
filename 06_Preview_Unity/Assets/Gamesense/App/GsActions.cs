@@ -6,7 +6,7 @@ namespace Gamesense.UI
 {
     public static class GsActions
     {
-        static string L(string en, string zh) => GsI18n.IsZh ? zh : en;
+        static string L(string en, string zh) => GsFonts.Sanitize(GsI18n.IsZh ? zh : en);
 
         public static void Run(RowDef r)
         {
@@ -34,12 +34,42 @@ namespace Gamesense.UI
                     GsKeybinds.OpenFor(r.Key, r.Text, "");
                     return;
 
-                case "maxSkills": Ping(L("All skills maxed", "所有技能已拉满")); return;
+                // ---- 第一批真功能：这四个已经接进游戏，其余仍是提示占位 ----
+                case "maxSkills":
+                {
+                    if (GsGame.MaxSkills(out var e)) Ping(L("All skills maxed", "所有技能已拉满"));
+                    else Fail(L("Skills not applied", "技能没拉满"), e);
+                    return;
+                }
+                case "airdrop":
+                {
+                    if (GsGame.Airdrop(out var e)) Ping(L("Airdrop called, lands on you", "空投已呼叫，就砸在你脚下"));
+                    else Fail(L("Airdrop failed", "空投呼叫失败"), e);
+                    return;
+                }
+                case "mortar":
+                {
+                    if (GsGame.Mortar(out var e)) Ping(L("Mortar called on your position", "炮击已呼叫，砸的是你自己站的位置"));
+                    else Fail(L("Mortar failed", "炮击呼叫失败"), e);
+                    return;
+                }
+                case "train":
+                {
+                    if (GsGame.Train(out var e)) Ping(L("Train dispatched", "火车已发车"));
+                    else Fail(L("Train failed", "火车发车失败"), e);
+                    return;
+                }
+
+                // 对局诊断：把场上玩家/容器/撤离点打到日志，用来核对 ESP 要用的数据结构
+                case "diag":
+                {
+                    if (GsGame.Dump(out var e)) Ping(L("Raid data dumped to log", "对局数据已写入日志"));
+                    else Fail(L("Dump failed", "导出失败"), e);
+                    return;
+                }
+
                 case "gift": Ping(L("Gifts claimed", "礼物已领取")); return;
                 case "traderRep": Ping(L("Trader reputation applied", "商人好感度已写入")); return;
-                case "airdrop": Ping(L("Airdrop called, lands on you", "空投已呼叫，就砸在你脚下")); return;
-                case "mortar": Ping(L("Mortar called on your position", "炮击已呼叫，砸的是你自己站的位置")); return;
-                case "train": Ping(L("Train dispatched", "火车已发车")); return;
                 case "magPreset": Ping(L("Mag preset panel not wired yet", "弹匣预设面板这版还没接")); return;
                 case "givePreset": Ping(L("Weapon preset given", "已给予武器预设")); return;
                 case "giveKit": Ping(L("Kit given", "已给予装备包")); return;
@@ -51,5 +81,9 @@ namespace Gamesense.UI
         }
 
         static void Ping(string s) => GsNotify.Toast(s, 1.8f);
+
+        // 失败时把原因一起弹出来：不在局内 / 这张图没有炮击区 / 找不到模板
+        static void Fail(string head, string why)
+            => GsNotify.Toast(string.IsNullOrEmpty(why) ? head : head + " · " + why, 2.6f);
     }
 }

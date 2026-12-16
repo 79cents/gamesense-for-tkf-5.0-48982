@@ -19,9 +19,14 @@ namespace Gamesense.UI
         GameObject _pressed;                     // 本帧按下的目标，用来判定点击是否同元素
         int _pressBtn;
         Vector2 _lastPos = new Vector2(-999f, -999f);
-        // RaycastAll / FindFirstRaycast 在 interop 下要的是 Il2Cpp 的 List，托管 List 传不进去
+        // RaycastAll / FindFirstRaycast 在 interop 下要的是 Il2Cpp 的 List，托管 List 传不进去；
+        // Unity 编辑器里反过来，只认托管 List，所以两边分开声明
+#if UNITY_EDITOR
+        readonly List<RaycastResult> _hits = new List<RaycastResult>();
+#else
         readonly Il2CppSystem.Collections.Generic.List<RaycastResult> _hits
             = new Il2CppSystem.Collections.Generic.List<RaycastResult>();
+#endif
 
         public override bool IsModuleSupported() => true;
         public override bool ShouldActivateModule() => enabled && gameObject.activeInHierarchy;
@@ -43,14 +48,23 @@ namespace Gamesense.UI
         public override void Process()
         {
             if (eventSystem == null) return;
+            if (!eventSystem.isActiveAndEnabled) return;
 
+            // 先把鼠标坐标同步过来。菜单虽然收起了，但只要还有别的东西在读
+            // EventSystem.current 的输入模块（EFT 的右键菜单就是），
+            // 拿到的必须是实时坐标，不能是上次开菜单时留下的旧值。
             Vector2 pos = Input.mousePosition;
+            if (_data == null) _data = new PointerEventData(eventSystem);
+            _data.position = pos;
+
+            // 菜单没开就只同步坐标、不派发。
+            // 否则每帧一次整屏 RaycastAll + ExecuteEvents 会把游戏 UI 的拖拽和右键吃掉。
+            var win = GsWindow.Instance;
+            if (win == null || !win.Visible) return;
+
             Vector2 prev = _lastPos;
             bool moved = (pos - prev).sqrMagnitude > 0.01f;
             _lastPos = pos;
-
-            if (_data == null) _data = new PointerEventData(eventSystem);
-            _data.position = pos;
             _data.delta = moved ? pos - prev : Vector2.zero;
             _data.scrollDelta = Input.mouseScrollDelta;
             _data.useDragThreshold = false;

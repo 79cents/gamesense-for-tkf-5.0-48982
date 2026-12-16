@@ -33,9 +33,6 @@ namespace Gamesense.UI
         readonly List<ColData> _cols = new List<ColData>();
         Action<RowDef> _outer, _gear, _axis;
 
-        /// data-lock="aim" 那一行的状态：开着就把 data-card="legit" 的卡锁掉
-        bool _rageOn;
-
         public void Select(int i, bool animate)
         {
             if (_panels.Count == 0) return;
@@ -123,7 +120,10 @@ namespace Gamesense.UI
             for (int k = 0; k < cd.Cards.Count; k++)
             {
                 var c = cd.Cards[k];
-                bool lockd = cd.BlockLocked || c.Locked || (c.Id == "legit" && _rageOn);
+                bool lockd = cd.BlockLocked || c.Locked;
+                // 开发期灰显：没标 ready 的卡整张当「未实现」处理。
+                // 卡里个别已经做完的行由 GsCardFactory 按行上的 ready 单独放行
+                if (GsDev.TodoMode && !c.Ready) lockd = true;
                 float ch = GsCardFactory.Build(cd.Rt, c, y, cd.W, cd.Compact, lockd,
                                                OnRow, _gear, _axis);
                 y += ch + GsTheme.CardGap;
@@ -141,19 +141,36 @@ namespace Gamesense.UI
             Scrolls[bi].SetContentHeight(maxH + 8f);
         }
 
-        // ---------- 行变化：转发给外面，同时处理 aim → legit 的锁定 ----------
+        // ---------- 行变化：转发给外面，同时处理两套自瞄的互斥 ----------
         void OnRow(RowDef r)
         {
             if (_outer != null) _outer(r);
-            if (r == null || r.Lock != "aim") return;
-            if (r.On == _rageOn) return;
-            _rageOn = r.On;
+            if (r == null) return;
+
+            // 开暴力就把演练的开关拨到关。是关值，不是把卡灰掉 ——
+            // 两套参数同时在跑的时候只有一套能真正拿镜头，与其留个看不懂的灰卡，
+            // 不如直接把对面那个开关按下去，状态一眼可见。
+            if (r.Lock == "aim" && r.On)
+            {
+                var l = GsVars.Get("lAim");
+                if (l != null && l.On)
+                {
+                    l.On = false;
+                    RebuildByCardId("legit");
+                }
+            }
+        }
+
+        /// 只重建含指定 id 卡的那一列。整页重建的话滚动位置会跳回顶部，
+        /// 用户刚翻到下面把开关点一下、页面弹回最上面，很难受。
+        void RebuildByCardId(string cardId)
+        {
             for (int i = 0; i < _cols.Count; i++)
             {
                 var cd = _cols[i];
                 bool hit = false;
                 for (int k = 0; k < cd.Cards.Count; k++)
-                    if (cd.Cards[k].Id == "legit") { hit = true; break; }
+                    if (cd.Cards[k].Id == cardId) { hit = true; break; }
                 if (!hit) continue;
                 FillColumn(cd);
                 UpdateBlockScroll(cd.Block);
@@ -233,29 +250,17 @@ namespace Gamesense.UI
                 lrt.offsetMax = new Vector2(-2f, -(headH - 2f));
             }
 
-            // ---------- 先扫一遍锁定标记，确定联动初值 ----------
-            for (int bi = 0; bi < page.Blocks.Count; bi++)
-            {
-                var blk0 = page.Blocks[bi];
-                for (int ci = 0; ci < blk0.Cols.Count; ci++)
-                {
-                    var cards0 = blk0.Cols[ci];
-                    for (int k = 0; k < cards0.Count; k++)
-                    {
-                        var rows0 = cards0[k].Rows;
-                        for (int ri = 0; ri < rows0.Count; ri++)
-                            if (rows0[ri].Lock == "aim") view._rageOn = rows0[ri].On;
-                    }
-                }
-            }
-
             // ---------- 内容区 ----------
             float contentH = h - headH;
-            float colW = Mathf.Floor((w - GsTheme.ColGap) * 0.5f);
 
             for (int bi = 0; bi < page.Blocks.Count; bi++)
             {
                 var blk = page.Blocks[bi];
+
+                // 列宽按这一块实际的列数算。原来写死两列，三列的块第三列会被摆到可视区外
+                int nc = (blk.Cols != null && blk.Cols.Count > 0) ? blk.Cols.Count : 1;
+                float colW = Mathf.Floor((w - GsTheme.ColGap * (nc - 1)) / nc);
+
                 var sc = GsScroll.Create(root, 0f, headH, w, contentH, 4f);
                 view.Scrolls.Add(sc);
                 view._panels.Add(sc.gameObject);

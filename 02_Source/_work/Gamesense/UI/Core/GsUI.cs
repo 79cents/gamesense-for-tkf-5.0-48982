@@ -293,8 +293,54 @@ namespace Gamesense.UI
             var p = _prevEs;
             _prevEs = null;
             if (p == null || p == _es) return;
+            // 场景切换后旧的那份可能被 EFT 停用了，这里顺手叫醒它，
+            // 否则 current 会落空，仓库 / 背包 / 右键菜单全拿不到鼠标。
+            if (!p.gameObject.activeSelf) p.gameObject.SetActive(true);
+            if (!p.enabled) p.enabled = true;
             if (!p.gameObject.activeInHierarchy) return;
             try { EventSystem.current = p; } catch { }
+        }
+
+        /// <summary>
+        /// 菜单收起后把自己的 EventSystem 整个停掉。
+        ///
+        /// 为什么必须停、不能只靠 ReleaseEventSystem 还 current：
+        ///   EventSystem.Update() 对所有「活着」的 EventSystem 都会跑，不止 current 那一个。
+        ///   我们这份常驻激活的话，GsPointerModule.Process() 每帧还是会 RaycastAll 整屏，
+        ///   然后对命中的游戏 UI 逐个 ExecuteEvents —— 仓库格子拖不动、背包右键菜单位置跑到 (0,0)，
+        ///   就是这个抢先派发造成的。停掉 GameObject 才真正让它闭嘴。
+        /// </summary>
+        public static void SleepEventSystem()
+        {
+            if (_es == null) return;
+
+            // 先把 current 让出去：SetActive(false) 触发 OnDisable 会把 current 置空，
+            // 场景里要是还有游戏自己的 EventSystem，得让它重新顶上，否则游戏 UI 一起哑掉。
+            if (EventSystem.current == _es)
+            {
+                // 必须把「未激活」的也算进来：EFT 进图时会把自带的那份停掉，
+                // 回到藏身处它往往还没重新启用。只找 isActiveAndEnabled 的话一个都找不到，
+                // current 就被留成 null —— 仓库拖不动、右键菜单固定跑到 (0,0) 就是这么来的。
+                EventSystem fallback = null;
+                var all = UnityEngine.Object.FindObjectsOfType<EventSystem>(true);
+                if (all != null)
+                {
+                    for (int i = 0; i < all.Length; i++)
+                    {
+                        var e = all[i];
+                        if (e != null && e != _es) { fallback = e; break; }
+                    }
+                }
+                if (fallback != null)
+                {
+                    // 找到之后先把它叫醒，再交给 current；不叫醒等于交了一份哑的
+                    if (!fallback.gameObject.activeSelf) fallback.gameObject.SetActive(true);
+                    if (!fallback.enabled) fallback.enabled = true;
+                }
+                try { EventSystem.current = fallback; } catch { }
+            }
+
+            if (_es.gameObject.activeSelf) _es.gameObject.SetActive(false);
         }
 
         // ---------- 浮层定位 ----------

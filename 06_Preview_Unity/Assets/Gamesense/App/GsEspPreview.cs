@@ -23,6 +23,17 @@ namespace Gamesense.UI
         static bool _onPage;
         static bool _hiddenBySettings;
 
+        /// <summary>
+        /// 主窗口显隐时叫醒/收起侧窗。侧窗挂在常驻节点上，
+        /// 不会跟着主窗口 SetActive 一起消失，所以得由外面显式叫一声。
+        /// </summary>
+        public static void SetWinVisible(bool v)
+        {
+            if (_win == null) return;
+            _win.gameObject.SetActive(v && !_hiddenBySettings);
+            if (v) Place();
+        }
+
         RectTransform _root, _box, _stage, _marks, _pop, _tip, _manage;
         CanvasGroup _cg;
         TextMeshProUGUI _title;

@@ -13,6 +13,9 @@ namespace Gamesense.UI
 
         public Canvas Canvas { get; private set; }
         public UiSchema Schema { get; private set; }
+        /// 主窗口体（830×580 那块）。外面的浮层要靠它的真实位置算落点，
+        /// 不能拿 GsTheme.WinW 硬算 —— 菜单缩放不是 100% 时两者对不上。
+        public RectTransform Win => _win;
 
         RectTransform _root;      // Canvas 根
         RectTransform _win;       // 830×580
@@ -35,17 +38,22 @@ namespace Gamesense.UI
                 Instance.gameObject.SetActive(false);
                 UnityEngine.Object.Destroy(Instance.gameObject);
             }
-            GsUI.EnsureEventSystem();
-
-            // schema 里 t:"act" 的动作按钮全靠这个回调，之前从没接过 → 17 个 act 按钮全是死的
+            // 这里故意不建 EventSystem：建了就会常驻激活，GsPointerModule 每帧对整屏派发指针事件，
+            // 把游戏自己的仓库/背包/右键菜单全抢掉。等真正开菜单时再由 ClaimEventSystem 现场建。
             GsRowFactory.BindActHandler(GsActions.Run);
 
             var go = new GameObject("GamesenseUI");
             if (parent != null) go.transform.SetParent(parent, false);
+            // 必须常驻：不挂 DontDestroyOnLoad 的话，游戏切场景（主菜单 → 藏身处 → 战局）
+            // 会把窗口连 Canvas 一起销毁，而 GsDriver 是常驻的，于是每切一次重建一次。
+            // 首次进游戏的日志里「UI 就绪」打了三次就是这个原因。
+            UnityEngine.Object.DontDestroyOnLoad(go);
             var w = go.AddComponent<GsWindow>();
             w.Schema = s;
             w.Build();
             Instance = w;
+            // 新窗口意味着 schema 里那批 RowDef 是新的，功能侧缓存的旧引用必须作废
+            GsVars.Invalidate();
             return w;
         }
 
@@ -104,7 +112,7 @@ namespace Gamesense.UI
                 if (!_dragging) return;
                 RectTransformUtility.ScreenPointToLocalPointInRectangle(
                     _root, e.position, null, out var local);
-                _win.anchoredPosition = local + _dragOffset;
+                _win.anchoredPosition = ClampToCanvas(local + _dragOffset);
                 if (shadow != null)
                     shRt.anchoredPosition = new Vector2(_win.anchoredPosition.x, _win.anchoredPosition.y - 18f);
                 GsEspPreview.Place();          // 透视页的 ESP 预览侧窗跟着主窗口一起走
@@ -154,6 +162,18 @@ namespace Gamesense.UI
             });
         }
 
+        /// 把窗口中心夹在画布内。菜单缩放到 200% 时窗体会比屏幕还大，
+        /// 没有这道夹取就能把窗口整个拖出屏幕、再也拖不回来。
+        Vector2 ClampToCanvas(Vector2 pos)
+        {
+            float s = GsUI.ScaleOf(_root);
+            if (s <= 0.0001f) s = 1f;
+            float cw = Screen.width / s, ch = Screen.height / s;    // 画布本地尺寸
+            float hw = Mathf.Max(0f, (cw - GsTheme.WinW) * 0.5f);   // 允许偏移的上限
+            float hh = Mathf.Max(0f, (ch - GsTheme.WinH) * 0.5f);
+            return new Vector2(Mathf.Clamp(pos.x, -hw, hw), Mathf.Clamp(pos.y, -hh, hh));
+        }
+
         public void SwitchPage(string id)
         {
             if (string.IsNullOrEmpty(id) || id == _current) return;
@@ -195,7 +215,11 @@ namespace Gamesense.UI
         void OnSave()
         {
             // 网页顶栏 Save 的真值：persist() 写盘 + notify("配置","配置保存成功")
-            bool ok = GsConfigIO.Save(GsConfigIO.DefaultName);
+            // 存的是配置页当前选中的那份，不是写死 default —— 否则在 cfg 页选中 my_esp 改了一堆，
+            // 回来点顶栏保存会全部落进 default.cfg，my_esp 一个字节没动。
+            bool ok = GsConfigIO.Save(GsConfigs.Cur);
+            // 存过哪份就记住哪份，下次启动 GsBootstrap 直接读它
+            if (ok) { PlayerPrefs.SetString("gs_last_cfg", GsConfigs.Cur); PlayerPrefs.Save(); }
             GsNotify.Notify(
                 GsI18n.T("cfgTitle", "Configs"),
                 ok ? GsI18n.T("cfgSavedMsg", "Config successfully saved.")
@@ -298,13 +322,21 @@ namespace Gamesense.UI
                 Cursor.lockState = CursorLockMode.None;
                 Cursor.visible = true;
                 gameObject.SetActive(true);
+                GsUI.ClaimEventSystem();              // 战局里游戏的 EventSystem 是停的，得用自己的那份
+                GsEspPreview.SetWinVisible(true);     // 预览侧窗挂在常驻节点上，得显式叫醒
                 return;
             }
 
             CloseFloatingLayers();
+            // 关菜单是最自然的「改完了」信号，不在这里刷一次就白等那 0.5 秒
+            GsAutoSave.Force();
             gameObject.SetActive(false);
+            // 侧窗不跟着主窗一起 SetActive（它自己一张画布），不显式收掉就会孤零零留在屏幕上
+            GsEspPreview.SetWinVisible(false);
             Cursor.lockState = _prevLock;
             Cursor.visible = _prevCursorVisible;
+            GsUI.ReleaseEventSystem();                // 派发权还给游戏的 UI
+            GsUI.SleepEventSystem();                  // 再把自己的 EventSystem 停掉，别继续抢指针事件
         }
 
         /// <summary>关主窗时把挂在独立 canvas 上的浮层一起收掉，免得下次打开还叠着上一轮的弹层。</summary>
@@ -323,5 +355,14 @@ namespace Gamesense.UI
 
         public bool Visible => gameObject.activeSelf;
         public void Toggle() => SetVisible(!Visible);
+
+        // ---------------------------------------------------------------- 自动保存
+
+        void Update() => GsAutoSave.Tick();
+
+        void OnApplicationQuit() => GsAutoSave.ForceSync();
+
+        /// <summary>窗口被销毁（换图重载、插件卸载）时把没落盘的改动刷出去。</summary>
+        void OnDestroy() => GsAutoSave.ForceSync();
     }
 }

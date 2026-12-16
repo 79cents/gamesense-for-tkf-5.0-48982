@@ -26,8 +26,9 @@ namespace Gamesense.UI
                 var rr = card.Rows[i];
                 if (rr.Kind == RowKind.Note)
                 {
-                    // CSS: .card .lock-note{display:none}，只有 .card.locked 才露出来
-                    if (locked) bodyH += GsUI.NoteH(GsI18n.T(rr.Key, rr.Text), w - padH * 2f);
+                    // CSS: .card .lock-note{display:none}，只有 .card.locked 才露出来。
+                    // 开发期灰度锁不算「真锁」，别让每张卡都冒出一条无关说明
+                    if (locked && !GsDev.TodoMode) bodyH += GsUI.NoteH(GsI18n.T(rr.Key, rr.Text), w - padH * 2f);
                 }
                 else
                 {
@@ -93,12 +94,16 @@ namespace Gamesense.UI
 
                 var rr = card.Rows[i];
                 bool isNote = rr.Kind == RowKind.Note;
-                if (isNote && !locked) continue;         // 非锁卡不建提示条
+                // 非锁卡不建提示条；开发期灰度锁也不建，否则每张卡都冒出一条无关说明
+                if (isNote && (!locked || GsDev.TodoMode)) continue;
                 int before = inner.childCount;
+                // 卡被锁住时，schema 里标了 ready 的行仍然放行：
+                // 一张「还没做完」的卡里如果有个功能已经接上，那一行照样要点得动
+                bool rowLocked = locked && !rr.Ready;
                 float hh = GsRowFactory.Build(inner, rr, y, innerW, compact, firstRow,
-                                              chg, onGear, onAxis);
+                                              chg, onGear, onAxis, bindable: !rowLocked);
                 firstRow = false;
-                if (locked && !isNote)
+                if (rowLocked && !isNote)
                 {
                     // 锁卡：CSS 是 opacity .35 + grayscale(.6) + pointer-events:none
                     for (int k = before; k < inner.childCount; k++)
