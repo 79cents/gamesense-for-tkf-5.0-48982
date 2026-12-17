@@ -22,7 +22,7 @@ namespace Gamesense.UI
 
     public struct EspEntity
     {
-        public Vector3 Chest, Head, Feet;
+        public Vector3 Chest, Head, HeadCenter, Feet;
         // 骨骼点。48982 的 PlayerBones 只有 Neck / Spine1 / RootJoint / 左右手掌，
         // 没有大腿小腿，所以骨架按「头-颈-脊椎-骨盆-脚」连，腿用脚底兜住。
         public Vector3 Neck, Spine, Pelvis, LPalm, RPalm;
@@ -68,6 +68,7 @@ namespace Gamesense.UI
         public IPlayer Raw;     // 绘制骨骼 / 头圈时还要用原始对象
         public Vector3 Chest;   // 胸口（画框上沿的锚点之一）
         public Vector3 Head;    // 头顶
+        public Vector3 HeadCenter; // 头部骨骼中心（头圈用）
         public Vector3 Feet;    // 脚底
         // 骨骼点。48982 的 PlayerBones 只有 Neck / Spine1 / RootJoint / 左右手掌，
         // 没有大腿小腿，所以骨架按「头-颈-脊椎-骨盆-脚」连，腿用脚底兜住。
@@ -194,6 +195,7 @@ namespace Gamesense.UI
                     // EFT 的角色原点在脚底。胸口 +0.9m、头顶 +1.55m 是按成人身高 1.8m 估的，
                     // 蹲下和趴下时 Transform 高度会变，但这两个偏移只是画框用，差几厘米不影响命中判断。
                     e.Chest = pos + Vector3.up * 0.90f;
+                    e.HeadCenter = pos + Vector3.up * 1.44f;
                     e.Head = pos + Vector3.up * 1.55f;
                     e.Dist = Vector3.Distance(MyPos, pos);
                 }
@@ -208,17 +210,44 @@ namespace Gamesense.UI
                     var b = pl != null ? pl.PlayerBones : null;
                     if (b != null)
                     {
-                        var tn = b.Neck;
-                        var ts = b.Spine1;
-                        var tr = b.RootJoint;
-                        var tl = b.LeftPalm;
-                        var tp = b.RightPalm;
+                        Transform tn = null, ts = null, tr = null, tl = null, tp = null;
+                        try { tn = b.Neck; } catch { }
+                        try { ts = b.Spine1; } catch { }
+                        try { tr = b.RootJoint; } catch { }
+                        try { tl = b.LeftPalm; } catch { }
+                        try { tp = b.RightPalm; } catch { }
                         if (tn != null) e.Neck = tn.position;
                         if (ts != null) e.Spine = ts.position;
                         if (tr != null) e.Pelvis = tr.position;
                         if (tl != null) e.LPalm = tl.position;
                         if (tp != null) e.RPalm = tp.position;
                         e.HasBones = tn != null && tr != null;
+
+                        // 用真实的头骨/骨盆位置，蹲下和趴下时框顶与头圈才不会被固定身高带偏
+                        try
+                        {
+                            var hb = b.Head;
+                            if (hb != null)
+                            {
+                                Vector3 hc = hb.position;
+                                if (hc.sqrMagnitude > 0.0001f)
+                                {
+                                    e.HeadCenter = hc;
+                                    e.Head = hc + Vector3.up * 0.11f;
+                                }
+                            }
+                        }
+                        catch { }
+                        try
+                        {
+                            var pb = b.Pelvis;
+                            if (pb != null)
+                            {
+                                Vector3 pp = pb.position;
+                                if (pp.sqrMagnitude > 0.0001f) e.Pelvis = pp;
+                            }
+                        }
+                        catch { }
                     }
                 }
                 catch { e.HasBones = false; }

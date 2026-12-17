@@ -218,7 +218,7 @@ namespace Gamesense.UI
                     right -= aw;
                     var rr = r;
                     GsMisc.Act(rt, right + aw, cy, actLabel, () => onAct(rr));
-                    if (bindable) GsHotkeys.Register(r.Key, new GsHotkeys.Entry { Kind = r.Kind, OnTab = () => onAct(rr), Row = r });
+                    if (bindable && r.Key != "snPulse") GsHotkeys.Register(r.Key, new GsHotkeys.Entry { Kind = r.Kind, OnTab = () => onAct(rr), Row = r });
                     right -= gap;
                     break;
                 }

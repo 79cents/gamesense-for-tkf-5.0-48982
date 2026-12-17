@@ -129,7 +129,7 @@ namespace Gamesense.UI
 
             var topHolder = GsUI.Place(main, "top", GsTheme.MainPadH, 0f,
                                        mainW - GsTheme.MainPadH * 2f, GsTheme.TopbarH);
-            GsTopbar.Build(topHolder, OnSave, OnSettings);
+            GsTopbar.Build(topHolder, OnSave, OnSettings, OnExportLog);
 
             _pageHost = GsUI.Place(main, "pages", GsTheme.MainPadH,
                                    GsTheme.TopbarH + 10f, PageW, PageH);
@@ -232,6 +232,12 @@ namespace Gamesense.UI
             GsSettings.Show();
         }
 
+        // 顶栏「导出日志」：和原来杂项页的「导出对局诊断」是同一个动作（GsGame.Dump）
+        void OnExportLog()
+        {
+            GsActions.RunDiag();
+        }
+
         void OnRowChanged(RowDef r)
         {
             // 预览稿只维护状态，真实功能在插件侧
@@ -297,7 +303,7 @@ namespace Gamesense.UI
             var main = GsUI.Place(_win, "main", mainX, 0f, mainW, GsTheme.WinH);
             var topHolder = GsUI.Place(main, "top", GsTheme.MainPadH, 0f,
                                        mainW - GsTheme.MainPadH * 2f, GsTheme.TopbarH);
-            GsTopbar.Build(topHolder, OnSave, OnSettings);
+            GsTopbar.Build(topHolder, OnSave, OnSettings, OnExportLog);
             _pageHost = GsUI.Place(main, "pages", GsTheme.MainPadH,
                                    GsTheme.TopbarH + 10f, PageW, PageH);
             if (!string.IsNullOrEmpty(cur)) SwitchPage(cur);

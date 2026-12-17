@@ -388,6 +388,10 @@ namespace Gamesense.UI
                               float camW, float camH, float canvasW, float canvasH,
                               bool skelOn, bool headOn, float thick, Color c)
         {
+            // W2S 给的是整张画布坐标；骨骼线挂在 b.Root 下，锚点是框的左上角，
+            // 必须先减去框原点，否则整副骨架会再叠加一次框的 left/top 偏移，跑到别处去。
+            Vector2 origin = new Vector2(b.Root.anchoredPosition.x, -b.Root.anchoredPosition.y);
+
             if (!skelOn)
             {
                 HideSeg(b.Sk0); HideSeg(b.Sk1); HideSeg(b.Sk2); HideSeg(b.Sk3); HideSeg(b.Sk4);
@@ -399,10 +403,16 @@ namespace Gamesense.UI
             else
             {
                 Vector2 head = Vector2.zero, neck = Vector2.zero, pelvis = Vector2.zero, lp = Vector2.zero, rp = Vector2.zero;
+                Vector2 hc = Vector2.zero;
                 // 不能写成 a && b && c：短路求值会让后面没走到的 out 参数停在未赋值状态
                 bool h1 = W2S(cam, e.Head, camW, camH, canvasW, canvasH, out head);
+                if (h1) head -= origin;
                 bool h2 = W2S(cam, e.Neck, camW, camH, canvasW, canvasH, out neck);
+                if (h2) neck -= origin;
                 bool h3 = W2S(cam, e.Pelvis, camW, camH, canvasW, canvasH, out pelvis);
+                if (h3) pelvis -= origin;
+                bool chunk = W2S(cam, e.HeadCenter, camW, camH, canvasW, canvasH, out hc);
+                if (chunk) hc -= origin;
                 bool ok = h1 && h2 && h3;
 
                 if (!ok)
@@ -411,7 +421,8 @@ namespace Gamesense.UI
                 }
                 else
                 {
-                    Seg(b.Sk0, head, neck, thick, c);
+                    // 骨架的头部连到真实头骨中心；没有头骨就退回头顶
+                    Seg(b.Sk0, chunk ? hc : head, neck, thick, c);
 
                     // 脊椎取不到就连到脖子上，绝不能让 out 参数停在 (0,0) ——
                     // 那会画出一条从屏幕左上角斜拉到骨盆的长线
@@ -419,6 +430,7 @@ namespace Gamesense.UI
                     Vector2 tmp;
                     if (W2S(cam, e.Spine, camW, camH, canvasW, canvasH, out tmp))
                     {
+                        tmp -= origin;
                         spinePt = tmp;
                         Seg(b.Sk1, neck, tmp, thick, c);
                     }
@@ -428,12 +440,18 @@ namespace Gamesense.UI
                     Seg(b.Sk2, spinePt, pelvis, thick, c);
 
                     if (W2S(cam, e.LPalm, camW, camH, canvasW, canvasH, out lp))
+                    {
+                        lp -= origin;
                         Seg(b.Sk3, neck, lp, thick, c);
+                    }
                     else
                         HideSeg(b.Sk3);
 
                     if (W2S(cam, e.RPalm, camW, camH, canvasW, canvasH, out rp))
+                    {
+                        rp -= origin;
                         Seg(b.Sk4, neck, rp, thick, c);
+                    }
                     else
                         HideSeg(b.Sk4);
                 }
@@ -446,14 +464,15 @@ namespace Gamesense.UI
             }
 
             Vector2 h;
-            if (!W2S(cam, e.Head, camW, camH, canvasW, canvasH, out h))
+            if (!W2S(cam, e.HeadCenter, camW, camH, canvasW, canvasH, out h))
             {
                 HideSeg(b.HR0); HideSeg(b.HR1); HideSeg(b.HR2); HideSeg(b.HR3);
                 return;
             }
+            h -= origin;
 
-            // 头圈大小按框高取，远了自动缩，不会在远处糊成一坨
-            float size = Mathf.Clamp((h.y - 0f) * 0.06f, 8f, 34f);
+            // 头圈按框高取，远了自动缩，不会在远处糊成一坨
+            float size = Mathf.Clamp(b.Root.sizeDelta.y * 0.13f, 7f, 28f);
             float x0 = h.x - size * 0.5f, x1 = h.x + size * 0.5f;
             float y0 = h.y - size * 0.5f, y1 = h.y + size * 0.5f;
             Seg(b.HR0, new Vector2(x0, y0), new Vector2(x1, y0), thick, c);
@@ -462,6 +481,7 @@ namespace Gamesense.UI
             Seg(b.HR3, new Vector2(x0, y1), new Vector2(x0, y0), thick, c);
         }
 
+        
         static void DrawLoot(Camera cam, float camW, float camH, float canvasW, float canvasH,
                              bool on, float maxDist)
         {

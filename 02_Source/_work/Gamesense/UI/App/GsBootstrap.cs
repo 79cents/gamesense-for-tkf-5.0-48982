@@ -117,6 +117,8 @@ namespace Gamesense.UI
             // ESP 画布挂在字体确认可用之后建：它里面的文字控件跟菜单走同一套 TMP 字体，
             // 字体没就绪就建，框会先出来、字全是空白。
             GsEsp.Init();
+            GsSense.Init();
+            GsCabinet.Init();
 
             var _ = GsHotkeys.Inst;              // 绑定按键的运行时派发（菜单关着也生效）
             Debug.Log("[Gamesense] UI 就绪：" + schema.Pages.Count + " 页 / " + schema.Tabs.Count + " tab"
@@ -158,6 +160,12 @@ namespace Gamesense.UI
 
             // 地图自己 0.25 秒认一次图，换图时才重载底图纹理。
             GsMap.Tick(Time.unscaledTime);
+
+            // 感知：触发键/自动扫描/景深脉冲（用 unscaled 时间，暂停界面里也维持）
+            GsSense.Tick(Time.unscaledDeltaTime);
+
+            // 连锁开抽屉：自动搜索链（面板没开时空转）
+            GsCabinet.Tick(Time.unscaledDeltaTime);
 
             // 启动动画期间不响应呼出键和 Esc：窗口这时候是关着的，
             // 让它中途弹出来会和动画的淡出叠在一起。
@@ -203,6 +211,7 @@ namespace Gamesense.UI
             // ESP 跟着帧末走：这一帧的相机矩阵已经算完，画出来的框不会慢一帧。
             // 菜单开不开都画，只是菜单 sortingOrder 更高会把它压住。
             GsEsp.Draw();
+            GsSense.Draw();
             GsMap.Draw();
 
             var w = GsWindow.Instance;

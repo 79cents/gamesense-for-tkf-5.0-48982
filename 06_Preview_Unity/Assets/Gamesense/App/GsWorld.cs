@@ -134,20 +134,7 @@ namespace Gamesense.UI
 
             try { LocationId = w.LocationId != null ? w.LocationId.ToString() : ""; } catch { }
             try { MyPos = me.Transform.position; } catch { }
-            // 用视线方向而不是身体朝向：站着原地转视角时身体 Transform 不跟，
-            // 拿 eulerAngles.y 会滞后甚至指反。LookDirection 是当前视线向量（世界空间）。
-            try
-            {
-                var look = me.LookDirection;
-                if (look.sqrMagnitude > 0.0001f)
-                    MyYaw = Mathf.Atan2(look.x, look.z) * Mathf.Rad2Deg;
-                else
-                    MyYaw = me.Transform.eulerAngles.y;
-            }
-            catch
-            {
-                try { MyYaw = me.Transform.eulerAngles.y; } catch { }
-            }
+            try { MyYaw = me.Transform.eulerAngles.y; } catch { }
 
             // RegisteredPlayers 的元素类型是 IPlayer（接口），不是 Player。
             // 用接口就够：Profile / Transform / HealthController 都在接口上。

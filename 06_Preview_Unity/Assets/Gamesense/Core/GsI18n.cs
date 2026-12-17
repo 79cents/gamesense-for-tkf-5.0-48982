@@ -17,12 +17,14 @@ namespace Gamesense.UI
         static readonly Dictionary<string, string> UiZh = new Dictionary<string, string>
         {
             { "Combat", "战斗" },
+            { "Reload", "装填" },
             { "Map", "地图" },
             { "Trader", "商人" },
             { "Inventory", "库存" },
             { "ESP", "透视" },
             { "Loot", "物资" },
             { "World", "世界" },
+            { "Sense", "感知" },
             { "Crosshair", "准星" },
             { "Misc", "杂项" },
             { "Configs", "配置" },
@@ -33,6 +35,7 @@ namespace Gamesense.UI
             { "Menu Scale", "菜单缩放" },
             { "Close", "关闭" },
             { "Save", "保存" },
+            { "Export Log", "导出日志" },
             { "Open", "打开" },
             { "Search options…", "搜索选项…" },
         };

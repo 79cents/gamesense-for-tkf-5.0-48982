@@ -261,7 +261,7 @@ namespace Gamesense.UI
             {
                 _eKey = "";
                 _eCode = KeyCode.None;
-                _eHold = false;
+                _eHold = _key == "snPulse";   // 感知触发键默认按住；可在「模式」里切成切换持续触发
                 _eOn = _tgt != null && _tgt.On;
                 _eVal = _tgt != null ? _tgt.Val : 0f;
                 _eIdx = _tgt != null ? _tgt.Idx : 0;
@@ -272,7 +272,8 @@ namespace Gamesense.UI
         }
 
         RowKind Kind => _tgt != null ? _tgt.Kind : RowKind.Plain;
-        bool ShowMode => Kind == RowKind.Switch || Kind == RowKind.Slider || Kind == RowKind.Combo;
+        bool ShowMode => Kind == RowKind.Switch || Kind == RowKind.Slider || Kind == RowKind.Combo
+            || (Kind == RowKind.Act && _key == "snPulse");
         bool ShowValue => ShowMode;
 
         void RenderEditor(Vector2 screenPos)

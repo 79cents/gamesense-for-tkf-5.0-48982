@@ -62,11 +62,8 @@ namespace Gamesense.UI
 
                 // 对局诊断：把场上玩家/容器/撤离点打到日志，用来核对 ESP 要用的数据结构
                 case "diag":
-                {
-                    if (GsGame.Dump(out var e)) Ping(L("Raid data dumped to log", "对局数据已写入日志"));
-                    else Fail(L("Dump failed", "导出失败"), e);
+                    RunDiag();
                     return;
-                }
 
                 case "gift": Ping(L("Gifts claimed", "礼物已领取")); return;
                 case "traderRep": Ping(L("Trader reputation applied", "商人好感度已写入")); return;
@@ -78,6 +75,13 @@ namespace Gamesense.UI
             }
 
             Ping(L("Done", "已执行"));
+        }
+
+        /// <summary>顶栏「导出日志」按钮和 schema 里 diag 行动作共用的入口。</summary>
+        public static void RunDiag()
+        {
+            if (GsGame.Dump(out var e)) Ping(L("Raid data dumped to log", "对局数据已写入日志"));
+            else Fail(L("Dump failed", "导出失败"), e);
         }
 
         static void Ping(string s) => GsNotify.Toast(s, 1.8f);

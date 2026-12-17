@@ -123,6 +123,14 @@ namespace Gamesense
             _harmony = new Harmony(Guid);
             TryBlockInput();
 
+            // 感知：挂钩死亡回调（记录尸体点；漏挂时由存活列表消失兜底）
+            try { Gamesense.UI.GsSense.Install(_harmony); }
+            catch (System.Exception e) { LogSource.LogWarning("[Gamesense] 感知死亡挂钩异常：" + e.Message); }
+
+            // 连锁开抽屉：打开文件柜抽屉时显示同一柜子的所有抽屉并自动搜索
+            try { Gamesense.UI.GsCabinet.Install(_harmony); }
+            catch (System.Exception e) { LogSource.LogWarning("[Gamesense] 连锁开抽屉挂载异常：" + e.Message); }
+
             // 崩溃兜底：managed 异常抛出来的那一刻先同步刷一次盘。
             // 异步队列在崩溃路径上大概率来不及跑完，native crash 更是拦不住 —— 那种只能靠 0.5 秒防抖窗口。
             try { Application.logMessageReceived += OnLogMessage; } catch { }

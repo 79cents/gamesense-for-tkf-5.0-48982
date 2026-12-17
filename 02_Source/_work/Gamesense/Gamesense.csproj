@@ -58,6 +58,16 @@
     <Reference Include="Comfort">
       <HintPath>$(GameRoot)\BepInEx\interop\Comfort.dll</HintPath>
     </Reference>
+    <!-- 地图 / 连锁开抽屉用到的游戏内辅助程序集 -->
+    <Reference Include="BitPacking">
+      <HintPath>$(GameRoot)\BepInEx\interop\BitPacking.dll</HintPath>
+    </Reference>
+    <Reference Include="Diz.Binding">
+      <HintPath>$(GameRoot)\BepInEx\interop\Diz.Binding.dll</HintPath>
+    </Reference>
+    <Reference Include="Sirenix.Serialization">
+      <HintPath>$(GameRoot)\BepInEx\interop\Sirenix.Serialization.dll</HintPath>
+    </Reference>
 
     <!-- Unity 引擎模块 -->
     <Reference Include="UnityEngine.CoreModule">
@@ -80,6 +90,9 @@
     </Reference>
     <Reference Include="UnityEngine.ImageConversionModule">
       <HintPath>$(GameRoot)\BepInEx\interop\UnityEngine.ImageConversionModule.dll</HintPath>
+    </Reference>
+    <Reference Include="UnityEngine.AudioModule">
+      <HintPath>$(GameRoot)\BepInEx\interop\UnityEngine.AudioModule.dll</HintPath>
     </Reference>
 
     <!-- TextMeshPro / 字体引擎 -->

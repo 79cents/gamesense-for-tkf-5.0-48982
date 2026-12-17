@@ -254,7 +254,7 @@ namespace Gamesense.UI
 
     public static class GsTopbar
     {
-        public static RectTransform Build(RectTransform parent, Action onSave, Action onSettings)
+        public static RectTransform Build(RectTransform parent, Action onSave, Action onSettings, Action onExportLog)
         {
             float w = GsTheme.WinW - GsTheme.SideW - GsTheme.MainPadH * 2f;
             var rt = GsUI.Place(parent, "topbar", 0f, 0f, w, GsTheme.TopbarH);
@@ -267,7 +267,15 @@ namespace Gamesense.UI
             lrt.offsetMin = new Vector2(0f, 0f);
             lrt.offsetMax = new Vector2(0f, 1f);
 
-            NlBtn(rt, 0f, "▣", GsI18n.U("Save"), onSave, 100f, false);
+            var saveRt = NlBtn(rt, 0f, "▣", GsI18n.U("Save"), onSave, 100f, false);
+
+            // 导出日志：从「杂项 → 性能 → 导出对局诊断」挪到顶栏保存按钮右侧，
+            // 和保存按钮同一套 NlBtn 样式；存档 / 诊断这类全局操作在哪儿都能点。
+            if (onExportLog != null)
+            {
+                float saveW = saveRt != null ? saveRt.sizeDelta.x : 100f;
+                NlBtn(rt, saveW + 8f, "", GsI18n.U("Export Log"), onExportLog, 0f, false);
+            }
 
             // 右侧从右往左排：齿轮 / 配置文件夹 / 搜索框（三者不能重叠）
             float gearW = 26f;
@@ -415,7 +423,7 @@ namespace Gamesense.UI
             return rt;
         }
 
-        public static void NlBtn(RectTransform parent, float x, string icon, string label, Action onClick,
+        public static RectTransform NlBtn(RectTransform parent, float x, string icon, string label, Action onClick,
                                  float minW, bool primary)
         {
             var probe = GsUI.Txt(parent, "probe", label, 12.5f, Color.white);
@@ -467,6 +475,7 @@ namespace Gamesense.UI
                 txt.color = primary ? GsTheme.AccentHi : GsTheme.TextDisabled;
             };
             ptr.ClickE = _ => onClick?.Invoke();
+            return rt;
         }
     }
 }
