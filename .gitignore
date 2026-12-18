@@ -55,3 +55,6 @@ screenshots/raw/
 Thumbs.db
 desktop.ini
 .DS_Store
+# 运行时资源（图标 / 音效 / 地图底图 / 物品清单）：二进制、约 195 MB，
+# 由 _mapbuild 与 build_sense_assets.py 生成，发布时由 05_Release\_package.ps1 打进压缩包，不入库
+_assets/

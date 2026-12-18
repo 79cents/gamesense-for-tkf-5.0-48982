@@ -21,7 +21,7 @@ namespace Gamesense
     {
         public const string Guid = "com.gamesense.tarkov";
         public const string Author = "79c1nt";
-        public const string Version = "0.4.6";
+        public const string Version = "0.4.7";
 
         public static ManualLogSource LogSource;
 

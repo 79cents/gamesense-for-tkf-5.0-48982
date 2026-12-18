@@ -40,10 +40,32 @@
 Gamesense-v<版本>-正式版\
 ├── 1-先看这个 安装说明.txt
 ├── 2-把里面的东西拖进游戏文件夹\      ← 整个拖进游戏根目录，合并就行
-│   └── BepInEx\plugins\Gamesense\Gamesense.dll
+│   ├── BepInEx\plugins\Gamesense\
+│   │   ├── Gamesense.dll             客户端
+│   │   ├── Items.json                感知的物品清单
+│   │   ├── images\                   感知的图标（60 个）
+│   │   ├── sounds\                   感知音效（2 个）
+│   │   └── maps\                     地图底图（69 个，含各楼层 .raw 与 layers.txt）
+│   └── SPT_Runtime\user\mods\Gamesense\
+│       └── Gamesense.Server.dll      服务端（邮件给予 / 跳蚤行情）
 ├── 3-装完怎么用.txt
 └── 4-出问题看这里.txt
 ```
 
-`2-` 这一层已经把 `BepInEx\plugins\Gamesense\` 铺好了，玩家不用自己建文件夹 ——
+`2-` 这一层已经把两边的目录都铺好了，玩家不用自己建文件夹 ——
 这是压掉「放错层级」这个最高频问题的关键，改包结构时别把这个顺序打乱。
+
+## 运行时资源从哪来
+
+`_assets\`（**不入库**，约 195 MB）：`images\` 60 个、`Items.json`、`sounds\` 2 个、
+`maps\` 69 个。图标和物品清单由 `_mapbuild\build_sense_assets.py` 生成，
+地图底图由 `_mapbuild` 那套 `raw.ps1` / `toraw.py` 从游戏数据重建。
+`_package.ps1` 直接从 `_assets\` 取，缺一个文件会直接报错停下，不会打出残缺的包。
+
+服务端 dll 从 `02_Source\_work\Gamesense.Server\bin\Release\net10.0\` 取，
+所以发版前要**两个工程都编译**：
+
+```powershell
+dotnet build 02_Source\_work\Gamesense\Gamesense.csproj -c Debug
+dotnet build 02_Source\_work\Gamesense.Server\Gamesense.Server.csproj -c Release
+```

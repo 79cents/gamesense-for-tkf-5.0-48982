@@ -8,7 +8,7 @@
     <CheckForOverflowUnderflow>False</CheckForOverflowUnderflow>
     <GenerateAssemblyInfo>True</GenerateAssemblyInfo>
     <RootNamespace>Gamesense</RootNamespace>
-    <Version>0.4.6</Version>
+    <Version>0.4.7</Version>
     <!-- 署名与文件属性：GenerateAssemblyInfo 打开后这些会写进 dll 的元数据 -->
     <Authors>79c1nt</Authors>
     <Company>79c1nt</Company>
