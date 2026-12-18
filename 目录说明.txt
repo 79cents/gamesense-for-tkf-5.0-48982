@@ -170,7 +170,8 @@ Gamesense 目录说明 / Directory Guide
         改完必须重跑提取器，Unity 和插件才会跟着变（见 _RULES.md 第 10 条）。
 
   文件：
-    index.html          492,946 字节 / 6,010 行，单文件离线，纯 CRLF 无 BOM
+    index.html          493,763 字节 / 6,181 行，单文件离线，纯 CRLF 无 BOM
+                        （2026-12-18 对齐 0.4.7：删「生产 · 建造」，补跳蚤市场 / 给予）
     ui_schema.json      170,152 字节，提取器输出
     README.md           设计说明：页面条目↔参考 mod 对应、ESP 绘制层、齿轮面板…
 

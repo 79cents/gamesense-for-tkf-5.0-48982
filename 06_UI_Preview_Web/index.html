@@ -1906,17 +1906,6 @@
             </div>
           </div>
 
-          <div class="card">
-            <div class="card-head" data-i18n="cardFlea">FLEA · MARKET</div>
-            <div class="card-body">
-              <div class="row"><span class="label" data-i18n="flExpand">Auto Expand Categories</span><div class="switch on"><div class="knob"></div></div></div>
-              <div class="row"><span class="label" data-i18n="flLockHint">Locked Item Unlock Hint</span><div class="switch on"><div class="knob"></div></div></div>
-              <div class="row"><span class="label" data-i18n="flPriceClick">Click Price To Fill</span><div class="switch on"><div class="knob"></div></div></div>
-              <div class="row"><span class="label" data-i18n="flBarterIcon">Barter Real Icons</span><div class="switch"><div class="knob"></div></div></div>
-              <div class="row"><span class="label" data-i18n="flClearFilter">Clear Filter On Empty</span><div class="switch on"><div class="knob"></div></div></div>
-              <div class="desc" data-i18n="flDesc">Locked trader items are greyed out with no explanation in stock Tarkov — hovering now tells you which quest unlocks them.</div>
-            </div>
-          </div>
         </div>
 
         <div class="page-panel scroll-area" data-page="inventory">
@@ -1958,25 +1947,6 @@
                 <span class="act" data-act="giveKit" data-i18n="gpGive">Give</span>
               </span></div>
               <div class="desc" data-i18n="gpDesc">Presets live in your own profile — pick one and give it in one click.</div>
-              </div>
-            </div>
-            <div class="card">
-              <div class="card-head" data-i18n="cardProd">生产 · 建造</div>
-              <div class="card-body">
-              <div class="row"><span class="label" data-i18n="prodInstant">Instant Production</span><div class="switch"><div class="knob"></div></div></div>
-              <div class="row"><span class="label" data-i18n="prodConstruct">Instant Construction</span><div class="switch"><div class="knob"></div></div></div>
-              <div class="row"><span class="label" data-i18n="prodMagSpeed">Mag Speed Control</span><div class="switch"><div class="knob"></div></div></div>
-              <div class="slider-row">
-                <span class="label" data-i18n="prodReload">Reload Mag Speed</span>
-                <div class="slider" data-min="10" data-max="100" data-val="85"><div class="fill" style="width:83.3%"></div><div class="dot" style="left:83.3%"></div></div>
-                <input class="slider-val" type="text" value="85%" spellcheck="false">
-              </div>
-              <div class="slider-row">
-                <span class="label" data-i18n="prodUnload">Unload Mag Speed</span>
-                <div class="slider" data-min="10" data-max="100" data-val="30"><div class="fill" style="width:22.2%"></div><div class="dot" style="left:22.2%"></div></div>
-                <input class="slider-val" type="text" value="30%" spellcheck="false">
-              </div>
-              <div class="desc" data-i18n="prodDesc">Instant Production covers hideout crafting, Instant Construction covers upgrades. 100% is stock speed.</div>
               </div>
             </div>
           </div>
@@ -2083,6 +2053,8 @@
             <div class="subtab" data-sub="perf" data-i18n="subMiscPerf">性能</div>
             <div class="subtab" data-sub="surv" data-i18n="subMiscSurv">生存</div>
             <div class="subtab" data-sub="save" data-i18n="subMiscSave">存档</div>
+            <div class="subtab" data-sub="flea" data-i18n="subMiscFlea">跳蚤市场</div>
+            <div class="subtab" data-sub="mail" data-i18n="subMiscGive">给予</div>
           </div>
           <div class="subpage active" data-sub="main">
           <div class="card">
@@ -2272,6 +2244,45 @@
                 <div class="row"><span class="label" data-i18n="pfGift">Claim Gifts</span><span class="act" data-act="gift" data-i18n="pfGiftBtn">Claim</span></div>
                 <div class="row"><span class="label" data-i18n="giStash">Duplicate From Stash</span><div class="switch"><div class="knob"></div></div></div>
                 <div class="desc" data-i18n="pfDesc">Profile edits only touch your own save file.</div>
+              </div>
+            </div>
+          </div>
+
+          <div class="subpage" data-sub="flea">
+            <div class="card">
+              <div class="card-head" data-i18n="cardFlea">FLEA · QUICK SELL</div>
+              <div class="card-body">
+                <div class="row"><span class="label" data-i18n="flOn">Quick Flea Sell</span><div class="switch on"><div class="knob"></div></div></div>
+                <div class="row"><span class="label" data-i18n="flHold">Quick Offer Key (Hold)</span><span class="act" data-act="bindFleaHold" data-i18n="flBindBtn">Set Key</span></div>
+                <div class="row"><span class="label" data-i18n="flBuyFir">FiR on Flea Purchases</span><div class="switch"><div class="knob"></div></div></div>
+                <div class="desc" data-i18n="flDesc">Right-click a stash item to sell it on the flea market at market average minus 1 RUB, or sell it to the trader paying the most. Hold the quick offer key while the menu is open to price the offer in one click.</div>
+              </div>
+            </div>
+
+            <div class="card">
+              <div class="card-head" data-i18n="cardFleaLive">LIVE · FLEA MARKET</div>
+              <div class="card-body">
+                <div class="row"><span class="label" data-i18n="flLiveOn">Enable Live Flea Prices</span><div class="switch"><div class="knob"></div></div></div>
+                <div class="row"><span class="label" data-i18n="flLiveMode">Price Source</span>
+                  <div class="combo" data-combo data-options='["PVE","PVP"]' data-index="0">
+                    <span class="preview">PVE</span><span class="chev">▾</span>
+                  </div>
+                </div>
+                <div class="row"><span class="label" data-i18n="flLiveSync">Sync Live Flea Prices</span><span class="act" data-act="flLiveSync" data-i18n="flLiveBtnSync">Sync Now</span></div>
+                <div class="row"><span class="label" data-i18n="flLiveStatus">Flea Live Status</span><span class="act" data-act="flLiveStatus" data-i18n="flLiveBtnStatus">Status</span></div>
+                <div class="desc" data-i18n="flLiveDesc">Pulls Tarkov.dev community 24h averages into the SPT flea market. A snapshot is cached locally so offline sessions replay it; a failed sync leaves current prices untouched.</div>
+              </div>
+            </div>
+          </div>
+
+          <div class="subpage" data-sub="mail">
+            <div class="card">
+              <div class="card-head" data-i18n="cardGiveMail">GIVE · MAIL</div>
+              <div class="card-body">
+                <div class="row"><span class="label" data-i18n="giBrowse">Item Browser</span><span class="act" data-act="browse" data-i18n="giOpen">Open</span></div>
+                <div class="row"><span class="label" data-i18n="gpWeapon">Weapon Preset</span><span class="act" data-act="givePreset" data-i18n="gpGive">Give</span></div>
+                <div class="row"><span class="label" data-i18n="gpKit">Kit</span><span class="act" data-act="giveKit" data-i18n="gpGive">Give</span></div>
+                <div class="desc" data-i18n="giMailDesc">Items arrive by in-game mail from Gamesense. Toggle Found in Raid in the item browser before sending.</div>
               </div>
             </div>
           </div>
@@ -2913,11 +2924,6 @@
       giFir:"Marks spawned items as found in raid",
       gpWeapon:"Loads a saved weapon build",
       gpKit:"Loads a saved full kit",
-      prodInstant:"Skips the hideout production timer",
-      prodConstruct:"Skips the hideout construction timer",
-      prodMagSpeed:"Multiplies how fast magazines get loaded",
-      prodReload:"Multiplies the weapon reload speed",
-      prodUnload:"Multiplies the speed of unloading magazines",
       ldKey:"Bind a key to swap to the current mag preset",
       exDura:"Items in your inventory stop losing durability",
       exExamine:"Items are identified the moment you see them",
@@ -3009,11 +3015,11 @@
       tfRememberRepair:"Defaults to your last repairman",
       tfRememberTab:"Reopens the last trader tab",
       tfAvatarIcon:"Icons on avatars when there is something to do",
-      flExpand:"Opens categories to fit the space",
-      flLockHint:"Tells you which quest unlocks an item",
-      flPriceClick:"Click a price to fill the listing",
-      flBarterIcon:"Real icons and amounts for barter",
-      flClearFilter:"Clears filters when nothing matches",
+      flOn:"Sells the right-clicked item on the flea market at average minus 1 RUB",
+      flHold:"Hold this key in the menu to price and list in one click",
+      flBuyFir:"Anything bought on the flea counts as Found in Raid",
+      flLiveMode:"PVE or PVP price table on Tarkov.dev",
+      flLiveSync:"Pull the latest averages now; a failed sync changes nothing",
       pbQueue:"Keeps inputs pressed during actions",
       pbReloadInPlace:"Swaps mags without dropping them",
       pbNadeCarry:"Moves to the next grenade automatically",
@@ -3225,11 +3231,6 @@
       giFir:"刷出来的物品标为战局内获得",
       gpWeapon:"载入一套存好的武器配置",
       gpKit:"载入一整套存好的装备",
-      prodInstant:"跳过藏身处生产计时",
-      prodConstruct:"跳过藏身处建造计时",
-      prodMagSpeed:"弹匣装填速度的倍数",
-      prodReload:"换弹速度的倍数",
-      prodUnload:"卸弹速度的倍数",
       ldKey:"绑键快速换到当前弹匣预设",
       exDura:"背包里的物品不再掉耐久",
       exExamine:"看到物品就直接鉴定好",
@@ -3321,11 +3322,11 @@
       tfRememberRepair:"默认上次那个修理工",
       tfRememberTab:"重开回到上次页签",
       tfAvatarIcon:"有任务或有东西可交时亮图标",
-      flExpand:"按空间自动展开分类",
-      flLockHint:"告诉你哪个任务能解锁",
-      flPriceClick:"点一下就把价格填进去",
-      flBarterIcon:"以物易物显示真实图标和数量",
-      flClearFilter:"搜不到就自动清掉筛选",
+      flOn:"右键物品，按市场均价减 1 卢布挂到跳蚤",
+      flHold:"菜单里按住这个键，上架按钮上显示价格，一点就上架",
+      flBuyFir:"跳蚤买到的东西也算战局内获得",
+      flLiveMode:"取 Tarkov.dev 的 PVE 还是 PVP 价表",
+      flLiveSync:"立即拉最新均价；同步失败不动现有价格",
       pbQueue:"动作进行中按的键不再丢",
       pbReloadInPlace:"原地换弹匣不丢地上",
       pbNadeCarry:"自动转到下一颗手雷",
@@ -4352,7 +4353,7 @@
       mQuest:"Quest Marker", mTransit:"Transit Marker", mSecret:"Secret / Heli Crash", mLootSense:"Loot Sense", mSound:"Sound Indicators",
       cardWorld:"WORLD", cardCrosshair:"CROSSHAIR", cardTrader:"TRADER", cardMisc:"MISC", emptyPage:"Features coming soon",
       cardGiveItem:"GIVE", cardGivePreset:"GIVE · PRESET", cardSkills:"SKILLS", cardProfile:"PROFILE", cardTraderRep:"TRADER · REPUTATION",
-      cardGod:"GOD MODE", cardCod:"SURVIVAL · REGEN", cardSurv:"SURVIVAL · INFINITE", cardProd:"PRODUCTION · BUILD", subMiscSurv:"Survival",
+      cardGod:"GOD MODE", cardCod:"SURVIVAL · REGEN", cardSurv:"SURVIVAL · INFINITE", subMiscSurv:"Survival",
       godMode:"God Mode", godKeep1:"Keep 1 Health", godKeepScope:"Keep Scope", godHeadImmune:"Ignore Headshot Damage",
       godHeadPct:"Head Damage %", godBodyPct:"Body Damage %",
       godDesc:"God Mode only stops health loss — falling still kills you, so turn on No Falling Damage. Damage % at 0 is full immunity.",
@@ -4360,9 +4361,6 @@
       codDesc:"How long without damage before regen kicks in. Bleeds and fractures heal by default; turn on Keep Bleeding to keep them. The two surgery rows below heal on the move and do every limb in one go.",
       svFall:"No Falling Damage", svStam:"Infinite Stamina", svEnergy:"Infinite Energy", svHydra:"Infinite Hydration", svWeight:"Item Weight %",
       svDesc:"Stamina, energy and hydration stop draining, so no food or water needed. Weight 100% is vanilla, lower means a lighter pack (set before raid).",
-      prodInstant:"Instant Production", prodConstruct:"Instant Construction", prodMagSpeed:"Mag Speed Control",
-      prodReload:"Reload Mag Speed", prodUnload:"Unload Mag Speed",
-      prodDesc:"Instant Production covers hideout crafting, Instant Construction covers upgrades. Mag speed is a multiplier: 100% is stock, 10% is ten times faster.",
       cmEnemyDmg:"Enemy Damage Multiplier",
       /* —— 参考库功能面：DynamicMaps / UIFixes / Smoothie / CabinetSearch / ContinuousLoadAmmo —— */
       subMapMarkers:"Markers", subMapMini:"Minimap", subMapView:"View",
@@ -4400,9 +4398,13 @@
       cardTradeFlow:"TRADER · WORKFLOW", tfAutoTab:"Auto Buy / Sell Tab", tfQuestAuto:"Auto Select Quest Items",
       tfRememberRepair:"Remember Repair Trader", tfRememberTab:"Remember Last Tab", tfAvatarIcon:"Quest Icons On Avatar",
       tfDesc:"Switching to the sell tab and back is the single most repeated action in a trader session — it now follows what you clicked.",
-      cardFlea:"FLEA · MARKET", flExpand:"Auto Expand Categories", flLockHint:"Locked Item Unlock Hint",
-      flPriceClick:"Click Price To Fill", flBarterIcon:"Barter Real Icons", flClearFilter:"Clear Filter On Empty",
-      flDesc:"Locked trader items are greyed out with no explanation in stock Tarkov — hovering now tells you which quest unlocks them.",
+      cardFlea:"FLEA · QUICK SELL", flOn:"Quick Flea Sell", flHold:"Quick Offer Key (Hold)", flBindBtn:"Set Key",
+      flBuyFir:"FiR on Flea Purchases", cardFleaLive:"LIVE · FLEA MARKET", flLiveOn:"Enable Live Flea Prices", flLiveMode:"Price Source",
+      flLiveSync:"Sync Live Flea Prices", flLiveBtnSync:"Sync Now", flLiveStatus:"Flea Live Status", flLiveBtnStatus:"Status",
+      cardGiveMail:"GIVE · MAIL", subMiscFlea:"Flea", subMiscGive:"Give",
+      giMailDesc:"Items arrive by in-game mail from Gamesense. Toggle Found in Raid in the item browser before sending.",
+      flDesc:"Right-click a stash item to sell it on the flea market at market average minus 1 RUB, or sell it to the trader paying the most. Hold the quick offer key to price the offer in one click.",
+      flLiveDesc:"Pulls Tarkov.dev community 24h averages into the SPT flea market. A snapshot is cached locally so offline sessions replay it; a failed sync leaves current prices untouched.",
       pbQueue:"Input Queue", pbReloadInPlace:"Reload In Place", pbNadeCarry:"Nade Carry Over",
       pbTactical:"Separate Tactical Key", throwOver:"Throw · Overhand", throwUnder:"Throw · Underhand",
       pbDesc:"Input queue keeps the keys you press during an action instead of dropping them — reload, aim and sprint then chain properly. Overhand and underhand need separate keys because the landing spot differs a lot.",
@@ -4546,7 +4548,7 @@
       mQuest:"任务点标记", mTransit:"转场标记", mSecret:"秘密点 / 坠机", mLootSense:"物资感知", mSound:"声音指示",
       cardWorld:"世界", cardCrosshair:"准星", cardTrader:"商人", cardMisc:"杂项", emptyPage:"功能开发中",
       cardGiveItem:"给予", cardGivePreset:"给予 · 预设", cardSkills:"技能", cardProfile:"存档数据", cardTraderRep:"商人 · 声望",
-      cardGod:"无敌", cardCod:"生存 · 回血", cardSurv:"生存 · 无限", cardProd:"生产 · 建造", subMiscSurv:"生存",
+      cardGod:"无敌", cardCod:"生存 · 回血", cardSurv:"生存 · 无限", subMiscSurv:"生存",
       godMode:"无敌模式", godKeep1:"保持 1 血", godKeepScope:"保持范围", godHeadImmune:"免疫爆头伤害",
       godHeadPct:"头部受伤 %", godBodyPct:"全身受伤 %",
       godDesc:"无敌只管掉血，摔死还得单独开「无坠落伤害」。受伤百分比拉到 0 就是受伤免疫。",
@@ -4554,9 +4556,6 @@
       codDesc:"多久没挨打才开始回血。默认连流血和骨折一起治好，想留着就开「保留流血」。下面两个手术项是边跑边治、一次治完所有部位。",
       svFall:"无坠落伤害", svStam:"无限体力", svEnergy:"无限能量", svHydra:"无限水分", svWeight:"物品重量 %",
       svDesc:"体力、能量、水分不掉了也就用不着吃喝。重量 100% 是原版，往下调就是背包变轻（进战局前设）。",
-      prodInstant:"瞬间生产", prodConstruct:"瞬间建造", prodMagSpeed:"弹匣速度控制",
-      prodReload:"换弹速度", prodUnload:"卸弹速度",
-      prodDesc:"瞬间生产管藏身处制造，瞬间建造管升级。换弹/卸弹是倍率百分比：100% 原速，10% 快十倍。",
       cmEnemyDmg:"对敌伤害倍数",
       /* —— 参考库功能面：DynamicMaps / UIFixes / Smoothie / CabinetSearch / ContinuousLoadAmmo —— */
       subMapMarkers:"标记", subMapMini:"迷你地图", subMapView:"视图",
@@ -4594,9 +4593,13 @@
       cardTradeFlow:"商人 · 交易流程", tfAutoTab:"买卖自动切换", tfQuestAuto:"自动选中任务物品",
       tfRememberRepair:"记住修理工", tfRememberTab:"记住上次页签", tfAvatarIcon:"头像显示任务图标",
       tfDesc:"买卖页签来回切是交易时重复次数最多的动作 —— 现在跟着你点的东西走。",
-      cardFlea:"跳蚤 · 市场", flExpand:"分类自动展开", flLockHint:"锁定物品解锁提示",
-      flPriceClick:"点价格直接填价", flBarterIcon:"以物易物真实图标", flClearFilter:"无结果自动清筛选",
-      flDesc:"原版锁住的商人物品只是灰着，不告诉你为什么 —— 现在悬停就能看到哪个任务能解锁。",
+      cardFlea:"跳蚤 · 快捷出售", flOn:"快捷出售", flHold:"快捷上架按键（按住）", flBindBtn:"设置按键",
+      flBuyFir:"跳蚤购买物标为已搜刮", cardFleaLive:"跳蚤 · 实时行情", flLiveOn:"启用实时行情", flLiveMode:"价格来源",
+      flLiveSync:"同步实时行情", flLiveBtnSync:"立即同步", flLiveStatus:"行情状态", flLiveBtnStatus:"查看状态",
+      cardGiveMail:"给予 · 邮件", subMiscFlea:"跳蚤市场", subMiscGive:"给予",
+      giMailDesc:"物品通过游戏内邮件送达，发件人显示 Gamesense。发送前可在物品浏览里切换是否为战局内获得。",
+      flDesc:"仓库里右键物品：按市场均价减 1 卢布挂到跳蚤，或直接卖给回收价最高的商人。按住快捷上架键，上架按钮上会显示价格，一点就上架。",
+      flLiveDesc:"从 Tarkov.dev 拉社区 24 小时均价写进 SPT 跳蚤市场。本地留一份快照，断网时按快照离线回放；同步失败不动当前行情。",
       pbQueue:"输入队列", pbReloadInPlace:"原地换弹匣", pbNadeCarry:"手雷自动转下一颗",
       pbTactical:"战术设备独立按键", throwOver:"投掷 · 上抛", throwUnder:"投掷 · 下抛",
       pbDesc:"输入队列会留住你在动作进行中按的键，而不是直接丢掉 —— 换弹、瞄准、冲刺就能顺下来。上下抛要分开绑，因为落点差很多。",

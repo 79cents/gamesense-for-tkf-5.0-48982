@@ -2337,7 +2337,8 @@
                     "act": "airdrop",
                     "akey": "actCall",
                     "atext": "呼叫",
-                    "tip": "wAirDrop"
+                    "tip": "wAirDrop",
+                    "ready": true
                   },
                   {
                     "key": "wMortar",
@@ -2346,7 +2347,8 @@
                     "act": "mortar",
                     "akey": "actCall",
                     "atext": "呼叫",
-                    "tip": "wMortar"
+                    "tip": "wMortar",
+                    "ready": true
                   },
                   {
                     "key": "wTrain",
@@ -2355,7 +2357,8 @@
                     "act": "train",
                     "akey": "actCall",
                     "atext": "呼叫",
-                    "tip": "wTrain"
+                    "tip": "wTrain",
+                    "ready": true
                   }
                 ],
                 "desc": [
