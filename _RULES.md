@@ -92,3 +92,15 @@
 23. **音效等外部资源不要嵌进 dll**：比如命中音效，文件放到插件同目录（`sounds\`），
     由 dll 按自身所在目录读取（和 `maps\` 同思路），方便调用也方便玩家自己挪动/替换；
     发布压缩包时一并内置（用户 2026-12-17 要求）。
+
+24. **服务端是独立工程 `02_Source\_work\Gamesense.Server`**，与客户端 dll 分开编译、分开部署
+    （装到 `SPT_Runtime\user\mods\Gamesense\`，单文件即用）。它是通用容器：新功能加在
+    `GamesenseRouter` 的 `/gamesense/*` 路由里，每个路由都必须过 `GuardAsync`，
+    出错返回 `{ok:false,message}`，别让 SPT 服务端 500 裸奔。
+    客户端拿不到服务端时只能给可读提示，不许崩、不许挡住其它功能。
+
+25. **改 `ui_schema.json` 的结构就必须重算 cfg**：加/删/换行会改结构指纹（FNV-1a，
+    页→block→列→卡→行 喂数量与控件类型），`default.cfg` / `safe.cfg` 首部的 `schema=`
+    对不上会被整份拒绝加载。重算走
+    `python _offlinecheck\gen_cfg.py 02_Source\_work\Gamesense\Resources\ui_schema.json --write 02_Source\_work\Gamesense\Resources\default.cfg`，
+    再用 `--check` 确认，然后复制一份给 `safe.cfg`。只改文案不动结构时指纹不变，不用重算。
