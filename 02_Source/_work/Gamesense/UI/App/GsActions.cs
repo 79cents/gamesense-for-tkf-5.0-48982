@@ -31,6 +31,7 @@ namespace Gamesense.UI
                 case "bindPeek":
                 case "bindMapZoom":
                 case "bindReload":
+                case "bindFleaHold":
                     GsKeybinds.OpenFor(r.Key, r.Text, "");
                     return;
 
@@ -73,10 +74,12 @@ namespace Gamesense.UI
                 case "gift": Ping(L("Gifts claimed", "礼物已领取")); return;
                 case "traderRep": Ping(L("Trader reputation applied", "商人好感度已写入")); return;
                 case "magPreset": Ping(L("Mag preset panel not wired yet", "弹匣预设面板这版还没接")); return;
-                case "givePreset": Ping(L("Weapon preset given", "已给予武器预设")); return;
-                case "giveKit": Ping(L("Kit given", "已给予装备包")); return;
+                case "givePreset": GsItemBrowser.GiveLatestBuild(true); return;
+                case "giveKit": GsItemBrowser.GiveLatestBuild(false); return;
                 case "setSeason": Ping(L("Season set, applies next raid", "季节已切换，下次进图生效")); return;
                 case "setRows": Ping(L("Stash rows updated", "仓库行数已更新")); return;
+                case "flLiveSync": GsFleaLive.Sync(); return;
+                case "flLiveStatus": GsFleaLive.Status(); return;
             }
 
             Ping(L("Done", "已执行"));

@@ -131,6 +131,10 @@ namespace Gamesense
             try { Gamesense.UI.GsCabinet.Install(_harmony); }
             catch (System.Exception e) { LogSource.LogWarning("[Gamesense] 连锁开抽屉挂载异常：" + e.Message); }
 
+            // 跳蚤市场快捷上架 / 快捷出售（移植 SPT-FastInFleaSell + LostMod 的出售选项）
+            try { Gamesense.UI.GsFlea.Install(_harmony); }
+            catch (System.Exception e) { LogSource.LogWarning("[Gamesense] 跳蚤快捷上架挂载异常：" + e.Message); }
+
             // 崩溃兜底：managed 异常抛出来的那一刻先同步刷一次盘。
             // 异步队列在崩溃路径上大概率来不及跑完，native crash 更是拦不住 —— 那种只能靠 0.5 秒防抖窗口。
             try { Application.logMessageReceived += OnLogMessage; } catch { }

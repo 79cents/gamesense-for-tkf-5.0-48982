@@ -119,6 +119,7 @@ namespace Gamesense.UI
             GsEsp.Init();
             GsSense.Init();
             GsCabinet.Init();
+            GsFlea.Init();
 
             var _ = GsHotkeys.Inst;              // 绑定按键的运行时派发（菜单关着也生效）
             Debug.Log("[Gamesense] UI 就绪：" + schema.Pages.Count + " 页 / " + schema.Tabs.Count + " tab"
@@ -166,6 +167,9 @@ namespace Gamesense.UI
 
             // 连锁开抽屉：自动搜索链（面板没开时空转）
             GsCabinet.Tick(Time.unscaledDeltaTime);
+
+            // 跳蚤市场快捷上架 / 快捷出售：悬停一键上架 / 按住显示价格 / 右键出售
+            GsFlea.Tick(Time.unscaledDeltaTime);
 
             // 启动动画期间不响应呼出键和 Esc：窗口这时候是关着的，
             // 让它中途弹出来会和动画的淡出叠在一起。

@@ -201,13 +201,13 @@
       "tfRememberTab": "Remember Last Tab",
       "tfAvatarIcon": "Quest Icons On Avatar",
       "tfDesc": "Switching to the sell tab and back is the single most repeated action in a trader session — it now follows what you clicked.",
-      "cardFlea": "FLEA · MARKET",
+      "cardFlea": "FLEA MARKET",
       "flExpand": "Auto Expand Categories",
       "flLockHint": "Locked Item Unlock Hint",
       "flPriceClick": "Click Price To Fill",
       "flBarterIcon": "Barter Real Icons",
       "flClearFilter": "Clear Filter On Empty",
-      "flDesc": "Locked trader items are greyed out with no explanation in stock Tarkov — hovering now tells you which quest unlocks them.",
+      "flDesc": "Right-click a stash item: sell it on the flea market at market average minus 1 RUB, or sell it directly to the trader paying the most. Hold the quick offer key while the menu is open to show the price on the Add offer button and list it in one click.",
       "pbQueue": "Input Queue",
       "pbReloadInPlace": "Reload In Place",
       "pbNadeCarry": "Nade Carry Over",
@@ -651,7 +651,23 @@
       "cbResume": "Resume Partial Search",
       "cbNear": "Include Adjacent Cabinets",
       "cbDesc": "Opening one drawer shows every drawer of the same cabinet in the loot panel and searches them in order.",
-      "snExfilIconSize": "Exfil Icon Size"
+      "snExfilIconSize": "Exfil Icon Size",
+      "cardFleaLive": "LIVE FLEA MARKET",
+      "cardGiveMail": "GIVE · MAIL",
+      "flBindBtn": "Set Key",
+      "flBuyFir": "FiR on Flea Purchases",
+      "flHold": "Quick Offer Key (Hold)",
+      "flLiveBtnStatus": "Status",
+      "flLiveBtnSync": "Sync",
+      "flLiveDesc": "Pulls community 24h average prices from Tarkov.dev and applies them to the SPT flea market. A snapshot is cached locally; offline it replays without network requests, and a failed sync leaves the current market untouched.",
+      "flLiveMode": "Price Source",
+      "flLiveOn": "Enable Live Flea Prices",
+      "flLiveStatus": "Flea Live Status",
+      "flLiveSync": "Sync Live Flea Prices",
+      "flOn": "Quick Flea Sell",
+      "giMailDesc": "Items are delivered by in-game mail from Gamesense. Toggle Found in Raid in the item browser before sending. Weapon preset / kit sends the most recently saved build in your profile.",
+      "subMiscFlea": "Flea",
+      "subMiscGive": "Give"
     },
     "zh": {
       "lAimCircle": "显示 FOV 圈",
@@ -849,13 +865,13 @@
       "tfRememberTab": "记住上次页签",
       "tfAvatarIcon": "头像显示任务图标",
       "tfDesc": "买卖页签来回切是交易时重复次数最多的动作 —— 现在跟着你点的东西走。",
-      "cardFlea": "跳蚤 · 市场",
+      "cardFlea": "跳蚤市场",
       "flExpand": "分类自动展开",
       "flLockHint": "锁定物品解锁提示",
       "flPriceClick": "点价格直接填价",
       "flBarterIcon": "以物易物真实图标",
       "flClearFilter": "无结果自动清筛选",
-      "flDesc": "原版锁住的商人物品只是灰着，不告诉你为什么 —— 现在悬停就能看到哪个任务能解锁。",
+      "flDesc": "右键仓库物品：可直接「出售跳蚤」（按市场平均价 - 1 卢布自动定价）或「出售商人」（自动选收购价最高的商人）。菜单打开时按住右键快捷上架键，「新增报价」按钮会显示价格，点击即可按该价格一键上架。",
       "pbQueue": "输入队列",
       "pbReloadInPlace": "原地换弹匣",
       "pbNadeCarry": "手雷自动转下一颗",
@@ -1299,7 +1315,23 @@
       "cbResume": "继续未完成的搜索",
       "cbNear": "包含相邻文件柜",
       "cbDesc": "打开文件柜任意一个抽屉时，把同一柜子的全部抽屉显示在搜索面板中，并依次自动搜索。",
-      "snExfilIconSize": "撤离点图标大小"
+      "snExfilIconSize": "撤离点图标大小",
+      "cardFleaLive": "跳蚤 · 实时行情",
+      "cardGiveMail": "给予 · 邮件",
+      "flBindBtn": "设置按键",
+      "flBuyFir": "跳蚤购买物标为已搜刮",
+      "flHold": "右键快捷上架键（按住）",
+      "flLiveBtnStatus": "状态",
+      "flLiveBtnSync": "立即同步",
+      "flLiveDesc": "从 Tarkov.dev 拉取社区 24 小时平均价并应用到 SPT 跳蚤市场。快照保存在本地；断网时直接回放快照，不发起网络请求。同步失败不会改动现有行情。",
+      "flLiveMode": "行情数据源",
+      "flLiveOn": "启用跳蚤实时行情",
+      "flLiveStatus": "查看跳蚤行情状态",
+      "flLiveSync": "立即同步跳蚤行情",
+      "flOn": "启用跳蚤快捷出售",
+      "giMailDesc": "物品通过游戏内邮件发放，发件人固定为 Gamesense。在物品浏览窗可切换是否标为「战局中发现」。武器预设/装备包会发送存档中最近保存的那一个。",
+      "subMiscFlea": "跳蚤市场",
+      "subMiscGive": "给予"
     }
   },
   "opt_zh": {
@@ -2355,6 +2387,20 @@
           "text": "Search",
           "active": false,
           "muted": false
+        },
+        {
+          "id": "flea",
+          "key": "subMiscFlea",
+          "text": "Flea",
+          "active": false,
+          "muted": false
+        },
+        {
+          "id": "give",
+          "key": "subMiscGive",
+          "text": "Give",
+          "active": false,
+          "muted": false
         }
       ],
       "blocks": [
@@ -2440,6 +2486,157 @@
                   {
                     "key": "cbDesc",
                     "text": "Opening one drawer shows every drawer of the same cabinet in the loot panel and searches them in order."
+                  }
+                ]
+              }
+            ]
+          ]
+        },
+        {
+          "sub": "flea",
+          "cols": [
+            [
+              {
+                "title": "cardFlea",
+                "title_text": "FLEA MARKET",
+                "rows": [
+                  {
+                    "key": "flOn",
+                    "text": "Quick Flea Sell",
+                    "t": "switch",
+                    "on": true,
+                    "tip": "flOn",
+                    "ready": true
+                  },
+                  {
+                    "key": "flHold",
+                    "text": "Quick Offer Key (Hold)",
+                    "t": "act",
+                    "act": "bindFleaHold",
+                    "akey": "flBindBtn",
+                    "atext": "Set Key",
+                    "tip": "flHold",
+                    "ready": true
+                  },
+                  {
+                    "key": "flBuyFir",
+                    "text": "FiR on Flea Purchases",
+                    "t": "switch",
+                    "on": false,
+                    "tip": "flBuyFir",
+                    "ready": true
+                  }
+                ],
+                "desc": [
+                  {
+                    "key": "flDesc",
+                    "text": "Right-click a stash item: sell it on the flea market at market average minus 1 RUB, or sell it directly to the trader paying the most. Hold the quick offer key while the menu is open to show the price on the Add offer button and list it in one click."
+                  }
+                ]
+              },
+              {
+                "title": "cardFleaLive",
+                "title_text": "LIVE FLEA MARKET",
+                "rows": [
+                  {
+                    "key": "flLiveOn",
+                    "text": "Enable Live Flea Prices",
+                    "t": "switch",
+                    "on": false,
+                    "tip": "flLiveOn",
+                    "ready": true
+                  },
+                  {
+                    "key": "flLiveMode",
+                    "text": "Price Source",
+                    "t": "combo",
+                    "opts": [
+                      "PVE",
+                      "PVP"
+                    ],
+                    "idx": 0,
+                    "multi": false,
+                    "checked": [],
+                    "empty": null,
+                    "preview": "PVE",
+                    "width": 138,
+                    "tip": "flLiveMode",
+                    "ready": true
+                  },
+                  {
+                    "key": "flLiveSync",
+                    "text": "Sync Live Flea Prices",
+                    "t": "act",
+                    "act": "flLiveSync",
+                    "akey": "flLiveBtnSync",
+                    "atext": "flLiveBtnSync",
+                    "tip": "flLiveSync",
+                    "ready": true
+                  },
+                  {
+                    "key": "flLiveStatus",
+                    "text": "Flea Live Status",
+                    "t": "act",
+                    "act": "flLiveStatus",
+                    "akey": "flLiveBtnStatus",
+                    "atext": "flLiveBtnStatus",
+                    "tip": "flLiveStatus",
+                    "ready": true
+                  }
+                ],
+                "desc": [
+                  {
+                    "key": "flLiveDesc",
+                    "text": "Pulls community 24h average prices from Tarkov.dev and applies them to the SPT flea market. A snapshot is cached locally; offline it replays without network requests, and a failed sync leaves the current market untouched."
+                  }
+                ]
+              }
+            ]
+          ]
+        },
+        {
+          "sub": "give",
+          "cols": [
+            [
+              {
+                "title": "cardGiveMail",
+                "title_text": "GIVE · MAIL",
+                "rows": [
+                  {
+                    "key": "giBrowse",
+                    "text": "Item Browser",
+                    "t": "act",
+                    "act": "browse",
+                    "akey": "giOpen",
+                    "atext": "giOpen",
+                    "tip": "giBrowse",
+                    "ready": true
+                  },
+                  {
+                    "key": "gpWeapon",
+                    "text": "Weapon Preset",
+                    "t": "act",
+                    "act": "givePreset",
+                    "akey": "gpGive",
+                    "atext": "gpGive",
+                    "tip": "gpWeapon",
+                    "ready": true
+                  },
+                  {
+                    "key": "gpKit",
+                    "text": "Kit",
+                    "t": "act",
+                    "act": "giveKit",
+                    "akey": "gpGive",
+                    "atext": "gpGive",
+                    "tip": "gpKit",
+                    "ready": true
+                  }
+                ],
+                "desc": [
+                  {
+                    "key": "giMailDesc",
+                    "text": "Items are delivered by in-game mail from Gamesense. Toggle Found in Raid in the item browser before sending. Weapon preset / kit sends the most recently saved build in your profile."
                   }
                 ]
               }
@@ -3353,7 +3550,10 @@
     "cbSlide": "搜索其他抽屉时自动把抽屉滑开",
     "cbResume": "被中断、只搜了一半的抽屉下次打开时接着搜完",
     "cbNear": "把紧挨着的相邻文件柜也算进来（最多 4 个）",
-    "snExfilIconSize": "撤离点图标的基准大小（远处会按距离小幅放大）"
+    "snExfilIconSize": "撤离点图标的基准大小（远处会按距离小幅放大）",
+    "flBuyFir": "打开后从跳蚤市场买到的物品会带上「战局中发现」对勾（用 SPT 自带的 purchasesAreFoundInRaid，即时生效；关闭后还原服务器原值）",
+    "flHold": "右键菜单打开时按住这个键，「新增报价」按钮会显示计算出的价格，点击即按该价格直接上架",
+    "flOn": "总开关；关闭后不拦截右键菜单，也不会显示快捷出售选项"
   },
   "tips_en": {
     "rSilent": "Hits without snapping your view — the crosshair never moves",
@@ -3675,6 +3875,9 @@
     "cbSlide": "Slide other drawers open as they are searched",
     "cbResume": "Resume drawers whose search was interrupted",
     "cbNear": "Also include adjacent file cabinets (up to 4)",
-    "snExfilIconSize": "Base size of extract icons (slightly enlarged with distance)"
+    "snExfilIconSize": "Base size of extract icons (slightly enlarged with distance)",
+    "flBuyFir": "Items bought on the flea market are marked Found in Raid (uses SPT built-in purchasesAreFoundInRaid, effective immediately; turning it off restores the server value)",
+    "flHold": "Hold this key while the context menu is open to show the computed price on the Add offer button and list it at that price directly",
+    "flOn": "Master switch; when off, ignores the right-click menu and shows no quick-sell entries"
   }
 }

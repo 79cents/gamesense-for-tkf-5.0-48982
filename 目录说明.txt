@@ -100,23 +100,41 @@ Gamesense 目录说明 / Directory Guide
         GsCtxMenu.cs        右键热键绑定菜单
         GsKeybinds.cs       快捷键全局大窗
         GsHotkeys.cs        运行时按键派发（菜单关着也生效）
-        GsItemBrowser.cs    三栏物品浏览窗（37 条演示数据）
+        GsItemBrowser.cs    三栏物品浏览窗（数据来自服务端 /gamesense/items）
         GsEspPreview.cs     透视页右侧交互式 ESP 预览
         GsNotify.cs         右上角通知卡片 / 底部轻提示
         GsActions.cs        act 按钮的分发
+        GsFlea.cs           跳蚤快捷上架 / 右键快捷出售（跳蚤按均价-1，商人取收购价最高）
+        GsFleaLive.cs       跳蚤实时行情的界面侧：开关 / 数据源 / 同步 / 状态
+        GsServerClient.cs   服务端通信（反射 SPTushonka 的 PostJson，未装 mod 时给可读提示）
 
       Resources\（全部嵌入 dll）
         ui_schema.json      提取器产物（唯一数据源，不要手改）
         esp_model.raw       250×383 RGBA32 原始字节（PNG 在这台游戏上解不了）
-        default.cfg         出厂默认配置（3820 B，含 scale 占位会被重算）
+        default.cfg         出厂默认配置（893 B，含 scale 占位会被重算）
         safe.cfg            全关基线，调崩时兜底
         esp_model.png       上面 .raw 的来源图，仅留档
 
-  合计 44 个 .cs / 14,501 行。
+  合计 49 个 .cs / 18,588 行。
   bin\ 与 obj\ 是编译中间产物（约 135 MB），可随时清空，csproj 全指向游戏目录。
   **平时不要主动清** —— 磁盘够用，等整个项目完工时再统一决定保留哪些。
 
-  可否修改：只有 _work\Gamesense 可以改      入库：源码是；bin/obj 否
+  _work\Gamesense.Server\  服务端 mod 工程（net10.0 Library / LangVersion 14）
+      独立的一个 dll，装到 SPT_Runtime\user\mods\Gamesense\ 即用，不读任何外部配置。
+        Gamesense.Server.csproj  引用 SPT_Runtime 下的 SPTarkov.* 与 SemanticVersioning，
+                                 默认 $(SptRuntime)，可用 -p:SptRuntime 覆盖
+        ModMetadata.cs           ModGuid com.gamesense.server / SptVersion ~5.0.0
+        GamesenseServer.cs       IOnLoad：启动清理 *.tmp.* 残渣
+        GamesenseRouter.cs       StaticRouter：7 条 /gamesense/* 路由 + GuardAsync 兜底
+        GiveMailService.cs       邮件给予（发件人固定显示 Gamesense）
+        ItemCatalogService.cs    物品目录（中文名 / 分类 / 是否可给）
+        LiveFleaPriceStore.cs    跳蚤实时行情：拉 tarkov.dev 均价 / 快照 / 应用 / 还原
+        PurchaseFirService.cs    跳蚤买入物打 FiR 标（ragfair.dynamic.purchasesAreFoundInRaid）
+        ConfigIO.cs              原子写（临时文件 + Move 覆盖 + 退避重试）
+        Models.cs                请求 / 响应 DTO
+      合计 9 个 .cs / 1,395 行。
+
+  可否修改：_work\Gamesense 与 _work\Gamesense.Server 可以改   入库：源码是；bin/obj 否
 
 
 --------------------------------------------------------------------------------

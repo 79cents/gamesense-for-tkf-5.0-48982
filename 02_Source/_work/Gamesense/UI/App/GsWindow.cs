@@ -210,6 +210,7 @@ namespace Gamesense.UI
             _current = id;
             _sidebar.SetActive(id);
             GsEspPreview.SetPage(id);              // 只有 players 页才显示 ESP 预览侧窗
+            if (id == "misc") GsFleaLive.RefreshFromServer();
         }
 
         void OnSave()
@@ -241,6 +242,7 @@ namespace Gamesense.UI
         void OnRowChanged(RowDef r)
         {
             // 预览稿只维护状态，真实功能在插件侧
+            GsFleaLive.OnRowChanged(r);
         }
 
         void OnRowGear(RowDef r)

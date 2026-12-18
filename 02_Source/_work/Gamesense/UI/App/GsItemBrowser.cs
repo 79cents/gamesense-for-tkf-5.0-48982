@@ -12,7 +12,7 @@ namespace Gamesense.UI
     public class GsItemBrowser : MonoBehaviour
     {
         // ---------- 数据：照抄 index.html 的 IV_CATS / IV_ITEMS ----------
-        struct It { public string Cat, En, Zh, Letter, DZh, DEn; }
+        struct It { public string Cat, Name, Short, Letter, Tpl; }
 
         static readonly string[][] Cats =
         {
@@ -26,47 +26,8 @@ namespace Gamesense.UI
             new[]{ "barter", "Barter", "杂物" },
         };
 
-        static readonly It[] Items =
-        {
-            new It{Cat="weapons",En="AK-74M",Zh="AK-74M",Letter="枪",DZh="5.45x39 突击步枪，配件生态最全，塔科夫的主力步枪。",DEn="5.45x39 assault rifle with the widest attachment coverage."},
-            new It{Cat="weapons",En="M4A1",Zh="M4A1",Letter="枪",DZh="5.56x45 突击步枪，射速快精度高，吃弹成本也高。",DEn="5.56x45 assault rifle, fast and accurate, expensive to feed."},
-            new It{Cat="weapons",En="SVD-S",Zh="SVD-S",Letter="枪",DZh="7.62x54R 半自动狙击步枪，折叠枪托版本。",DEn="7.62x54R semi-auto sniper rifle with a folding stock."},
-            new It{Cat="weapons",En="MP5",Zh="MP5",Letter="枪",DZh="9x19 冲锋枪，后坐力低，室内近战顺手。",DEn="9x19 SMG with low recoil for close quarters."},
-            new It{Cat="weapons",En="KS-23M",Zh="KS-23M",Letter="枪",DZh="23x75 泵动霰弹枪，弹药稀有但近距离极狠。",DEn="23x75 pump shotgun, rare ammo but brutal up close."},
-            new It{Cat="ammo",En="5.45 BS",Zh="5.45 BS",Letter="弹",DZh="穿甲弹，穿透 51，5.45 口径的中高端选择。",DEn="Armor-piercing 5.45 round with 51 penetration."},
-            new It{Cat="ammo",En="7.62 BP",Zh="7.62 BP",Letter="弹",DZh="7.62x39 穿甲弹，中距离性价比最高。",DEn="7.62x39 AP round, best value at mid range."},
-            new It{Cat="ammo",En="M61",Zh="M61",Letter="弹",DZh="7.62x51 穿甲弹，一枪能打穿五级甲。",DEn="7.62x51 AP round that punches through class 5."},
-            new It{Cat="ammo",En="M855A1",Zh="M855A1",Letter="弹",DZh="5.56x45 穿甲弹，比 M995 便宜但够用。",DEn="5.56x45 AP round, cheaper than M995."},
-            new It{Cat="ammo",En="9x19 AP 6.3",Zh="9x19 AP 6.3",Letter="弹",DZh="9x19 穿甲弹，冲锋枪打四级甲用。",DEn="9x19 AP round for SMGs against class 4."},
-            new It{Cat="armor",En="Slick",Zh="Slick",Letter="甲",DZh="六级胸甲，陶瓷插板，抗打但耐久掉得快。",DEn="Class 6 chest rig with ceramic plates."},
-            new It{Cat="armor",En="Zhuk-6a",Zh="Zhuk-6a",Letter="甲",DZh="六级重甲，覆盖面积大，跑起来沉。",DEn="Class 6 heavy armor with wide coverage."},
-            new It{Cat="armor",En="Gzhel-K",Zh="Gzhel-K",Letter="甲",DZh="五级胸甲，价格和防护比较均衡。",DEn="Class 5 chest armor with balanced price."},
-            new It{Cat="armor",En="FAST MT",Zh="FAST MT 头盔",Letter="头",DZh="四级头盔，带护耳，可以装面罩。",DEn="Class 4 helmet with ear covers and a visor slot."},
-            new It{Cat="armor",En="Altyn",Zh="Altyn 头盔",Letter="头",DZh="五级重盔，带防弹面罩，视野受限。",DEn="Class 5 heavy helmet with a ballistic visor."},
-            new It{Cat="medical",En="Salewa",Zh="Salewa 急救包",Letter="医",DZh="400 点治疗量，止血治疗一体。",DEn="400 HP medkit that stops bleeds and heals."},
-            new It{Cat="medical",En="IFAK",Zh="IFAK 单兵急救包",Letter="医",DZh="300 点治疗量，体积小，适合多带几个。",DEn="300 HP medkit, compact enough to stack."},
-            new It{Cat="medical",En="Grizzly",Zh="Grizzly 医疗箱",Letter="医",DZh="1800 点治疗量，能处理骨折，占 3x3。",DEn="1800 HP medkit that also fixes fractures."},
-            new It{Cat="medical",En="Surv12",Zh="Surv12 手术包",Letter="医",DZh="野外手术，能接断肢恢复肢体。",DEn="Field surgery kit that restores blacked limbs."},
-            new It{Cat="medical",En="CAT tourniquet",Zh="CAT 止血带",Letter="医",DZh="止重度出血，最常用的消耗品之一。",DEn="Stops heavy bleeds, the most used consumable."},
-            new It{Cat="medical",En="Morphine",Zh="吗啡",Letter="医",DZh="止痛针，暂时免疫疼痛，还能跑。",DEn="Painkiller injector that removes pain."},
-            new It{Cat="keys",En="Dorm room 314",Zh="宿舍 314 房",Letter="钥",DZh="海关宿舍三楼，保险箱房，新手最爱。",DEn="Customs dorm third floor, the safe room."},
-            new It{Cat="keys",En="Lab. Black Keycard",Zh="实验室黑卡",Letter="钥",DZh="实验室入口卡，一次性道具。",DEn="One-use Labs access card."},
-            new It{Cat="keys",En="Resort east 222",Zh="疗养院东 222",Letter="钥",DZh="海岸线疗养院东楼 222 房。",DEn="Shoreline resort east wing room 222."},
-            new It{Cat="keys",En="Reserve armory",Zh="军事基地军械库",Letter="钥",DZh="储备站地下军械库钥匙。",DEn="Reserve underground armory key."},
-            new It{Cat="keys",En="Tarkov 11SR",Zh="塔科夫市 11SR",Letter="钥",DZh="塔科夫市 11SR 房间钥匙卡。",DEn="Streets of Tarkov 11SR keycard."},
-            new It{Cat="valuables",En="Graphics card",Zh="图形卡",Letter="贵",DZh="跳蚤价格最高的杂物之一。",DEn="One of the most valuable barter items on the flea."},
-            new It{Cat="valuables",En="LEDX",Zh="LEDX 皮肤透照仪",Letter="贵",DZh="医疗用品，任务和跳蚤都抢手。",DEn="Medical device wanted by quests and the flea alike."},
-            new It{Cat="valuables",En="Physical bitcoin",Zh="物理比特币",Letter="贵",DZh="比特币实体化，能直接卖。",DEn="A physical bitcoin, sells straight to traders."},
-            new It{Cat="valuables",En="Gold chain",Zh="金链",Letter="贵",DZh="贵重品，单格价值高。",DEn="Valuable item with a high per-slot price."},
-            new It{Cat="valuables",En="Intelligence folder",Zh="情报文件夹",Letter="贵",DZh="情报类杂物，跳蚤价稳定。",DEn="Intelligence barter item with a stable flea price."},
-            new It{Cat="barter",En="Bolts",Zh="螺栓",Letter="杂",DZh="最常见的建造材料。",DEn="The most common hideout building material."},
-            new It{Cat="barter",En="Wires",Zh="电线",Letter="杂",DZh="藏身处建造和任务都要。",DEn="Needed for hideout upgrades and quests."},
-            new It{Cat="barter",En="Duct tape",Zh="布基胶带",Letter="杂",DZh="便宜的建造材料。",DEn="A cheap hideout material."},
-            new It{Cat="barter",En="Capacitors",Zh="电容",Letter="杂",DZh="电子类建造材料，跳蚤价不低。",DEn="Electronic barter item with decent flea value."},
-            new It{Cat="barter",En="Power cord",Zh="电源线",Letter="杂",DZh="藏身处供电用。",DEn="Used for hideout power."},
-            new It{Cat="barter",En="Dry fuel",Zh="干燥燃料",Letter="杂",DZh="发电用燃料，能换东西。",DEn="Generator fuel, useful for barters."},
-        };
-
+        static readonly List<It> Items = new List<It>();
+        static string _loadErr;
         // ---------- 尺寸（CSS .iv-*）----------
         const float W = 880f, H = 548f;
         const float BarH = 40f, CatW = 100f, ListW = 296f;
@@ -84,6 +45,9 @@ namespace Gamesense.UI
         TextMeshProUGUI _dIco, _dName, _dId, _dText, _empty;
         Image _dIcoBg;
         Image _giveBg;
+        TextMeshProUGUI _firTx;
+        bool _fir = true;
+        bool _busy;
 
         string _cat = "all", _q = "";
         int _sel;
@@ -117,6 +81,7 @@ namespace Gamesense.UI
             _inst._box.gameObject.SetActive(true);
             _inst._box.SetAsLastSibling();
             _inst._cg.alpha = 0f;
+            _inst.ReloadItems();
             _inst.RebuildCats();
             _inst.RebuildList();
 
@@ -335,6 +300,19 @@ namespace Gamesense.UI
             var qh = qtyBox.rectTransform.parent as RectTransform;
             _qty = MakeInput(qh, "qin", "1", 12.5f, null, 9f, "1");
 
+            // 标为「战局中发现」开关（默认开，点击切换）
+            var firRt = GsUI.Place(_detailHost, "fir", 92f, footY, 150f, 28f);
+            var firHit = GsUI.Img(firRt, "hit", new Color(0f, 0f, 0f, 0.001f));
+            firHit.rectTransform.anchorMin = Vector2.zero;
+            firHit.rectTransform.anchorMax = Vector2.one;
+            firHit.rectTransform.offsetMin = Vector2.zero;
+            firHit.rectTransform.offsetMax = Vector2.zero;
+            firHit.raycastTarget = true;
+            _firTx = GsUI.TxtIn(firRt, "t", "", 12f, GsTheme.Accent, TextAlignmentOptions.Left);
+            var firPtr = GsUI.Pointer(firHit);
+            firPtr.ClickE = _ => { _fir = !_fir; RefreshFir(); };
+            RefreshFir();
+
             var giveRt = GsUI.Place(_detailHost, "give", W - detailX - 18f - 92f, footY, 92f, 28f);
             _giveBg = GsUI.Img(giveRt, "gb", new Color(GsTheme.Accent.r, GsTheme.Accent.g, GsTheme.Accent.b, 0.62f));
             _giveBg.rectTransform.anchorMin = Vector2.zero;
@@ -485,13 +463,14 @@ namespace Gamesense.UI
             _view.Clear();
             _rowBgs.Clear();
             string q = (_q ?? "").Trim();
-            for (int i = 0; i < Items.Length; i++)
+            for (int i = 0; i < Items.Count; i++)
             {
                 if (_cat != "all" && Items[i].Cat != _cat) continue;
                 if (q.Length > 0)
                 {
-                    bool hit = (Items[i].En ?? "").IndexOf(q, StringComparison.OrdinalIgnoreCase) >= 0
-                            || (Items[i].Zh ?? "").IndexOf(q, StringComparison.OrdinalIgnoreCase) >= 0;
+                    bool hit = (Items[i].Name ?? "").IndexOf(q, StringComparison.OrdinalIgnoreCase) >= 0
+                            || (Items[i].Short ?? "").IndexOf(q, StringComparison.OrdinalIgnoreCase) >= 0
+                            || (Items[i].Tpl ?? "").IndexOf(q, StringComparison.OrdinalIgnoreCase) >= 0;
                     if (!hit) continue;
                 }
                 _view.Add(i);
@@ -530,9 +509,9 @@ namespace Gamesense.UI
                            TextAlignmentOptions.Center);
 
                 // 两行都改成 TopLeft + 各占各的高度，之前用居中在 34 高里会把两行压到一起
-                GsUI.TxtIn(row, "nm", L(it.En, it.Zh), 12.5f, GsTheme.Text,
+                GsUI.TxtIn(row, "nm", it.Name, 12.5f, GsTheme.Text,
                            TextAlignmentOptions.TopLeft, 39f, 6f, 6f, 0f);
-                GsUI.TxtIn(row, "sub", L(it.Cat, CatZh(it.Cat)), 10.5f, GsTheme.TextDisabled,
+                GsUI.TxtIn(row, "sub", (string.IsNullOrEmpty(it.Short) || it.Short == it.Name ? "" : it.Short + " · ") + it.Tpl, 10.5f, GsTheme.TextDisabled,
                            TextAlignmentOptions.TopLeft, 39f, 23f, 6f, 0f);
 
                 int click = k;
@@ -556,10 +535,12 @@ namespace Gamesense.UI
                 _empty.gameObject.SetActive(none);
                 if (none)
                 {
+                    _empty.text = string.IsNullOrEmpty(_loadErr) ? L("No items match", "没有匹配的物品") : _loadErr;
                     _empty.rectTransform.anchorMin = Vector2.zero;
                     _empty.rectTransform.anchorMax = Vector2.one;
-                    _empty.rectTransform.offsetMin = new Vector2(0f, -120f);
-                    _empty.rectTransform.offsetMax = new Vector2(0f, -80f);
+                    _empty.rectTransform.offsetMin = new Vector2(10f, -120f);
+                    _empty.rectTransform.offsetMax = new Vector2(-10f, -60f);
+                    _empty.enableWordWrapping = true;
                 }
             }
 
@@ -588,18 +569,111 @@ namespace Gamesense.UI
             }
             var it = Items[_view[_sel]];
             _dIco.text = it.Letter;
-            _dName.text = L(it.En, it.Zh);
-            _dId.text = it.Cat + " · " + it.En;
-            _dText.text = L(it.DEn, it.DZh);
+            _dName.text = it.Name;
+            _dId.text = it.Tpl;
+            string catLabel = L(it.Cat, CatZh(it.Cat));
+            string shortLine = (string.IsNullOrEmpty(it.Short) || it.Short == it.Name) ? "" : L("Short name: ", "短名：") + it.Short + "\n";
+            _dText.text = shortLine + L("Category: ", "分类：") + catLabel + "\n" + L("Template ID: ", "模板 ID：") + it.Tpl;
+        }
+
+        void RefreshFir()
+        {
+            if (_firTx == null) return;
+            _firTx.text = (_fir ? "✓ " : "○ ") + L("Found in Raid", "标为已搜刮");
+            _firTx.color = _fir ? GsTheme.Accent : GsTheme.TextDisabled;
+        }
+
+        void ReloadItems()
+        {
+            Items.Clear();
+            _loadErr = null;
+            try
+            {
+                string body = "{\"lang\":\"" + (GsI18n.IsZh ? "zh" : "en") + "\"}";
+                string resp, err;
+                if (!GsServerClient.Post("/gamesense/items", body, out resp, out err))
+                {
+                    _loadErr = GsServerClient.Describe(err);
+                    return;
+                }
+                var root = GsJson.Obj(GsJson.Parse(resp ?? ""));
+                var arr = GsJson.ListOf(root, "items");
+                if (arr == null)
+                {
+                    _loadErr = L("Server returned no item list", "服务端没有返回物品列表");
+                    return;
+                }
+                for (int i = 0; i < arr.Count; i++)
+                {
+                    var d = GsJson.Obj(arr[i]);
+                    if (d == null) continue;
+                    string tpl = GsJson.Str(d, "tpl", "");
+                    string name = GsJson.Str(d, "name", tpl);
+                    string sh = GsJson.Str(d, "short", name);
+                    string cat = GsJson.Str(d, "cat", "barter");
+                    string letter = string.IsNullOrEmpty(name) ? "?" : name.Substring(0, 1);
+                    Items.Add(new It { Cat = cat, Name = name, Short = sh, Letter = letter, Tpl = tpl });
+                }
+            }
+            catch (Exception e)
+            {
+                _loadErr = L("Item list parse failed: ", "物品列表解析失败：") + e.Message;
+            }
+        }
+
+        static void ToastGive(string body)
+        {
+            try
+            {
+                string resp, err;
+                if (!GsServerClient.Post("/gamesense/give", body, out resp, out err))
+                {
+                    GsNotify.Toast(GsServerClient.Describe(err), 3.8f);
+                    return;
+                }
+                var d = GsJson.Obj(GsJson.Parse(resp ?? ""));
+                bool ok = GsJson.Bool(d, "ok", false);
+                string msg = GsJson.Str(d, "message", "");
+                if (string.IsNullOrEmpty(msg)) msg = ok ? L("Sent by mail", "已通过邮件发送") : L("Give failed", "给予失败");
+                GsNotify.Toast(msg.Replace("\r", " ").Replace("\n", " "), ok ? 3.2f : 3.6f);
+            }
+            catch (Exception e)
+            {
+                GsNotify.Toast(L("Give failed: ", "给予失败：") + e.Message, 3.2f);
+            }
+        }
+
+        public static void GiveLatestBuild(bool weapon)
+        {
+            string kind = weapon ? "weapon_build" : "equipment_build";
+            string body = "{\"kind\":\"" + kind + "\",\"buildId\":\"\",\"fir\":true,\"lang\":\"" + (GsI18n.IsZh ? "zh" : "en") + "\"}";
+            ToastGive(body);
         }
 
         void GiveCurrent()
         {
-            if (_view.Count == 0 || _sel < 0 || _sel >= _view.Count) return;
+            if (_busy) return;
+            if (_view.Count == 0 || _sel < 0 || _sel >= _view.Count)
+            {
+                GsNotify.Toast(L("Select an item first", "请先选择一个物品"), 2f);
+                return;
+            }
             var it = Items[_view[_sel]];
             string q = _qty != null ? (_qty.text ?? "") : "1";
-            if (string.IsNullOrEmpty(q)) q = "1";
-            GsNotify.Toast(L("Given ", "已给予 ") + L(it.En, it.Zh) + " ×" + q, 1.8f);
+            int qty;
+            if (!int.TryParse(q, out qty) || qty < 1 || qty > 100)
+            {
+                GsNotify.Toast(L("Quantity must be 1–100", "数量需在 1–100 之间"), 2.4f);
+                return;
+            }
+            _busy = true;
+            try
+            {
+                string body = "{\"tpl\":\"" + it.Tpl + "\",\"count\":" + qty + ",\"fir\":" + (_fir ? "true" : "false") +
+                              ",\"lang\":\"" + (GsI18n.IsZh ? "zh" : "en") + "\"}";
+                ToastGive(body);
+            }
+            finally { _busy = false; }
         }
     }
 }

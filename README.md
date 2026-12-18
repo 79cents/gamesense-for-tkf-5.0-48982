@@ -16,7 +16,9 @@
 
 **状态：已可在游戏内运行。** 当前正式版 `0.4.6`（已合并测试版除战斗外的最新功能：ESP / 物资透视、
 骨骼与头圈对齐、重构并汉化的动态地图（撤离点 / 任务标点 / 楼层 / 自定义可拖动小地图 / 背包界面自动隐藏）、
-感知高亮与撤离点显示（支持按住/切换触发、图标大小调节）、连锁开抽屉、顶栏导出日志等）。
+感知高亮与撤离点显示（支持按住/切换触发、图标大小调节）、连锁开抽屉、顶栏导出日志、
+跳蚤市场快捷出售（右键「出售跳蚤 / 出售商人」，商人自动取收购价最高者）、跳蚤实时行情、
+邮件给予（物品浏览 / 武器预设 / 装备包，需配套服务端 `Gamesense.Server`）等）。
 **正式版不包含战斗 / 自瞄相关功能**（无后坐、快速换弹、无限体力、连续装填、自瞄 / 静默 / 扳机 / 夜视等均只在测试版）。
 
 ---
@@ -127,18 +129,79 @@ beta 里没做完的功能就留在 beta。整目录覆盖（不带 `-Only`）�
 ## 数据驱动链路
 
 ```
-02_Source\_work\Gamesense\Resources\ui_schema.json   （唯一数据源：95,775 字节，
-        4 页 / 5 tab / 3 子页签 / 10 卡 / 30 行）
+02_Source\_work\Gamesense\Resources\ui_schema.json   （唯一数据源：135,322 字节，
+        5 页 / 6 tab / 5 子页签 / 17 卡 / 77 行）
         ↓  同步到
 06_Preview_Unity\Assets\Gamesense\Resources\ui_schema.json   （Unity 预览用）
-02_Source\_work\Gamesense\Resources\default.cfg / safe.cfg   （首部 schema=0006ee2e 指纹）
+02_Source\_work\Gamesense\Resources\default.cfg / safe.cfg   （首部 schema=6792cbf2 指纹）
         ↓  嵌入 dll
 窗口画出来
 ```
 
 正式版的 `ui_schema.json` 已去掉 combat 页（战斗 / 自瞄不进正式版），
-结构指纹为 `0006ee2e`。`06_UI_Preview_Web\index.html` 是早期全量网页稿，仅作外观参考。
+结构指纹为 `6792cbf2`。`06_UI_Preview_Web\index.html` 是早期全量网页稿，仅作外观参考。
 **C# 只管"控件怎么画"，不管"有哪些控件"；改界面结构必须同步重算指纹并重生成两份 cfg。**
+
+> 指纹是 FNV-1a：按 `页 → block → 列 → 卡 → 行` 依次喂入「数量」和「控件类型」，
+> 不看文案。加/删/换行都会变，改字不会变。两份 cfg 的 `schema=` 必须等于它，
+> 否则加载时会判定「结构不符」整份拒绝（见 `GsConfigIO.Fingerprint`）。
+> 重新生成走 `_offlinecheck\gen_cfg.py`（`GsConfigIO.Build()` 的离线等价实现）：
+> `python _offlinecheck\gen_cfg.py 02_Source\_work\Gamesense\Resources\ui_schema.json --write 02_Source\_work\Gamesense\Resources\default.cfg`，
+> 写完复制一份给 `safe.cfg`（两者内容一致）。
+
+## 服务端组件（Gamesense.Server）
+
+菜单里有一部分功能靠服务端拿数据 / 发东西，客户端 dll 单独装上时这些按钮只会提示
+「没装服务端」，不影响其余功能。服务端是**独立的一个 dll**，放进去就能用，不用改任何配置文件：
+
+```
+02_Source\_work\Gamesense.Server\            ← 源码（C#，SDK 式工程，net10.0 Library）
+  Gamesense.Server.csproj
+  GamesenseServer.cs        IOnLoad：启动清理 *.tmp.* 残渣
+  GamesenseRouter.cs        StaticRouter：全部路由 + GuardAsync 兜底
+  ModMetadata.cs            ModGuid com.gamesense.server，SptVersion ~5.0.0
+  GiveMailService.cs        邮件给予（发件人固定显示 Gamesense）
+  ItemCatalogService.cs     物品目录（中文名 / 分类 / 是否可给）
+  LiveFleaPriceStore.cs     跳蚤实时行情：拉价 / 落地快照 / 应用 / 还原
+  PurchaseFirService.cs     跳蚤买入物打 FiR 标（ragfair.dynamic.purchasesAreFoundInRaid）
+  ConfigIO.cs               原子写（临时文件 + Move 覆盖 + 退避重试）
+```
+
+安装（解压即用，不需要再配东西）：
+
+```
+<SPT>\SPT_Runtime\user\mods\Gamesense\
+  Gamesense.Server.dll          ← 唯一必需文件
+  FleaLiveConfig.json           ← 首次启动自动生成
+  FleaLivePrices.json           ← 同步成功后生成（离线快照，只保留这一份）
+  FleaLiveHistory.json          ← 最近 10 次同步记录
+  PurchaseFir.json              ← 首次切开关时生成
+```
+
+编译（引用 SPT 自己的程序集，`Private=false` 不复制进输出）：
+
+```powershell
+# SPT 不在默认路径时用 -p:SptRuntime 指过去
+dotnet build 02_Source\_work\Gamesense.Server\Gamesense.Server.csproj -c Release `
+  -p:SptRuntime="C:\你的\SPT_Runtime"
+# 产物：02_Source\_work\Gamesense.Server\bin\Release\net10.0\Gamesense.Server.dll
+```
+
+路由（都在 SPT 自带的 HTTP 服务上，走同一个 session）：
+
+| 路由 | 作用 |
+| --- | --- |
+| `POST /gamesense/health` | 活着没 / 版本，客户端用它判断服务端在不在 |
+| `POST /gamesense/items` | 按关键词查物品目录（中文名、分类、能否给） |
+| `POST /gamesense/give` | 按模板 id + 数量发邮件（可选 FiR 标记） |
+| `POST /gamesense/flea/status` | 当前开关 / 数据源 / 快照时间 / FiR 状态 |
+| `POST /gamesense/flea/config` | 改开关与数据源（pve / pvp），并即时生效 |
+| `POST /gamesense/flea/sync` | 拉一次实时行情并应用到跳蚤市场 |
+| `POST /gamesense/purchase/fir` | 开关「跳蚤买的东西带 FiR 对勾」 |
+
+跳蚤实时行情的数据源是 <https://json.tarkov.dev/{pve|regular}/items>（Tarkov.dev 社区 24h 均价），
+只做一次只读 HTTPS GET，不带任何账号 / 存档信息。同步失败**不动物价**；断网时用本地快照回放，
+快照只保留一份、不会每次启动都写盘。关闭开关会把物价和 `ragfair` 配置还原成启动时的原样。
 
 ## 从源码编译
 
@@ -167,7 +230,7 @@ Unity 预览工程需要 Unity 6000.5.7f1，并且要自备三个字体
 
 ```
 # Gamesense config v1
-schema=0006ee2e          ← 结构指纹，schema 一变就对不上，防错位
+schema=6792cbf2          ← 结构指纹，schema 一变就对不上，防错位
 lang=zh
 scale=167                ← 按分辨率算出来的默认缩放（1600p → 167%）
 accent=#4D7DFF

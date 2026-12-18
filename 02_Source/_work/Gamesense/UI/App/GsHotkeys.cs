@@ -52,6 +52,13 @@ namespace Gamesense.UI
             Map[key] = e;
         }
 
+        public static Entry Find(string key)
+        {
+            if (string.IsNullOrEmpty(key)) return null;
+            Entry e;
+            return Map.TryGetValue(key, out e) ? e : null;
+        }
+
         public static KeyCode ParseKey(string s)
         {
             if (string.IsNullOrEmpty(s)) return KeyCode.None;
