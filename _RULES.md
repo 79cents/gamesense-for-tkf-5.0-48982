@@ -104,3 +104,13 @@
     对不上会被整份拒绝加载。重算走
     `python _offlinecheck\gen_cfg.py 02_Source\_work\Gamesense\Resources\ui_schema.json --write 02_Source\_work\Gamesense\Resources\default.cfg`，
     再用 `--check` 确认，然后复制一份给 `safe.cfg`。只改文案不动结构时指纹不变，不用重算。
+
+26. **自测脚本别写得像下载器，别丢 `%TEMP%`**：2026-12-17 那次
+    `%TEMP%\gs_test.ps1` 被火绒判成 `HEUR:TrojanDownloader/PS.NetLoader.ae` 直接删除
+    （脚本本身只是起 SPT.Server 然后往 `127.0.0.1:6969` POST 测试请求，纯粹误报）。
+    触发点是几个特征挤在一个文件里：`Invoke-WebRequest` 外联 + 自己做的字节编码/乱序循环
+    （看着像解码器）+ `Start-Process -WindowStyle Hidden` + 手写 `Cookie` 头。
+    从此：接口自测脚本一律写在 `_offlinecheck\` 里（可审计、带注释），不写 `%TEMP%`；
+    请求体编码这种“像加壳”的代码单独抽成一个有注释的函数文件，别和网络+起进程混在一起；
+    脚本跑完自己收尾（`Stop-Process` 掉拉起的 SPT.Server，删掉日志），不留后台进程。
+    真被误杀时会表现为“文件突然不存在 / 不是可识别的 cmdlet”，先查杀软日志再怀疑代码。
