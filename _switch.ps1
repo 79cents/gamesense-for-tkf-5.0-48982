@@ -52,6 +52,28 @@ New-Item -ItemType Directory -Force -Path $plug | Out-Null
 Copy-Item $dll $plug
 if (Test-Path $pdb) { Copy-Item $pdb $plug }
 
+# 运行时资源：图标 / 物品清单 / 音效 / 地图底图。
+# 上面把两个插件目录整个删掉了 —— 资源也在里面，不补回来地图就是空白、图标全丢。
+# 资源与版本无关（两个版本用同一份），统一从 D:\Gamesense\_assets 取；
+# 那份目录不入库，由 _mapbuild 生成，发布时由 _package.ps1 打进压缩包。
+$assets = 'D:\Gamesense\_assets'
+$assetNote = '缺少 _assets，资源没补（地图会空白）'
+if (Test-Path $assets) {
+    $copied = 0
+    foreach ($n in 'images', 'sounds', 'maps') {
+        $s = Join-Path $assets $n
+        if (Test-Path $s) {
+            Copy-Item $s -Destination $plug -Recurse -Force
+            $copied += (Get-ChildItem $s -Recurse -File).Count
+        }
+    }
+    $items = Join-Path $assets 'Items.json'
+    if (Test-Path $items) { Copy-Item $items $plug -Force; $copied++ }
+    $assetNote = "已补资源 $copied 个文件"
+} else {
+    Write-Warning "  $assets 不存在：装完地图会空白、感知图标缺失"
+}
+
 # 归档：同版本号已有目录就不再建 —— 历史目录带叙事后缀（0.4.6-autosave），
 # 光看 $ver 判断会另建一个 0.4.6 造成两份
 $arcRoot = Join-Path $pick.Root '03_Build\Gamesense'
@@ -79,6 +101,7 @@ $hash = (Get-FileHash $dst).Hash
 Write-Output ""
 Write-Output "  [$($pick.Label)] v$ver 已上线"
 Write-Output ("    dll   " + (Get-Item $dst).Length + " B   " + $hash.Substring(0, 16))
+Write-Output ("    资源  " + $assetNote)
 Write-Output "    cfg   $cfg"
 Write-Output "    归档  $arc"
 Write-Output ""
