@@ -25,6 +25,7 @@ namespace Gamesense.UI
             { "Loot", "物资" },
             { "World", "世界" },
             { "Sense", "感知" },
+            { "Vision", "视觉" },
             { "Crosshair", "准星" },
             { "Misc", "杂项" },
             { "Configs", "配置" },

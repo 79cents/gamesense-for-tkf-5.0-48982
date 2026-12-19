@@ -18,8 +18,9 @@ public sealed class GamesenseRouter : StaticRouter
         GiveMailService giveMailService,
         ItemCatalogService itemCatalog,
         LiveFleaPriceStore fleaStore,
-        PurchaseFirService purchaseFir)
-        : base(jsonUtil, BuildRoutes(logger, giveMailService, itemCatalog, fleaStore, purchaseFir))
+        PurchaseFirService purchaseFir,
+        FleaSettingsService fleaSettings)
+        : base(jsonUtil, BuildRoutes(logger, giveMailService, itemCatalog, fleaStore, purchaseFir, fleaSettings))
     {
     }
 
@@ -54,7 +55,8 @@ public sealed class GamesenseRouter : StaticRouter
         GiveMailService giveMailService,
         ItemCatalogService itemCatalog,
         LiveFleaPriceStore fleaStore,
-        PurchaseFirService purchaseFir)
+        PurchaseFirService purchaseFir,
+        FleaSettingsService fleaSettings)
     {
         return new List<RouteAction>
         {
@@ -85,8 +87,14 @@ public sealed class GamesenseRouter : StaticRouter
                     {
                         var view = fleaStore.BuildView();
                         purchaseFir.Fill(view);
+                        fleaSettings.Fill(view);
                         return Task.FromResult(Json(view));
                     })),
+
+            new RouteAction<FleaSettingsPayload>("/gamesense/flea/settings",
+                (url, info, sessionId, output, ct) =>
+                    GuardAsync("/gamesense/flea/settings", logger, () =>
+                        Task.FromResult(Json(fleaSettings.ApplyOrGet(info ?? new FleaSettingsPayload()))))),
 
             new RouteAction<FleaLiveSyncPayload>("/gamesense/flea/config",
                 (url, info, sessionId, output, ct) =>
@@ -103,6 +111,19 @@ public sealed class GamesenseRouter : StaticRouter
                     {
                         var res = await fleaStore.SyncAsync(info?.Lang, ct);
                         return Json(res);
+                    })),
+
+            new RouteAction<FleaLiveSyncPayload>("/gamesense/flea/prices",
+                (url, info, sessionId, output, ct) =>
+                    GuardAsync("/gamesense/flea/prices", logger, () =>
+                    {
+                        var prices = fleaStore.GetPriceSnapshot();
+                        return Task.FromResult(Json(new FleaPricesResponse
+                        {
+                            Ok = true,
+                            Count = prices.Count,
+                            Prices = prices
+                        }));
                     })),
 
             new RouteAction<PurchaseFirPayload>("/gamesense/purchase/fir",

@@ -19,6 +19,7 @@ namespace Gamesense.UI
         Image _fill, _dot;
         TextMeshProUGUI _valTxt;
         float _prevVal;
+        float _sentVal;
         bool _edgeHit;
         bool _dragging;
 
@@ -90,6 +91,7 @@ namespace Gamesense.UI
             s._valTxt = vtxt;
 
             s._prevVal = s.Val;
+            s._sentVal = s.Val;
             s.ApplyVisual(s.Val, false);
 
             // 拖动热区：比 3px 轨道大一圈，方便点
@@ -120,16 +122,25 @@ namespace Gamesense.UI
             {
                 if (_dragging) UpdateFromPointer(e);
             };
-            ptr.UpE = e =>
-            {
-                if (!_dragging) return;
-                _dragging = false;
-                Changed?.Invoke(Val);
-            };
+            ptr.UpE = e => FinishDrag();
+            ptr.EndDragE = e => FinishDrag();
             ptr.Exit = () =>
             {
-                // 指针移出但仍在拖：靠 UpE 收尾，这里不动值
+                // 指针移出但仍在拖：靠 EndDragE 收尾，这里不动值
             };
+        }
+
+        void FinishDrag()
+        {
+            if (!_dragging) return;
+            _dragging = false;
+            // 松手时兜底一次：即使抬在滑条热区外（自定义输入模块只在按下目标上派发 EndDrag），
+            // 也要保证当前值已经写回并刷新一次
+            if (!Mathf.Approximately(Val, _sentVal))
+            {
+                _sentVal = Val;
+                Changed?.Invoke(Val);
+            }
         }
 
         void UpdateFromPointer(PointerEventData e)
@@ -153,6 +164,9 @@ namespace Gamesense.UI
             if (Mathf.Approximately(v, Val)) return;
             Val = v;
             ApplyVisual(v, false);
+            // 拖动过程中就写回并通知（原来只在松手时通知，且松到滑条外时根本收不到 Up）
+            _sentVal = v;
+            Changed?.Invoke(v);
         }
 
         public void ApplyVisual(float v, bool animate)
@@ -195,6 +209,7 @@ namespace Gamesense.UI
         {
             _prevVal = Val;
             Val = Mathf.Clamp(v, Min, Max);
+            _sentVal = Val;
             ApplyVisual(Val, animate);
         }
 

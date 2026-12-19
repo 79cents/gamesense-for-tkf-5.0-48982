@@ -44,6 +44,7 @@ namespace Gamesense.UI
         public static readonly List<EspEntity> Entities = new List<EspEntity>();
         public static readonly List<LootMark> Loot = new List<LootMark>();
         public static bool InRaid => false;
+        public static bool InHideout => false;
         public static string LocationId => "";
         public static Vector3 MyPos => Vector3.zero;
         public static float MyYaw => 0f;
@@ -96,6 +97,7 @@ namespace Gamesense.UI
         public static readonly List<LootMark> Loot = new List<LootMark>(256);
 
         public static bool InRaid { get; private set; }
+        public static bool InHideout { get; private set; }
         public static string LocationId { get; private set; } = "";
         public static Vector3 MyPos { get; private set; }
         public static float MyYaw { get; private set; }
@@ -118,6 +120,7 @@ namespace Gamesense.UI
         {
             Entities.Clear();
             InRaid = false;
+            InHideout = false;
             LocationId = "";
 
             GameWorld w;
@@ -131,6 +134,19 @@ namespace Gamesense.UI
             if (me == null) { _me = null; return; }
 
             _me = me;
+
+            // 藏身处也是 GameWorld，但不是战局：把 InRaid 置 false，避免 ESP/自瞄/雷达/战局 HUD
+            // 在藏身处里也每帧/每 0.1 秒扫描实体与地面战利品，白烧 CPU。
+            bool isHideout = false;
+            try { isHideout = w.TryCast<HideoutGameWorld>() != null; } catch { isHideout = false; }
+            if (isHideout)
+            {
+                InRaid = false;
+                InHideout = true;
+                LocationId = "";
+                return;
+            }
+
             InRaid = true;
 
             try { LocationId = w.LocationId != null ? w.LocationId.ToString() : ""; } catch { }

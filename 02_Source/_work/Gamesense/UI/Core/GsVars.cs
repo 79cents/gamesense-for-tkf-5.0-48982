@@ -76,6 +76,19 @@ namespace Gamesense.UI
             return r != null ? r.Val : def;
         }
 
+        public static string Str(string key, string def)
+        {
+            var r = Get(key);
+            return r != null && !string.IsNullOrEmpty(r.File) ? r.File : def;
+        }
+
+        /// 颜色行（Dot/col）当前存的 hex，例如 "#3DE08A"
+        public static string Col(string key, string def)
+        {
+            var r = Get(key);
+            return r != null && !string.IsNullOrEmpty(r.Col) ? r.Col : def;
+        }
+
         public static int I(string key, int def)
         {
             var r = Get(key);

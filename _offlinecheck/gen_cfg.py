@@ -12,13 +12,13 @@
       重写（safe.cfg 与它内容一致，写完直接复制一份）
 
 对应关系：
-  RowKind { Switch=0, Slider=1, Combo=2, Act=3, Dot=4, Plain=5, Note=6 }
+  RowKind { Switch=0, Slider=1, Combo=2, Act=3, Dot=4, Plain=5, Note=6, Audio=7 }
   指纹只喂 数量 与 控件类型，不看文案；键是 page.block.col.card.row 五级索引。
 """
 import json
 import sys
 
-KIND = {'switch': 0, 'slider': 1, 'combo': 2, 'act': 3, 'dot': 4, 'plain': 5, 'note': 6}
+KIND = {'switch': 0, 'slider': 1, 'combo': 2, 'act': 3, 'dot': 4, 'plain': 5, 'note': 6, 'audio': 7}
 HEADER = '# Gamesense config v1'
 PRIME = 16777619
 
@@ -59,6 +59,8 @@ def encode(r):
         return num(r.get('val', 0))
     if t == 'dot':
         return r.get('col') or ''
+    if t == 'audio':
+        return r.get('file') or ''
     if t == 'combo':
         if r.get('multi'):
             return ''.join('1' if c else '0' for c in (r.get('checked') or []))

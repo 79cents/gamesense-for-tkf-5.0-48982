@@ -120,6 +120,10 @@ namespace Gamesense.UI
             GsSense.Init();
             GsCabinet.Init();
             GsFlea.Init();
+            GsVisual.Init();
+            GsFps.Init();
+            GsAmmoHud.Init();
+            GsRaidValue.Init();
 
             var _ = GsHotkeys.Inst;              // 绑定按键的运行时派发（菜单关着也生效）
             Debug.Log("[Gamesense] UI 就绪：" + schema.Pages.Count + " 页 / " + schema.Tabs.Count + " tab"
@@ -168,8 +172,21 @@ namespace Gamesense.UI
             // 连锁开抽屉：自动搜索链（面板没开时空转）
             GsCabinet.Tick(Time.unscaledDeltaTime);
 
-            // 跳蚤市场快捷上架 / 快捷出售：悬停一键上架 / 按住显示价格 / 右键出售
+            // 跳蚤市场快捷上架：悬停一键上架 / 按住显示价格
             GsFlea.Tick(Time.unscaledDeltaTime);
+
+            // 视觉页：FOV 开关/滑条与第三人称相机
+            GsVisual.Tick(Time.unscaledDeltaTime);
+
+            // 视觉页：帧率显示（角落 FPS 文本）
+            GsFps.Tick(Time.unscaledDeltaTime);
+            GsTraderScroll.Tick(Time.unscaledDeltaTime);
+            GsSearchEnh.Tick(Time.unscaledDeltaTime);
+            GsItemTint.Tick(Time.unscaledDeltaTime);
+            GsAmmoHud.Tick(Time.unscaledDeltaTime);
+            GsChams.Tick(Time.unscaledDeltaTime);
+            GsRaidValue.Tick(Time.unscaledDeltaTime);
+            GsQuickDeposit.Tick(Time.unscaledDeltaTime);
 
             // 启动动画期间不响应呼出键和 Esc：窗口这时候是关着的，
             // 让它中途弹出来会和动画的淡出叠在一起。
@@ -192,12 +209,14 @@ namespace Gamesense.UI
             if (Input.GetKeyDown(KeyCode.Escape))
             {
                 if (GsCtxMenu.IsCapturing) return;                              // 右键小菜单正在等按键
+                if (GsKeyCap.IsCapturing) return;                               // 弹层内嵌胶囊正在等按键（它自己处理 Esc）
                 if (Time.unscaledTime - GsKeybinds.LastEscAt < 0.05f) return;   // Esc 刚被快捷键窗口用来取消等待
                 if (GsItemBrowser.IsOpen) { GsItemBrowser.Hide(); return; }    // 物品浏览窗层序最高，先关它
                 if (GsPopup.IsOpen) { GsPopup.Hide(); return; }
                 if (GsCtxMenu.IsOpen) { GsCtxMenu.Hide(); return; }
                 if (GsKeybinds.IsOpen) { GsKeybinds.Hide(); return; }
                 if (GsSettings.IsOpen) { GsSettings.Hide(); return; }
+                if (GsColorPop.IsOpen) { GsColorPop.Hide(); return; }
                 if (GsGearPop.IsOpen) { GsGearPop.Hide(); return; }
                 if (GsAxisPop.IsOpen) { GsAxisPop.Hide(); return; }
                 if (GsEspPreview.CloseTopLayer()) return;
@@ -211,6 +230,9 @@ namespace Gamesense.UI
             // EFT 的 CursorController 每帧都会把光标锁回准星。只在开窗那一刻设一次会被它盖掉，
             // 表现就是菜单弹出来了、鼠标却拖不动点不着。所以在帧末持续压住，直到窗口关闭。
             if (!GsBootstrap.Ready) return;
+
+            // 视野压在帧末：相机位姿和游戏自己的 FOV 重算都跑完，这里写才不会被盖掉
+            GsVisual.LateTick();
 
             // ESP 跟着帧末走：这一帧的相机矩阵已经算完，画出来的框不会慢一帧。
             // 菜单开不开都画，只是菜单 sortingOrder 更高会把它压住。

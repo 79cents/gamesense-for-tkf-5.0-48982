@@ -321,7 +321,30 @@ namespace Gamesense.UI
                         if (Multi)
                         {
                             while (Checked.Count < Opts.Count) Checked.Add(false);
-                            Checked[ii] = !Checked[ii];
+                            // 第一项是「All」的多选：All 作为全选开关，勾/取消任一子项时自动同步 All
+                            bool hasAll = Opts.Count > 1 && string.Equals(Opts[0], "All", StringComparison.OrdinalIgnoreCase);
+                            if (hasAll)
+                            {
+                                if (ii == 0)
+                                {
+                                    bool allOn = true;
+                                    for (int k = 1; k < Opts.Count; k++)
+                                        if (k >= Checked.Count || !Checked[k]) { allOn = false; break; }
+                                    for (int k = 0; k < Opts.Count; k++) Checked[k] = !allOn;
+                                }
+                                else
+                                {
+                                    Checked[ii] = !Checked[ii];
+                                    bool allOn = true;
+                                    for (int k = 1; k < Opts.Count; k++)
+                                        if (!Checked[k]) { allOn = false; break; }
+                                    Checked[0] = allOn;
+                                }
+                            }
+                            else
+                            {
+                                Checked[ii] = !Checked[ii];
+                            }
                             Refresh();
                             OnMultiChanged?.Invoke();
                             // 多选原地刷新，弹层保持打开，勾可以一项项累加
@@ -346,8 +369,16 @@ namespace Gamesense.UI
             if (Multi)
             {
                 var parts = new List<string>();
-                for (int i = 0; i < Opts.Count && i < Checked.Count; i++)
-                    if (Checked[i]) parts.Add(GsI18n.Opt(Opts[i]));
+                bool hasAll = Opts.Count > 1 && string.Equals(Opts[0], "All", StringComparison.OrdinalIgnoreCase);
+                if (hasAll && Checked.Count > 0 && Checked[0])
+                {
+                    parts.Add(GsI18n.Opt(Opts[0]));
+                }
+                else
+                {
+                    for (int i = hasAll ? 1 : 0; i < Opts.Count && i < Checked.Count; i++)
+                        if (Checked[i]) parts.Add(GsI18n.Opt(Opts[i]));
+                }
                 if (parts.Count == 0)
                     _txt.text = GsI18n.Opt(string.IsNullOrEmpty(Empty) ? "Select" : Empty);
                 else if (Compact && parts.Count > 2)

@@ -80,6 +80,10 @@ namespace Gamesense.UI
                 case "setRows": Ping(L("Stash rows updated", "仓库行数已更新")); return;
                 case "flLiveSync": GsFleaLive.Sync(); return;
                 case "flLiveStatus": GsFleaLive.Status(); return;
+
+                // 视觉页：FOV 恢复默认；第三人称单独绑键
+                case "foReset": GsVisual.ResetFov(); return;
+                case "bindTp": GsKeybinds.OpenFor("tpToggle", r.Text, "Visual / Third Person"); return;
             }
 
             Ping(L("Done", "已执行"));

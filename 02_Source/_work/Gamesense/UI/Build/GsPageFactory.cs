@@ -189,7 +189,7 @@ namespace Gamesense.UI
             view._gear = onGear;
             view._axis = onAxis;
 
-            bool compact = page.Id == "world";
+            bool compact = false;   // 原 world 页已并入杂项·事件；杂项沿用常规卡片高度
             float headH = 0f;
 
             // ---------- 子页签 ----------
@@ -260,6 +260,7 @@ namespace Gamesense.UI
                 // 列宽按这一块实际的列数算。原来写死两列，三列的块第三列会被摆到可视区外
                 int nc = (blk.Cols != null && blk.Cols.Count > 0) ? blk.Cols.Count : 1;
                 float colW = Mathf.Floor((w - GsTheme.ColGap * (nc - 1)) / nc);
+                var colCards = AutoBalance(blk, colW, compact);
 
                 var sc = GsScroll.Create(root, 0f, headH, w, contentH, 4f);
                 view.Scrolls.Add(sc);
@@ -274,7 +275,7 @@ namespace Gamesense.UI
                     var cd = new ColData
                     {
                         Rt = colRt,
-                        Cards = blk.Cols[ci],
+                        Cards = colCards[ci],
                         BlockLocked = blk.Locked,
                         Compact = compact,
                         W = colW,
@@ -316,6 +317,46 @@ namespace Gamesense.UI
             });
 
             return view;
+        }
+
+        /// 自动排版：按卡片真实高度把最高的那列末尾几张挪到最短列，消除一列到底、一列大片留白的别扭观感。
+        /// 空列不参与（准星子页右列是留给预览舞台的），原本就均衡的块保持原样不动。
+        static List<List<CardDef>> AutoBalance(BlockDef blk, float colW, bool compact)
+        {
+            int nc = blk.Cols.Count;
+            var res = new List<List<CardDef>>(nc);
+            for (int i = 0; i < nc; i++) res.Add(new List<CardDef>(blk.Cols[i]));
+            if (nc < 2) return res;
+            for (int i = 0; i < nc; i++) if (res[i].Count == 0) return res;
+
+            var h = new float[nc];
+            for (int i = 0; i < nc; i++)
+            {
+                float sum = 0f;
+                for (int k = 0; k < res[i].Count; k++)
+                {
+                    float ch = GsCardFactory.EstimateHeight(res[i][k], colW, compact, blk.Locked || res[i][k].Locked);
+                    sum += ch + (k > 0 ? GsTheme.CardGap : 0f);
+                }
+                h[i] = sum;
+            }
+            for (int step = 0; step < 8; step++)
+            {
+                int hi = 0, lo = 0;
+                for (int i = 1; i < nc; i++) { if (h[i] > h[hi]) hi = i; if (h[i] < h[lo]) lo = i; }
+                float spread = h[hi] - h[lo];
+                if (spread < 40f || res[hi].Count <= 1) break;
+                var last = res[hi][res[hi].Count - 1];
+                float lh = GsCardFactory.EstimateHeight(last, colW, compact, blk.Locked || last.Locked) + GsTheme.CardGap;
+                float newHi = h[hi] - lh;
+                float newLo = h[lo] + GsCardFactory.EstimateHeight(last, colW, compact, blk.Locked || last.Locked);
+                float newSpread = Mathf.Abs(newHi - newLo);
+                if (newSpread >= spread - 1f) break;      // 挪了更歪就不挪
+                res[hi].RemoveAt(res[hi].Count - 1);
+                res[lo].Add(last);
+                h[hi] = newHi; h[lo] = newLo;
+            }
+            return res;
         }
 
         static float Measure(string s, float fs)

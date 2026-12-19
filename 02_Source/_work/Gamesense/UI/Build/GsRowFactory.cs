@@ -1,6 +1,7 @@
 // GsRowFactory.cs — 一行。对应 .row / .wr / .slider-row
 // 排布：label 占左侧剩余宽度，右侧控件从右往左依次 [chev][switch/combo/act/slider][gear][dot]
 using System;
+using System.Collections.Generic;
 using TMPro;
 using UnityEngine;
 using UnityEngine.EventSystems;
@@ -109,8 +110,12 @@ namespace Gamesense.UI
                 case RowKind.Combo:
                     rightW = compact ? ComboWidth(r, fs, true) : Mathf.Max(GsTheme.ComboMinW, ComboWidth(r, fs, false));
                     break;
-                case RowKind.Act: actW = ActWidth(labelTextForAct(r), rt); rightW = actW; break;
+                case RowKind.Act:
+                    if (r.Oval) rightW = GsTheme.SwitchW;
+                    else { actW = ActWidth(labelTextForAct(r), rt); rightW = actW; }
+                    break;
                 case RowKind.Dot: rightW = GsTheme.DotSize; break;
+                case RowKind.Audio: rightW = 112f + 6f + 24f; break;
                 case RowKind.Slider:
                     sliderW = compact ? GsTheme.WrSliderW : 0f;   // 0 表示后面按剩余算
                     rightW = compact ? (sliderW + gap + valW) : valW;
@@ -181,7 +186,7 @@ namespace Gamesense.UI
                         onChanged?.Invoke(r);
                     });
                     sw.name = "sw_" + r.Key;
-                    if (bindable) GsHotkeys.Register(r.Key, new GsHotkeys.Entry { Kind = r.Kind, Sw = sw, Row = r });
+                    if (bindable) GsHotkeys.Register(r.Key, new GsHotkeys.Entry { Kind = r.Kind, Sw = sw, Label = lab, Row = r });
                     right -= gap;
                     break;
                 }
@@ -213,11 +218,19 @@ namespace Gamesense.UI
                 }
                 case RowKind.Act:
                 {
-                    string actLabel = GsI18n.T(r.ActKey, string.IsNullOrEmpty(r.ActText) ? r.Act : r.ActText);
-                    float aw = actW > 0f ? actW : ActWidth(actLabel, rt);
-                    right -= aw;
                     var rr = r;
-                    GsMisc.Act(rt, right + aw, cy, actLabel, () => onAct(rr));
+                    if (r.Oval)
+                    {
+                        right -= GsTheme.SwitchW;
+                        GsMisc.OvalBtn(rt, right + GsTheme.SwitchW, cy, () => onAct(rr));
+                    }
+                    else
+                    {
+                        string actLabel = GsI18n.T(r.ActKey, string.IsNullOrEmpty(r.ActText) ? r.Act : r.ActText);
+                        float aw = actW > 0f ? actW : ActWidth(actLabel, rt);
+                        right -= aw;
+                        GsMisc.Act(rt, right + aw, cy, actLabel, () => onAct(rr));
+                    }
                     if (bindable && r.Key != "snPulse" && r.Key != "flHold")
                         GsHotkeys.Register(r.Key, new GsHotkeys.Entry { Kind = r.Kind, OnTab = () => onAct(rr), Row = r });
                     right -= gap;
@@ -229,6 +242,75 @@ namespace Gamesense.UI
                     Color c = GsTheme.Accent;
                     GsTheme.TryHex(r.Bg, out c);
                     GsMisc.Dot(rt, right, cy, c, () => onChanged?.Invoke(r));
+                    right -= gap;
+                    break;
+                }
+                case RowKind.Audio:
+                {
+                    string cur = r.File ?? "";
+                    right -= 24f;
+                    var playBtn = GsUI.Panel(rt, "ap", right, cy - 12f, 24f, 24f,
+                                             GsTheme.AccentA(0.10f), 5,
+                                             new Color(GsTheme.Accent.r, GsTheme.Accent.g, GsTheme.Accent.b, 0.28f), 1f);
+                    playBtn.raycastTarget = true;
+                    var playTx = GsUI.TxtIn(playBtn.rectTransform, "t", "▶", 10.5f, GsTheme.AccentHi,
+                                            TextAlignmentOptions.Center);
+                    var pp = playBtn.gameObject.AddComponent<GsPointer>();
+                    pp.Enter = () => { playTx.color = Color.white; };
+                    pp.Exit = () => { playTx.color = GsTheme.AccentHi; };
+                    pp.ClickE = _ =>
+                    {
+                        string f = r.File;
+                        if (string.IsNullOrEmpty(f)) return;
+                        GsSound.PlayFile(f, GsSound.VolumeOf(r.VolK, 60f));
+                    };
+                    right -= 6f;
+                    float bw = 112f;
+                    right -= bw;
+                    var fileBtn = GsUI.Panel(rt, "af", right, cy - 12f, bw, 24f,
+                                             GsTheme.Hex("#0C0F16"), 5,
+                                             new Color(1f, 1f, 1f, 0.10f), 1f);
+                    fileBtn.raycastTarget = true;
+                    var fileTx = GsUI.TxtIn(fileBtn.rectTransform, "t", cur, 11f, GsTheme.TextSoft,
+                                            TextAlignmentOptions.Left, 8f, 0f, 8f, 0f);
+                    fileTx.enableWordWrapping = false;
+                    fileTx.overflowMode = TextOverflowModes.Ellipsis;
+                    var fp = fileBtn.gameObject.AddComponent<GsPointer>();
+                    fp.Enter = () => { fileTx.color = GsTheme.Text; };
+                    fp.Exit = () => { fileTx.color = GsTheme.TextSoft; };
+                    var fileAnchor = fileBtn.rectTransform;
+                    fp.ClickE = _ =>
+                    {
+                        var items = new List<GsOptItem>();
+                        var files = GsSound.ListFiles();
+                        string now = r.File;
+                        if (!string.IsNullOrEmpty(now) && !files.Contains(now)) files.Insert(0, now);
+                        for (int fi = 0; fi < files.Count; fi++)
+                        {
+                            string fn = files[fi];
+                            items.Add(new GsOptItem
+                            {
+                                Text = fn,
+                                Sel = string.Equals(fn, now, StringComparison.OrdinalIgnoreCase),
+                                Click = () =>
+                                {
+                                    r.File = fn;
+                                    fileTx.text = GsFonts.Sanitize(fn);
+                                    GsSound.ClearCache();
+                                    GsPopup.Hide();
+                                    GsSound.PlayFile(fn, GsSound.VolumeOf(r.VolK, 60f));
+                                    onChanged?.Invoke(r);
+                                }
+                            });
+                        }
+                        items.Add(new GsOptItem
+                        {
+                            Text = GsI18n.T("audioOpenFolder", "打开音效文件夹…"),
+                            Sel = false,
+                            Click = () => { GsPopup.Hide(); GsSound.OpenFolder(); }
+                        });
+                        GsPopup.Show(fileAnchor, items, Mathf.Max(180f, bw), 28f);
+                    };
                     right -= gap;
                     break;
                 }
@@ -279,7 +361,7 @@ namespace Gamesense.UI
             float tw = probe.GetPreferredValues(label, 0f, 0f).x;
             probe.gameObject.SetActive(false);
             UnityEngine.Object.Destroy(probe.gameObject);
-            return Mathf.Ceil(tw + 22f);
+            return Mathf.Ceil(tw + 30f);
         }
 
         static float ComboWidth(RowDef r, float fs, bool compact)

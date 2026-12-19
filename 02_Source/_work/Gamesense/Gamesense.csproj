@@ -8,7 +8,7 @@
     <CheckForOverflowUnderflow>False</CheckForOverflowUnderflow>
     <GenerateAssemblyInfo>True</GenerateAssemblyInfo>
     <RootNamespace>Gamesense</RootNamespace>
-    <Version>0.4.7</Version>
+    <Version>0.4.8</Version>
     <!-- 署名与文件属性：GenerateAssemblyInfo 打开后这些会写进 dll 的元数据 -->
     <Authors>79c1nt</Authors>
     <Company>79c1nt</Company>
@@ -45,6 +45,9 @@
     </Reference>
     <Reference Include="Il2Cppmscorlib">
       <HintPath>$(GameRoot)\BepInEx\interop\Il2Cppmscorlib.dll</HintPath>
+    </Reference>
+    <Reference Include="Il2CppSystem.Core">
+      <HintPath>$(GameRoot)\BepInEx\interop\Il2CppSystem.Core.dll</HintPath>
     </Reference>
     <Reference Include="Assembly-CSharp">
       <HintPath>$(GameRoot)\BepInEx\interop\Assembly-CSharp.dll</HintPath>

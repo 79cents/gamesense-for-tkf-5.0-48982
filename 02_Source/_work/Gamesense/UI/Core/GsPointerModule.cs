@@ -99,6 +99,14 @@ namespace Gamesense.UI
             // ---- 拖拽：滑条 / 滚动区 / 窗口标题栏都靠它 ----
             if (_pressed != null && Input.GetMouseButton(_pressBtn))
                 ExecuteEvents.ExecuteHierarchy(_pressed, _data, ExecuteEvents.dragHandler);
+
+            // ---- 选中控件的键盘输入（搜索框 / 数量框等 TMP_InputField）----
+            // StandaloneInputModule 每帧都会给 currentSelectedGameObject 发 updateSelected，
+            // TMP_InputField.OnUpdateSelected 靠它读取 Event.PopEvent 里的键盘事件；
+            // 自己的模块原来没发这一步，输入框点进去也打不了字。
+            var sel = eventSystem.currentSelectedGameObject;
+            if (sel != null && sel.activeInHierarchy)
+                ExecuteEvents.Execute(sel, new BaseEventData(eventSystem), ExecuteEvents.updateSelectedHandler);
         }
 
         void HandleButton(PointerEventData.InputButton btn)
@@ -119,7 +127,10 @@ namespace Gamesense.UI
                 if (under == null) return;
                 _data.pointerPress = ExecuteEvents.GetEventHandler<IPointerDownHandler>(under);
                 _data.pointerDrag = ExecuteEvents.GetEventHandler<IDragHandler>(under);
-                eventSystem.SetSelectedGameObject(ExecuteEvents.GetEventHandler<ISelectHandler>(under));
+                // 只有左键才改变选中对象（跟原生一致）：点按钮/空白处会取消输入框选中，
+                // 点输入框自身则选中它；右键留给菜单，不要把输入焦点清掉。
+                if (btn == PointerEventData.InputButton.Left)
+                    eventSystem.SetSelectedGameObject(ExecuteEvents.GetEventHandler<ISelectHandler>(under));
                 ExecuteEvents.ExecuteHierarchy(under, _data, ExecuteEvents.pointerDownHandler);
                 ExecuteEvents.ExecuteHierarchy(under, _data, ExecuteEvents.initializePotentialDrag);
                 ExecuteEvents.ExecuteHierarchy(under, _data, ExecuteEvents.beginDragHandler);
@@ -146,7 +157,8 @@ namespace Gamesense.UI
             _pressed = null;
             _data.pointerPress = null;
             _data.pointerDrag = null;
-            eventSystem.SetSelectedGameObject(null);
+            // 不能在这里清空选中对象：鼠标抬起会紧接着把刚点中的 TMP_InputField 取消激活，
+            // 表现为输入框点得进去但马上失焦、一个字都改不了。
         }
     }
 }

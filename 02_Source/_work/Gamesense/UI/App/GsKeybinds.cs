@@ -108,25 +108,38 @@ namespace Gamesense.UI
                 });
         }
 
+        /// 保证某个功能在绑定表里有一条记录，没有就新建；供窗口和内嵌胶囊共用
+        public static KbBind EnsureBind(string funcKey, string funcName, string path)
+        {
+            if (string.IsNullOrEmpty(funcKey)) return null;
+            int idx = Binds.FindIndex(b => b != null && b.FuncKey == funcKey);
+            if (idx < 0)
+            {
+                var nb = new KbBind
+                {
+                    FuncKey = funcKey, FuncName = funcName ?? "", Path = path ?? "",
+                    Kind = RowKind.Switch, NewVal = true
+                };
+                Binds.Add(nb);
+                return nb;
+            }
+            var e = Binds[idx];
+            if (!string.IsNullOrEmpty(funcName)) e.FuncName = funcName;   // 语言可能切过
+            if (!string.IsNullOrEmpty(path)) e.Path = path;
+            return e;
+        }
+
         /// 右键某功能行：没有绑定就建一条空的，然后打开窗口
         public static void OpenFor(string funcKey, string funcName, string path)
         {
             if (string.IsNullOrEmpty(funcKey)) return;
-            int idx = Binds.FindIndex(b => b.FuncKey == funcKey);
-            if (idx < 0)
-            {
-                Binds.Add(new KbBind { FuncKey = funcKey, FuncName = funcName, Path = path ?? "" });
-            }
-            else
-            {
-                Binds[idx].FuncName = funcName;   // 语言可能切过
-                if (!string.IsNullOrEmpty(path)) Binds[idx].Path = path;
-            }
+            EnsureBind(funcKey, funcName, path);
             Show();
         }
 
         // ---------------------------------------------------------------- 构建
         bool _placed;
+        bool _userMoved;                   // 用户手动拖过位置：重算高度时保留拖动结果
 
         /// 首次显示时按 .kw-window 的 top:56px 贴顶居中；之后用户拖过就尊重拖动结果
         void PlaceTopOnce()
@@ -134,7 +147,21 @@ namespace Gamesense.UI
             if (_placed || _box == null) return;
             _placed = true;
             float h = _box.sizeDelta.y;
-            _box.anchoredPosition = new Vector2(0f, Screen.height * 0.5f - 56f - h * 0.5f);
+            var cr = ScreenRect();
+            _box.anchoredPosition = new Vector2(0f, Mathf.Max(0f, cr.height * 0.5f - TopGap - h * 0.5f));
+        }
+
+        /// 画布可见区域（本地单位）。Canvas 是 ConstantPixelSize，scaleFactor=UiScale 时
+        /// Screen.width/height 是像素，和 anchoredPosition 的单位对不上，直接用会把窗口顶出屏幕。
+        Rect ScreenRect()
+        {
+            try
+            {
+                var prt = _box != null ? _box.parent as RectTransform : null;
+                if (prt != null && prt.rect.width > 1f && prt.rect.height > 1f) return prt.rect;
+            }
+            catch { }
+            return new Rect(0f, 0f, Screen.width, Screen.height);
         }
 
         void Build()
@@ -189,10 +216,14 @@ namespace Gamesense.UI
                 if (!_drag || _box == null) return;
                 RectTransformUtility.ScreenPointToLocalPointInRectangle(cvRt, e.position, null, out var lp);
                 var p = lp + _dragOff;
-                p.x = Mathf.Clamp(p.x, -Screen.width * 0.5f + _box.sizeDelta.x * 0.5f, Screen.width * 0.5f - _box.sizeDelta.x * 0.5f);
-                p.y = Mathf.Clamp(p.y, -Screen.height * 0.5f + _box.sizeDelta.y * 0.5f, Screen.height * 0.5f - _box.sizeDelta.y * 0.5f);
+                var cr = ScreenRect();
+                float hx = Mathf.Max(0f, cr.width * 0.5f - _box.sizeDelta.x * 0.5f);
+                float hy = Mathf.Max(0f, cr.height * 0.5f - _box.sizeDelta.y * 0.5f);
+                p.x = Mathf.Clamp(p.x, -hx, hx);
+                p.y = Mathf.Clamp(p.y, -hy, hy);
                 _box.anchoredPosition = p;
                 _home = p;
+                _userMoved = true;
             };
             pd.UpE = e => _drag = false;
 
@@ -229,8 +260,27 @@ namespace Gamesense.UI
             if (_box == null) return;
             if (_title != null) _title.text = L("Keybinds", "快捷键");
 
-            float W = Mathf.Min(MaxW, Screen.width - SidePad);
+            var cr = ScreenRect();
+            float vbW = cr.width, vbH = cr.height;
+            float W = Mathf.Min(MaxW, vbW - SidePad);
             float bodyW = W - BodyPadL - BodyPadR;
+
+            // 内置绑定的显示名/分组跟着语言走（初始化时定死会停在旧语言）
+            for (int i = 0; i < Binds.Count; i++)
+            {
+                var b = Binds[i];
+                if (b == null) continue;
+                if (b.FuncKey == "tpToggle")
+                {
+                    b.FuncName = L("Visual: Third Person Toggle", "视觉：第三人称开关");
+                    b.Path = L("Visual / Third Person", "视觉 / 第三人称");
+                }
+                else if (b.FuncKey == "flHold")
+                {
+                    b.FuncName = L("Flea: Quick Offer in Menu (Hold)", "跳蚤：右键快捷上架（按住）");
+                    b.Path = L("Misc / Flea", "杂项 / 跳蚤市场");
+                }
+            }
 
             // 先按内容算高度
             var groups = GroupByPath();
@@ -238,14 +288,19 @@ namespace Gamesense.UI
             foreach (var g in groups)
                 contentH += PathH + CardPadT + CardPadB + HeadH + g.Value.Count * RowH + 6f;
 
-            float maxBody = Screen.height - 128f - BarH;
+            float maxBody = Mathf.Max(80f, vbH - 128f - BarH);
             float bodyH = Mathf.Max(60f, Mathf.Min(contentH, maxBody));
             float H = BarH + bodyH;
 
-            // 位置：top 56，水平居中
+            // 位置：默认贴顶居中；拖过就保留拖动位置；一律夹在画布可见范围内（按画布单位，不再用像素）
             _box.sizeDelta = new Vector2(W, H);
-            _box.anchoredPosition = new Vector2(0f, Screen.height * 0.5f - TopGap - H * 0.5f);
-            _home = _box.anchoredPosition;
+            float hx2 = Mathf.Max(0f, vbW * 0.5f - W * 0.5f);
+            float hy2 = Mathf.Max(0f, vbH * 0.5f - H * 0.5f);
+            Vector2 pos = _userMoved ? _box.anchoredPosition : new Vector2(0f, vbH * 0.5f - TopGap - H * 0.5f);
+            pos.x = Mathf.Clamp(pos.x, -hx2, hx2);
+            pos.y = Mathf.Clamp(pos.y, -hy2, hy2);
+            _box.anchoredPosition = pos;
+            _home = pos;
 
             // 标题条宽度跟随
             var bar = _box.Find("bar") as RectTransform;
@@ -342,16 +397,35 @@ namespace Gamesense.UI
             GsUI.TxtIn(fCell, "t", b.FuncName, 12.5f, GsTheme.Text, TextAlignmentOptions.Center);
             x += cw[0] + ColGap;
 
-            // 按键格 .kw-key
+            // 按键格：照着主菜单开关做成胶囊按钮（绑定=蓝点在右，未绑定=灰点在左），点击仍是改键
             bool waiting = _waitIdx == bi;
+            bool bound = !string.IsNullOrEmpty(b.Key);
             string keyText = waiting ? L("Press any key…", "按任意键…")
-                            : (string.IsNullOrEmpty(b.Key) ? L("Unbound", "未绑定") : b.Key);
-            var keyBg = GsUI.Panel(card, "k" + bi, x, y + (RowH - KeyH) * 0.5f, cw[1], KeyH,
-                                   waiting ? GsTheme.AccentA(0.13f) : GsTheme.Hex("#0C0F16"), 3,
-                                   waiting ? GsTheme.Accent : new Color(1f, 1f, 1f, 0.055f), 1f);
-            var keyTx = GsUI.TxtIn(keyBg.rectTransform, "t", keyText, 11.5f,
-                                   waiting ? GsTheme.AccentHi : GsTheme.TextSoft,
-                                   TextAlignmentOptions.Center);
+                            : (bound ? b.Key : L("Unbound", "未绑定"));
+            float capW = Mathf.Min(cw[1], 132f);
+            float capX = x + (cw[1] - capW) * 0.5f;
+            Color capFill = waiting ? GsTheme.AccentA(0.16f)
+                          : (bound ? new Color(GsTheme.Accent.r, GsTheme.Accent.g, GsTheme.Accent.b, 0.20f)
+                                   : GsTheme.Hex("#161A24"));
+            Color capBorder = waiting ? GsTheme.Accent
+                            : (bound ? new Color(GsTheme.Accent.r, GsTheme.Accent.g, GsTheme.Accent.b, 0.42f)
+                                     : new Color(1f, 1f, 1f, 0.07f));
+            Color knobCol = waiting ? GsTheme.AccentHi
+                          : (bound ? GsTheme.Accent : GsTheme.Hex("#555C6B"));
+            Color capTx = waiting ? GsTheme.AccentHi
+                        : (bound ? GsTheme.Text : GsTheme.TextDisabled);
+            var keyBg = GsUI.Panel(card, "k" + bi, capX, y + (RowH - KeyH) * 0.5f, capW, KeyH,
+                                   capFill, 13, capBorder, 1f);
+            var keyHolder = keyBg.rectTransform.parent as RectTransform;
+            var knobRt = GsUI.Place(keyHolder, "knob", bound || waiting ? capW - 4f - 18f : 4f, 4f, 18f, 18f);
+            var knob = knobRt.gameObject.AddComponent<Image>();
+            knob.sprite = GsSprites.Circle(18);
+            knob.color = knobCol;
+            knob.raycastTarget = false;
+            var keyTx = GsUI.TxtIn(keyHolder, "t", keyText, 11.5f, capTx,
+                                   TextAlignmentOptions.Center, 24f, 0f, 24f, 0f);
+            // GsUI.Panel 返回的填充图默认 raycastTarget=false，不打开的话整块点不到（点文字没反应）
+            keyBg.raycastTarget = true;
             var kp = keyBg.gameObject.AddComponent<GsPointer>();
             kp.ClickE = _ =>
             {
@@ -359,8 +433,15 @@ namespace Gamesense.UI
                 _waitAt = Time.unscaledTime;
                 Rebuild();
             };
-            kp.Enter = () => { if (!waiting) keyTx.color = GsTheme.Text; };
-            kp.Exit = () => { if (!waiting) keyTx.color = GsTheme.TextSoft; };
+            kp.RightE = _ =>
+            {
+                // 右键清空绑定（恢复「未绑定」）
+                if (_waitIdx == bi) _waitIdx = -1;
+                b.Key = ""; b.Code = KeyCode.None;
+                Rebuild();
+            };
+            kp.Enter = () => { if (!waiting) keyTx.color = bound ? Color.white : GsTheme.Text; };
+            kp.Exit = () => { if (!waiting) keyTx.color = capTx; };
             x += cw[1] + ColGap;
 
             // 模式
@@ -495,6 +576,11 @@ namespace Gamesense.UI
             if (Time.unscaledTime - _waitAt < 0.18f) return;
 
             if (Input.GetKeyDown(KeyCode.Escape)) { LastEscAt = Time.unscaledTime; _waitIdx = -1; Rebuild(); return; }
+            if (Input.GetKeyDown(KeyCode.Delete) || Input.GetKeyDown(KeyCode.Backspace))
+            {
+                var wb = Binds[_waitIdx];
+                wb.Key = ""; wb.Code = KeyCode.None; _waitIdx = -1; Rebuild(); return;
+            }
 
             // 鼠标键优先——用户要能把右键绑上去
             if (Input.GetMouseButtonDown(1)) { SetKey(Binds[_waitIdx], "MouseRight", KeyCode.Mouse1); return; }

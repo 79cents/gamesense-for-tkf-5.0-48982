@@ -486,6 +486,11 @@ public sealed class LiveFleaPriceStore(
         }
     }
 
+    public Dictionary<string, double> GetPriceSnapshot()
+    {
+        return TryReadSnapshot() ?? new Dictionary<string, double>();
+    }
+
     public FleaLiveView BuildView()
     {
         int count = _snapshotCount;

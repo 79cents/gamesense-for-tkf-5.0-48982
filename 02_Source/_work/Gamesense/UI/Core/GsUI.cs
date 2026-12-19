@@ -243,6 +243,13 @@ namespace Gamesense.UI
             sc.referencePixelsPerUnit = 100f;
             go.AddComponent<GraphicRaycaster>();
             _scalers.Add(sc);
+            // AddComponent 时 CanvasScaler 已经用默认 scaleFactor=1 跑过一次 OnEnable；
+            // 这里改完 UiScale 必须立刻再 Handle 一次，否则新画布的 localScale / 画布尺寸
+            // 要等到帧末才刷新。首次打开右键菜单、齿轮弹层、下拉、设置窗这类延迟创建的浮层时，
+            // 同一帧里按屏幕坐标定位会拿 scale=1 去算（菜单缩放到 150% 时直接偏 1.5 倍），
+            // 第二次再开画布已经刷新过才变准。和 SetUiScale 同一套强制刷新写法。
+            sc.enabled = false;
+            sc.enabled = true;
             return cv;
         }
 

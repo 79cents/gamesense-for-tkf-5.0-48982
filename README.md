@@ -14,11 +14,14 @@
 
 > 单人离线环境（SPT）自用 mod，**不支持正版联机塔科夫**。
 
-**状态：已可在游戏内运行。** 当前正式版 `0.4.7`（已合并测试版除战斗外的最新功能：ESP / 物资透视、
-骨骼与头圈对齐、重构并汉化的动态地图（撤离点 / 任务标点 / 楼层 / 自定义可拖动小地图 / 背包界面自动隐藏）、
-感知高亮与撤离点显示（支持按住/切换触发、图标大小调节）、连锁开抽屉、顶栏导出日志、
+**状态：已可在游戏内运行。** 当前正式版 `0.4.8`（已合并测试版除战斗外的最新功能：ESP / 物资透视、
+人物轮廓与人物高亮、骨骼与头圈对齐、重构并汉化的动态地图（撤离点 / 任务标点 / 楼层 / 自定义可拖动小地图 / 背包界面自动隐藏）、
+感知高亮与撤离点显示（支持按住/切换触发、图标大小调节、自定义音效文件与音量）、
+视野 FOV 覆盖与第三人称视角、帧率显示、物品背景下染、武器弹药 HUD、
+连锁开抽屉、搜索增强（尸体自动搜索 / 搜索中右键菜单）、移除灌木减速、
+跳蚤设置（解锁市场等级 / 黑名单 / 等级与弹药限制 / 挂单槽位 / 价格护栏）、
 跳蚤市场快捷出售（右键「出售跳蚤 / 出售商人」，商人自动取收购价最高者）、跳蚤实时行情、
-邮件给予（物品浏览 / 武器预设 / 装备包，需配套服务端 `Gamesense.Server`）等）。
+商人商品横向滚动、战局收益、修理增强、快速归仓、邮件给予（物品浏览 / 武器预设 / 装备包，需配套服务端 `Gamesense.Server`）等）。
 **正式版不包含战斗 / 自瞄相关功能**（无后坐、快速换弹、无限体力、连续装填、自瞄 / 静默 / 扳机 / 夜视等均只在测试版）。
 
 ---
@@ -27,8 +30,8 @@
 
 | 位置 | 内容 |
 | --- | --- |
-| dll 文件属性 → 详细信息 | 公司 `79c1nt`、版权 `Copyright © 2026 79c1nt`、文件版本 `0.4.7.0` |
-| 插件启动日志 | `[Gamesense] v0.4.7 by 79c1nt  配置目录：...` |
+| dll 文件属性 → 详细信息 | 公司 `79c1nt`、版权 `Copyright © 2026 79c1nt`、文件版本 `0.4.8.0` |
+| 插件启动日志 | `[Gamesense] v0.4.8 by 79c1nt  配置目录：...` |
 | 菜单 → 设置 → 关于 | 底部版权行 `Gamesense © 2026 79c1nt` |
 
 署名写在 `Gamesense.csproj` 的 `<Authors>` / `<Company>` / `<Copyright>`，
@@ -89,7 +92,7 @@ _backup              按时间戳的历史备份（不入库）
 |  | 正式版 | 测试版 |
 | --- | --- | --- |
 | 目录 | `D:\Gamesense` | `D:\gamesense-beta` |
-| 版本号 | `0.4.7` | `1.0.1-beta` |
+| 版本号 | `0.4.8` | `1.0.1-beta` |
 | BepInEx 显示名 | `Gamesense` | `Gamesense (Beta)` |
 | 配置根 | `%APPDATA%\Gamesense` | `%APPDATA%\Gamesense-beta` |
 | 源码 | **公开**（就是本仓库） | **不公开**，只发 dll |
@@ -101,7 +104,7 @@ _switch.ps1 main                                   # 换回正式版
 _sync.ps1 diff                                     # 列差异 + 核对两边身份
 _sync.ps1 b2m -Only '02_Source\_work\Gamesense\UI\App\GsXxx.cs' -Apply
                                                    # 只把验收通过的那个文件搬进正式版
-_sync.ps1 b2m -Version 0.4.7 -Apply                # 测试版整体验收通过，升正式版
+_sync.ps1 b2m -Version 0.4.8 -Apply                # 测试版整体验收通过，升正式版
 _stamp.ps1 -Target beta -Version 1.0.2beta         # 只改版本标识（会自动补连字符）
 ```
 
@@ -120,7 +123,7 @@ _stamp.ps1 -Target beta -Version 1.0.2beta         # 只改版本标识（会自
 - `_sync.ps1` 覆盖前先把目标目录的 `Plugin.cs` / `csproj` 留底，重打身份失败就还原，
   不留半身份的东西给人编译。
 - `_sync.ps1 diff` 每次都会打出两边的身份，任何一项相同就报警。
-- `Plugin.cs` 启动时**无条件**打一行 `[Gamesense] v0.4.7  配置目录：...`，
+- `Plugin.cs` 启动时**无条件**打一行 `[Gamesense] v0.4.8  配置目录：...`，
   装错 dll 时这是日志里唯一能一眼看出来的地方。
 
 想只更新验收过的功能，别用整目录覆盖 —— 用 `-Only` 点名文件，
@@ -129,17 +132,17 @@ beta 里没做完的功能就留在 beta。整目录覆盖（不带 `-Only`）�
 ## 数据驱动链路
 
 ```
-02_Source\_work\Gamesense\Resources\ui_schema.json   （唯一数据源：135,322 字节，
-        5 页 / 6 tab / 5 子页签 / 17 卡 / 77 行）
+02_Source\_work\Gamesense\Resources\ui_schema.json   （唯一数据源：186,214 字节，
+        6 页 / 7 tab / 7 子页签 / 25 卡 / 146 行）
         ↓  同步到
 06_Preview_Unity\Assets\Gamesense\Resources\ui_schema.json   （Unity 预览用）
-02_Source\_work\Gamesense\Resources\default.cfg / safe.cfg   （首部 schema=6792cbf2 指纹）
+02_Source\_work\Gamesense\Resources\default.cfg / safe.cfg   （首部 schema=09f59b59 指纹）
         ↓  嵌入 dll
 窗口画出来
 ```
 
 正式版的 `ui_schema.json` 已去掉 combat 页（战斗 / 自瞄不进正式版），
-结构指纹为 `6792cbf2`。`06_UI_Preview_Web\index.html` 是早期全量网页稿，仅作外观参考。
+结构指纹为 `09f59b59`。`06_UI_Preview_Web\index.html` 是早期全量网页稿，仅作外观参考。
 **C# 只管"控件怎么画"，不管"有哪些控件"；改界面结构必须同步重算指纹并重生成两份 cfg。**
 
 > 指纹是 FNV-1a：按 `页 → block → 列 → 卡 → 行` 依次喂入「数量」和「控件类型」，
@@ -230,7 +233,7 @@ Unity 预览工程需要 Unity 6000.5.7f1，并且要自备三个字体
 
 ```
 # Gamesense config v1
-schema=6792cbf2          ← 结构指纹，schema 一变就对不上，防错位
+schema=09f59b59          ← 结构指纹，schema 一变就对不上，防错位
 lang=zh
 scale=167                ← 按分辨率算出来的默认缩放（1600p → 167%）
 accent=#4D7DFF
@@ -245,14 +248,16 @@ accent=#4D7DFF
 
 ## 当前进度
 
-**插件本体**：44 个 .cs / 14,501 行，`net10.0`，引用游戏目录的 interop
+**插件本体**：65 个 .cs / 24,749 行，`net10.0`，引用游戏目录的 interop
 
-- `UI/Core`（13）主题、补间、贴图、字体、JSON、schema、i18n、布局工具箱、Dev/Vars/指针模块
-- `UI/Widgets`（6）开关、滑条、下拉、滚动、杂项、图标悬停
-- `UI/Build`（5）行 / 卡 / 页工厂、侧栏顶栏、准星预览台
-- `UI/App`（19）窗口、启动、浮层、设置、配置页、存档读写、自动保存、热键、
-  ESP、地图、世界实体快照、游戏动作、启动动画…
+- `UI/Core` 主题、补间、贴图、字体、JSON、schema、i18n、布局工具箱、Dev/Vars/指针模块
+- `UI/Widgets` 开关、滑条、下拉、滚动、杂项、图标悬停、键帽/胶囊键位
+- `UI/Build` 行 / 卡 / 页工厂、侧栏顶栏、准星预览台
+- `UI/App` 窗口、启动、浮层、设置、配置页、存档读写、自动保存、热键、
+  ESP / 人物高亮、地图、世界实体快照、游戏动作、启动动画、视觉 / 帧率 / 物品背景 /
+  弹药 HUD / 搜索增强 / 修理增强 / 快速归仓 / 战局收益 / 商人滚动 / 跳蚤设置等
 - `Resources`：`ui_schema.json`、`esp_model.raw`、`default.cfg`、`safe.cfg` 全部嵌入 dll
+- 服务端 `Gamesense.Server`：12 个 .cs / 2,011 行，独立编译为 `Gamesense.Server.dll`
 
 地图底图资源（`maps\`，约 180 MB）不进仓库：正式版放到
 `<游戏>\BepInEx\plugins\Gamesense\maps\`，或 `%APPDATA%\Gamesense\maps\`。

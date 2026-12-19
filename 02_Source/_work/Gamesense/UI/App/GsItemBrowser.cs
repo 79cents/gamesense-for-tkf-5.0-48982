@@ -12,7 +12,7 @@ namespace Gamesense.UI
     public class GsItemBrowser : MonoBehaviour
     {
         // ---------- 数据：照抄 index.html 的 IV_CATS / IV_ITEMS ----------
-        struct It { public string Cat, Name, Short, Letter, Tpl; }
+        struct It { public string Cat, Name, Short, Letter, Tpl, Search; }
 
         static readonly string[][] Cats =
         {
@@ -32,6 +32,7 @@ namespace Gamesense.UI
         const float W = 880f, H = 548f;
         const float BarH = 40f, CatW = 100f, ListW = 296f;
         const float CatRowH = 28f, ItemRowH = 40f;
+        const int RowPool = 16;      // 可视区 12.4 行 + 上下缓冲；只建这么多行控件，滚动复用
 
         static GsItemBrowser _inst;
         RectTransform _box;
@@ -43,7 +44,7 @@ namespace Gamesense.UI
         GsScroll _catsScroll, _listScroll;
         TMP_InputField _search, _qty;
         TextMeshProUGUI _dIco, _dName, _dId, _dText, _empty;
-        Image _dIcoBg;
+        Image _dIcoBg, _dIcoImg;
         Image _giveBg;
         TextMeshProUGUI _firTx;
         bool _fir = true;
@@ -53,6 +54,19 @@ namespace Gamesense.UI
         int _sel;
         readonly List<int> _view = new List<int>();
         bool _drag; Vector2 _dragOff;
+        string _itemsLang = null;
+
+        // 虚拟列表：固定 16 个行控件循环绑定当前可视区条目
+        readonly List<RectTransform> _rowRoots = new List<RectTransform>();
+        readonly List<Image> _rowBgs = new List<Image>();
+        readonly List<Image> _rowIcoImg = new List<Image>();
+        readonly List<TextMeshProUGUI> _rowLetter = new List<TextMeshProUGUI>();
+        readonly List<TextMeshProUGUI> _rowName = new List<TextMeshProUGUI>();
+        readonly List<TextMeshProUGUI> _rowSub = new List<TextMeshProUGUI>();
+        readonly List<int> _slotIdx = new List<int>();
+        bool _poolReady;
+        int _first = -2;
+        int _iconVer = -1;
 
         static string L(string en, string zh) => GsFonts.Sanitize(GsI18n.IsZh ? zh : en);
 
@@ -81,7 +95,9 @@ namespace Gamesense.UI
             _inst._box.gameObject.SetActive(true);
             _inst._box.SetAsLastSibling();
             _inst._cg.alpha = 0f;
-            _inst.ReloadItems();
+            // 列表缓存内存里：只有首次/切语言/上次失败才重新请求服务端（之前每次打开都同步拉 5000 条+重建 4 万个节点，必卡）
+            if (Items.Count == 0 || _inst._itemsLang != GsI18n.Lang || _loadErr != null)
+                _inst.ReloadItems();
             _inst.RebuildCats();
             _inst.RebuildList();
 
@@ -117,6 +133,10 @@ namespace Gamesense.UI
         // ---------------------------------------------------------------- 构建
         void Build()
         {
+            _poolReady = false;
+            _rowRoots.Clear(); _rowBgs.Clear(); _rowIcoImg.Clear();
+            _rowLetter.Clear(); _rowName.Clear(); _rowSub.Clear(); _slotIdx.Clear();
+            _first = -2; _iconVer = -1;
             var cv = GsUI.MakeCanvas("GsItemCanvas", 9450, transform);
             var root = (RectTransform)cv.transform;
 
@@ -244,6 +264,8 @@ namespace Gamesense.UI
             listSep.rectTransform.offsetMax = Vector2.zero;
 
             _listScroll = GsScroll.Create(_listHost, 6f, 6f, ListW - 12f, bodyH - 12f, 8f);
+            BuildListPool();
+            _listScroll.Moved = () => UpdateVisibleRows(false);
 
             // 右：详情
             float detailX = CatW + ListW;
@@ -257,6 +279,11 @@ namespace Gamesense.UI
             _dIcoBg.rectTransform.offsetMax = Vector2.zero;
             _dIcoBg.sprite = GsSprites.RoundRect(6);
             _dIcoBg.type = Image.Type.Sliced;
+            var dImgRt = GsUI.Fill(icoH, "img", 3f, 3f, 3f, 3f);
+            _dIcoImg = dImgRt.gameObject.AddComponent<Image>();
+            _dIcoImg.preserveAspect = true;
+            _dIcoImg.raycastTarget = false;
+            _dIcoImg.enabled = false;
             _dIco = GsUI.TxtIn(icoH, "t", "?", 20f, new Color(1f, 1f, 1f, 0.8f),
                                TextAlignmentOptions.Center);
 
@@ -299,6 +326,15 @@ namespace Gamesense.UI
                                     new Color(1f, 1f, 1f, 0.07f), 1f);
             var qh = qtyBox.rectTransform.parent as RectTransform;
             _qty = MakeInput(qh, "qin", "1", 12.5f, null, 9f, "1");
+            _qty.contentType = TMP_InputField.ContentType.IntegerNumber;
+            _qty.characterLimit = 3;
+            _qty.onEndEdit.AddListener(s =>
+            {
+                int n;
+                if (!int.TryParse(s ?? "", out n)) n = 1;
+                n = Mathf.Clamp(n, 1, 100);
+                _qty.SetTextWithoutNotify(n.ToString());
+            });
 
             // 标为「战局中发现」开关（默认开，点击切换）
             var firRt = GsUI.Place(_detailHost, "fir", 92f, footY, 150f, 28f);
@@ -383,7 +419,6 @@ namespace Gamesense.UI
         // ---------------------------------------------------------------- 分类列
         readonly System.Collections.Generic.List<Image> _catBgs = new System.Collections.Generic.List<Image>();
         readonly System.Collections.Generic.List<TextMeshProUGUI> _catTxs = new System.Collections.Generic.List<TextMeshProUGUI>();
-        readonly System.Collections.Generic.List<Image> _rowBgs = new System.Collections.Generic.List<Image>();
 
         void RebuildCats()
         {
@@ -446,88 +481,102 @@ namespace Gamesense.UI
             }
         }
 
-        void RefreshListSel()
+        void RefreshSlotColor(int slot)
         {
-            for (int i = 0; i < _rowBgs.Count; i++)
-            {
-                if (_rowBgs[i] == null) continue;
-                _rowBgs[i].color = i == _sel
-                    ? new Color(GsTheme.Accent.r, GsTheme.Accent.g, GsTheme.Accent.b, 0.26f)
-                    : new Color(0f, 0f, 0f, 0f);
-            }
+            if (slot < 0 || slot >= _rowBgs.Count || _rowBgs[slot] == null) return;
+            bool on = _slotIdx[slot] >= 0 && _slotIdx[slot] == _sel;
+            _rowBgs[slot].color = on
+                ? new Color(GsTheme.Accent.r, GsTheme.Accent.g, GsTheme.Accent.b, 0.26f)
+                : new Color(0f, 0f, 0f, 0f);
         }
 
-        // ---------------------------------------------------------------- 列表列
-        void RebuildList()
+        void RefreshListSel()
         {
-            _view.Clear();
-            _rowBgs.Clear();
-            string q = (_q ?? "").Trim();
-            for (int i = 0; i < Items.Count; i++)
-            {
-                if (_cat != "all" && Items[i].Cat != _cat) continue;
-                if (q.Length > 0)
-                {
-                    bool hit = (Items[i].Name ?? "").IndexOf(q, StringComparison.OrdinalIgnoreCase) >= 0
-                            || (Items[i].Short ?? "").IndexOf(q, StringComparison.OrdinalIgnoreCase) >= 0
-                            || (Items[i].Tpl ?? "").IndexOf(q, StringComparison.OrdinalIgnoreCase) >= 0;
-                    if (!hit) continue;
-                }
-                _view.Add(i);
-            }
-            if (_sel >= _view.Count) _sel = 0;
+            for (int i = 0; i < _rowBgs.Count; i++) RefreshSlotColor(i);
+        }
 
+        // ---------------------------------------------------------------- 列表列（虚拟滚动）
+        void BuildListPool()
+        {
             var content = _listScroll.Content;
-            GsUI.DestroyChildren(content);
-
-            float y = 0f;
-            for (int k = 0; k < _view.Count; k++)
+            for (int i = 0; i < RowPool; i++)
             {
-                int idx = _view[k];
-                var it = Items[idx];
-                bool on = k == _sel;
-                var row = GsUI.Place(content, "it" + k, 0f, y, ListW - 20f, ItemRowH);
+                var row = GsUI.Place(content, "row" + i, 0f, 0f, ListW - 20f, ItemRowH);
 
-                var bg = GsUI.Img(row, "bg", on
-                    ? new Color(GsTheme.Accent.r, GsTheme.Accent.g, GsTheme.Accent.b, 0.26f)
-                    : new Color(0f, 0f, 0f, 0f));
+                var bg = GsUI.Img(row, "bg", new Color(0f, 0f, 0f, 0f));
                 var brt = bg.rectTransform;
                 brt.anchorMin = Vector2.zero; brt.anchorMax = Vector2.one;
                 brt.offsetMin = Vector2.zero; brt.offsetMax = Vector2.zero;
                 bg.sprite = GsSprites.RoundRect(4); bg.type = Image.Type.Sliced;
                 bg.raycastTarget = true;
 
-                var ico = GsUI.Place(row, "ico", 8f, 9f, 22f, 22f);
-                var icoBg = GsUI.Img(ico, "b", new Color(1f, 1f, 1f, 0.07f));
+                var ico = GsUI.Place(row, "ico", 6f, 6f, 28f, 28f);
+                var icoBg = GsUI.Img(ico, "b", new Color(1f, 1f, 1f, 0.06f));
                 icoBg.rectTransform.anchorMin = Vector2.zero;
                 icoBg.rectTransform.anchorMax = Vector2.one;
                 icoBg.rectTransform.offsetMin = Vector2.zero;
                 icoBg.rectTransform.offsetMax = Vector2.zero;
-                icoBg.sprite = GsSprites.RoundRect(3);
+                icoBg.sprite = GsSprites.RoundRect(4);
                 icoBg.type = Image.Type.Sliced;
-                GsUI.TxtIn(ico, "t", it.Letter, 11f, new Color(1f, 1f, 1f, 0.72f),
-                           TextAlignmentOptions.Center);
+                icoBg.raycastTarget = false;
+                var letter = GsUI.TxtIn(ico, "t", "", 12f, new Color(1f, 1f, 1f, 0.72f),
+                                        TextAlignmentOptions.Center);
+                letter.raycastTarget = false;
 
-                // 两行都改成 TopLeft + 各占各的高度，之前用居中在 34 高里会把两行压到一起
-                GsUI.TxtIn(row, "nm", it.Name, 12.5f, GsTheme.Text,
-                           TextAlignmentOptions.TopLeft, 39f, 6f, 6f, 0f);
-                GsUI.TxtIn(row, "sub", (string.IsNullOrEmpty(it.Short) || it.Short == it.Name ? "" : it.Short + " · ") + it.Tpl, 10.5f, GsTheme.TextDisabled,
-                           TextAlignmentOptions.TopLeft, 39f, 23f, 6f, 0f);
+                var spRt = GsUI.Fill(ico, "sp", 2f, 2f, 2f, 2f);
+                var spImg = spRt.gameObject.AddComponent<Image>();
+                spImg.preserveAspect = true;
+                spImg.raycastTarget = false;
+                spImg.enabled = false;
 
-                int click = k;
-                _rowBgs.Add(bg);
+                var nm = GsUI.TxtIn(row, "nm", "", 12.5f, GsTheme.Text,
+                                    TextAlignmentOptions.TopLeft, 40f, 5f, 6f, 0f);
+                var sub = GsUI.TxtIn(row, "sub", "", 10.5f, GsTheme.TextDisabled,
+                                     TextAlignmentOptions.TopLeft, 40f, 21f, 6f, 0f);
+                nm.raycastTarget = false;
+                sub.raycastTarget = false;
+
+                int slot = i;
                 var ptr = GsUI.Pointer(bg);
-                var bgImg = bg;
-                ptr.Enter = () => { if (_sel != click) bgImg.color = new Color(1f, 1f, 1f, 0.05f); };
-                ptr.Exit = () => RefreshListSel();
+                ptr.Enter = () =>
+                {
+                    if (_slotIdx[slot] >= 0 && _slotIdx[slot] != _sel)
+                        bg.color = new Color(1f, 1f, 1f, 0.05f);
+                };
+                ptr.Exit = () => RefreshSlotColor(slot);
                 ptr.ClickE = _ =>
                 {
-                    _sel = click;
+                    int k = _slotIdx[slot];
+                    if (k < 0 || k >= _view.Count) return;
+                    _sel = k;
                     RefreshListSel();
                     ShowDetail();
                 };
-                y += ItemRowH;
+
+                _rowRoots.Add(row);
+                _rowBgs.Add(bg);
+                _rowIcoImg.Add(spImg);
+                _rowLetter.Add(letter);
+                _rowName.Add(nm);
+                _rowSub.Add(sub);
+                _slotIdx.Add(-1);
+                row.gameObject.SetActive(false);
             }
+            _poolReady = true;
+        }
+
+        void RebuildList()
+        {
+            _view.Clear();
+            string q = (_q ?? "").Trim().ToLowerInvariant();
+            for (int i = 0; i < Items.Count; i++)
+            {
+                if (_cat != "all" && Items[i].Cat != _cat) continue;
+                if (q.Length > 0 && (Items[i].Search ?? "").IndexOf(q, StringComparison.Ordinal) < 0) continue;
+                _view.Add(i);
+            }
+            if (_sel >= _view.Count) _sel = 0;
+            if (_sel < 0) _sel = 0;
 
             bool none = _view.Count == 0;
             if (_empty != null)
@@ -544,9 +593,116 @@ namespace Gamesense.UI
                 }
             }
 
-            _listScroll.SetContentHeight(Mathf.Max(y, 1f));
-            _listScroll.ScrollToTop();
+            if (_poolReady)
+            {
+                _first = -2;
+                _listScroll.SetContentHeight(Mathf.Max(_view.Count * ItemRowH, 1f));
+                _listScroll.ScrollToTop();
+                UpdateVisibleRows(true);
+            }
             ShowDetail();
+        }
+
+        void BindRow(int slot, int k)
+        {
+            var it = Items[_view[k]];
+            _rowName[slot].text = it.Name;
+            _rowSub[slot].text = (string.IsNullOrEmpty(it.Short) || it.Short == it.Name ? "" : it.Short + " · ") + it.Tpl;
+            _rowLetter[slot].text = it.Letter;
+            ApplyRowIcon(slot, it.Tpl);
+        }
+
+        void ApplyRowIcon(int slot, string tpl)
+        {
+            Sprite sp = null;
+            bool has = GsItemIcons.TryGet(tpl, out sp) && sp != null;
+            _rowIcoImg[slot].enabled = has;
+            if (has) _rowIcoImg[slot].sprite = sp;
+            _rowLetter[slot].enabled = !has;
+            if (!has) GsItemIcons.Request(tpl);
+        }
+
+        void UpdateVisibleRows(bool force)
+        {
+            if (!_poolReady) return;
+            if (_view.Count == 0)
+            {
+                _first = -1;
+                for (int s = 0; s < _rowRoots.Count; s++)
+                {
+                    _slotIdx[s] = -1;
+                    if (_rowRoots[s].gameObject.activeSelf) _rowRoots[s].gameObject.SetActive(false);
+                }
+                return;
+            }
+            float offset = _listScroll.Content != null ? _listScroll.Content.anchoredPosition.y : 0f;
+            int first = Mathf.Max(0, (int)(offset / ItemRowH) - 1);
+            if (!force && first == _first) return;
+            _first = first;
+            for (int s = 0; s < _rowRoots.Count; s++)
+            {
+                int k = first + s;
+                if (k < _view.Count)
+                {
+                    if (!_rowRoots[s].gameObject.activeSelf) _rowRoots[s].gameObject.SetActive(true);
+                    _slotIdx[s] = k;
+                    _rowRoots[s].anchoredPosition = new Vector2(0f, -(k * ItemRowH));
+                    BindRow(s, k);
+                }
+                else
+                {
+                    _slotIdx[s] = -1;
+                    if (_rowRoots[s].gameObject.activeSelf) _rowRoots[s].gameObject.SetActive(false);
+                }
+            }
+            RefreshListSel();
+        }
+
+        void RefreshIcons()
+        {
+            for (int s = 0; s < _slotIdx.Count; s++)
+            {
+                int k = _slotIdx[s];
+                if (k < 0 || k >= _view.Count) continue;
+                ApplyRowIcon(s, Items[_view[k]].Tpl);
+            }
+            RefreshDetailIcon();
+        }
+
+        void RefreshDetailIcon()
+        {
+            if (_dIcoImg == null || _dIco == null) return;
+            if (_view.Count == 0 || _sel < 0 || _sel >= _view.Count)
+            {
+                _dIcoImg.enabled = false;
+                _dIco.enabled = true;
+                return;
+            }
+            var it = Items[_view[_sel]];
+            ApplyIconToDetail(it.Tpl, it.Letter);
+        }
+
+        void ApplyIconToDetail(string tpl, string fallback)
+        {
+            Sprite sp = null;
+            bool has = GsItemIcons.TryGet(tpl, out sp) && sp != null;
+            _dIcoImg.enabled = has;
+            if (has) _dIcoImg.sprite = sp;
+            _dIco.enabled = !has;
+            _dIco.text = fallback;
+            if (!has) GsItemIcons.Request(tpl);
+        }
+
+        void Update()
+        {
+            if (_box == null || !_box.gameObject.activeSelf || !_poolReady) return;
+            GsItemIcons.Tick(Time.unscaledDeltaTime);
+            int v = GsItemIcons.Version;
+            if (v != _iconVer)
+            {
+                _iconVer = v;
+                RefreshIcons();
+            }
         }
 
         static string CatZh(string id)
@@ -561,7 +717,9 @@ namespace Gamesense.UI
         {
             if (_view.Count == 0 || _sel < 0 || _sel >= _view.Count)
             {
+                _dIco.enabled = true;
                 _dIco.text = "?";
+                if (_dIcoImg != null) _dIcoImg.enabled = false;
                 _dName.text = "—";
                 _dId.text = "—";
                 _dText.text = "";
@@ -569,6 +727,7 @@ namespace Gamesense.UI
             }
             var it = Items[_view[_sel]];
             _dIco.text = it.Letter;
+            ApplyIconToDetail(it.Tpl, it.Letter);
             _dName.text = it.Name;
             _dId.text = it.Tpl;
             string catLabel = L(it.Cat, CatZh(it.Cat));
@@ -587,6 +746,7 @@ namespace Gamesense.UI
         {
             Items.Clear();
             _loadErr = null;
+            _itemsLang = GsI18n.Lang;
             try
             {
                 string body = "{\"lang\":\"" + (GsI18n.IsZh ? "zh" : "en") + "\"}";
@@ -612,7 +772,8 @@ namespace Gamesense.UI
                     string sh = GsJson.Str(d, "short", name);
                     string cat = GsJson.Str(d, "cat", "barter");
                     string letter = string.IsNullOrEmpty(name) ? "?" : name.Substring(0, 1);
-                    Items.Add(new It { Cat = cat, Name = name, Short = sh, Letter = letter, Tpl = tpl });
+                    string search = ((name ?? "") + "\n" + (sh ?? "") + "\n" + (tpl ?? "")).ToLowerInvariant();
+                    Items.Add(new It { Cat = cat, Name = name, Short = sh, Letter = letter, Tpl = tpl, Search = search });
                 }
             }
             catch (Exception e)

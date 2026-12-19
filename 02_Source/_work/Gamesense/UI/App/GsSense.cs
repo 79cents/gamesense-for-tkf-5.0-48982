@@ -126,10 +126,6 @@ namespace Gamesense.UI
         static HashSet<string> _kappaItems;
         static HashSet<string> _nonFleaExclude;
 
-        // 音频
-        static AudioSource _audio;
-        static readonly Dictionary<string, AudioClip> _clips = new Dictionary<string, AudioClip>();
-
         static bool B(string k, bool d) => GsVars.B(k, d);
         static float F(string k, float d) => GsVars.F(k, d);
         static int I(string k, int d) => GsVars.I(k, d);
@@ -631,8 +627,10 @@ namespace Gamesense.UI
             StartDof(radius, bodyRadius);
             if (B("snSound", true))
             {
-                if (anyRare && B("snRareSound", false)) PlayClip("SenseRare.wav");
-                else PlayClip("Sense.wav");
+                if (anyRare && B("snRareSound", false))
+                    GsSound.PlayKey("snRareAudio", "snRareVol", "SenseRare.wav", 50f);
+                else
+                    GsSound.PlayKey("snAudio", "snVol", "Sense.wav", 50f);
             }
         }
 
@@ -1363,87 +1361,6 @@ namespace Gamesense.UI
             }
             catch { }
             return GsFonts.Sanitize(GsI18n.IsZh ? zh : en);
-        }
-
-        // ---------- 音频 ----------
-        static void PlayClip(string file)
-        {
-            try
-            {
-                EnsureAudio();
-                if (_audio == null) return;
-                AudioClip clip;
-                if (!_clips.TryGetValue(file, out clip))
-                {
-                    clip = LoadWav(Path.Combine(PluginDir(), "sounds", file));
-                    _clips[file] = clip;
-                }
-                if (clip == null) return;
-                float vol = Mathf.Clamp01(F("snVol", 50f) / 100f) * 0.6f;
-                _audio.PlayOneShot(clip, vol);
-            }
-            catch (Exception e) { Debug.LogWarning("[Gamesense] 感知：音频播放失败 " + e.Message); }
-        }
-
-        static void EnsureAudio()
-        {
-            if (_audio != null) return;
-            var go = new GameObject("~GsSenseAudio");
-            UnityEngine.Object.DontDestroyOnLoad(go);
-            _audio = go.AddComponent<AudioSource>();
-            _audio.playOnAwake = false;
-            _audio.spatialBlend = 0f;
-            _audio.loop = false;
-            _audio.volume = 1f;
-        }
-
-        static AudioClip LoadWav(string path)
-        {
-            try
-            {
-                if (!File.Exists(path)) return null;
-                byte[] b = File.ReadAllBytes(path);
-                if (b.Length < 44 || Encoding.ASCII.GetString(b, 0, 4) != "RIFF" || Encoding.ASCII.GetString(b, 8, 4) != "WAVE")
-                    return null;
-                int pos = 12;
-                int channels = 1, rate = 44100, bits = 16;
-                int dataOff = -1, dataLen = 0;
-                while (pos + 8 <= b.Length)
-                {
-                    string id = Encoding.ASCII.GetString(b, pos, 4);
-                    int sz = BitConverter.ToInt32(b, pos + 4);
-                    if (id == "fmt " && pos + 24 <= b.Length)
-                    {
-                        channels = BitConverter.ToInt16(b, pos + 10);
-                        rate = BitConverter.ToInt32(b, pos + 12);
-                        bits = BitConverter.ToInt16(b, pos + 22);
-                    }
-                    else if (id == "data")
-                    {
-                        dataOff = pos + 8;
-                        dataLen = Mathf.Min(sz, b.Length - dataOff);
-                        break;
-                    }
-                    pos += 8 + sz + (sz & 1);
-                }
-                if (dataOff < 0 || dataLen <= 0 || bits != 16 || channels <= 0 || rate <= 0) return null;
-                int frames = dataLen / (2 * channels);
-                if (frames <= 0) return null;
-                float[] samples = new float[frames * channels];
-                for (int i = 0; i < frames * channels; i++)
-                {
-                    short v = BitConverter.ToInt16(b, dataOff + i * 2);
-                    samples[i] = v / 32768f;
-                }
-                var clip = AudioClip.Create(Path.GetFileNameWithoutExtension(path), frames, channels, rate, false);
-                clip.SetData(samples, 0);
-                return clip;
-            }
-            catch (Exception e)
-            {
-                Debug.LogWarning("[Gamesense] 感知：WAV 读取失败 " + path + " - " + e.Message);
-                return null;
-            }
         }
 
         // ---------- DOF 脉冲 ----------

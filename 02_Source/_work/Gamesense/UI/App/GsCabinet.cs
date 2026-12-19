@@ -7,7 +7,7 @@
 //   - 可选把紧挨着的同排文件柜（中间无遮挡）合并进来（默认关）；
 //   - 右键/快速移动时把全部抽屉登记为战利品侧，Ctrl+点击从别的抽屉拿物品会进背包而不是塞回打开的抽屉。
 //
-// 菜单：杂项 → 搜索 → 连锁开抽屉。配置键 cbOn / cbAuto / cbSlide / cbResume / cbNear。
+// 菜单：战斗 → 杂项 → 连锁开抽屉。配置键 cbOn / cbAuto / cbSlide / cbResume / cbNear。
 // 外部源码参考：D:\gamesense-beta\_ref\CabinetSearch（SPT 4.1 Mono 版，本文件按 48982 的 API 重写）。
 #if UNITY_EDITOR
 namespace Gamesense.UI
@@ -1211,7 +1211,11 @@ namespace Gamesense.UI
         public static GameObject CreateTitle(Transform parent, float width, string text)
         {
             GameObject root = NewRect("GS Cabinet Title", parent, width, 22f);
-            TextMeshProUGUI title = GsUI.Txt(root.transform, "Text", text, 13f, LabelColor, TextAlignmentOptions.BottomLeft);
+            // 之前这里是 GsUI.Txt(root.transform, ...)：文字节点没有铺满整行，默认居中锚点把
+            // "文件柜 N" 画到了行中央，正好压在下方中间抽屉的标题上（截图里的叠字）。
+            // 用 TxtIn 撑满标题行后，它就是正常的一行分组标题，不再和抽屉标题重叠。
+            TextMeshProUGUI title = GsUI.TxtIn((RectTransform)root.transform, "Text", text, 13f, LabelColor,
+                TextAlignmentOptions.BottomLeft, 4f, 0f, 4f, 2f);
             title.fontStyle = FontStyles.Bold;
             return root;
         }

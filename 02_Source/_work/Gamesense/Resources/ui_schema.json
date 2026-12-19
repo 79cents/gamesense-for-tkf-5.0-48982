@@ -586,7 +586,7 @@
       "pmLightPower": "Head Light Power",
       "pmLightRange": "Head Light Range",
       "tpColor": "Trap Color",
-      "tpDist": "Trap Distance",
+      "tpDist": "Camera Distance",
       "tpZone": "Minefield Zone",
       "gaColor": "Arc Color",
       "gaWidth": "Arc Width",
@@ -651,23 +651,111 @@
       "cbResume": "Resume Partial Search",
       "cbNear": "Include Adjacent Cabinets",
       "cbDesc": "Opening one drawer shows every drawer of the same cabinet in the loot panel and searches them in order.",
-      "snExfilIconSize": "Exfil Icon Size",
-      "cardFleaLive": "LIVE FLEA MARKET",
-      "cardGiveMail": "GIVE · MAIL",
-      "flBindBtn": "Set Key",
-      "flBuyFir": "FiR on Flea Purchases",
-      "flHold": "Quick Offer Key (Hold)",
-      "flLiveBtnStatus": "Status",
-      "flLiveBtnSync": "Sync",
-      "flLiveDesc": "Pulls community 24h average prices from Tarkov.dev and applies them to the SPT flea market. A snapshot is cached locally; offline it replays without network requests, and a failed sync leaves the current market untouched.",
-      "flLiveMode": "Price Source",
-      "flLiveOn": "Enable Live Flea Prices",
-      "flLiveStatus": "Flea Live Status",
-      "flLiveSync": "Sync Live Flea Prices",
       "flOn": "Quick Flea Sell",
-      "giMailDesc": "Items are delivered by in-game mail from Gamesense. Toggle Found in Raid in the item browser before sending. Weapon preset / kit sends the most recently saved build in your profile.",
+      "flHold": "Quick Offer Key (Hold)",
+      "flBuyFir": "FiR on Flea Purchases",
+      "flBindBtn": "Set Key",
       "subMiscFlea": "Flea",
-      "subMiscGive": "Give"
+      "subMiscGive": "Give",
+      "cardFleaLive": "LIVE FLEA MARKET",
+      "flLiveOn": "Enable Live Flea Prices",
+      "flLiveMode": "Price Source",
+      "flLiveSync": "Sync Live Flea Prices",
+      "flLiveStatus": "Flea Live Status",
+      "flLiveBtnSync": "Sync",
+      "flLiveBtnStatus": "Status",
+      "flLiveDesc": "Pulls community 24h average prices from Tarkov.dev and applies them to the SPT flea market. A snapshot is cached locally; offline it replays without network requests, and a failed sync leaves the current market untouched.",
+      "cardGiveMail": "GIVE · MAIL",
+      "giMailDesc": "Items are delivered by in-game mail from Gamesense. Toggle Found in Raid in the item browser before sending. Weapon preset / kit sends the most recently saved build in your profile.",
+      "snExfilIconSize": "Exfil Icon Size",
+      "cardFov": "FOV & THIRD PERSON",
+      "foOn": "Enable Custom FOV",
+      "foVal": "Field of View",
+      "foReset": "Reset FOV",
+      "foResetBtn": "Reset",
+      "foDesc": "Overrides the in-game field of view (vanilla 50-75), adjustable 40-120. Click the gear to adjust the angle or reset; aiming and scopes keep the game's own value so optics stay accurate.",
+      "tpOn": "Third Person Camera",
+      "tpHeight": "Camera Height",
+      "fsOn": "Enable Flea Settings",
+      "fsMarket": "Unlock Market Level",
+      "fsBlacklist": "Unlock Flea Blacklist",
+      "fsLevels": "Remove Level Limits",
+      "fsAmmo": "Remove Ammo Restrictions",
+      "fsSlots": "Max Offer Slots",
+      "fsGuard": "Price Guard",
+      "fsGuardLimit": "Price Ceiling",
+      "cardFps": "FPS COUNTER",
+      "fpsOn": "Show FPS",
+      "fpsPos": "Position",
+      "fpsSize": "Font Size",
+      "fpsDesc": "Shows only the current frame rate in a chosen screen corner.",
+      "cardMiscTweak": "Misc Tweaks",
+      "bushOn": "Remove Bush Slowdown",
+      "cardItemTint": "ITEM BACKGROUND",
+      "ibOn": "Tint Item Background",
+      "ibAlpha": "Opacity",
+      "subMiscTrader": "Trader",
+      "trOn": "Trader Wide Scroll List",
+      "trSpeed": "Scroll Speed",
+      "cardTraderScroll": "TRADER SCROLL VIEW",
+      "srCorpse": "Auto Search Corpses",
+      "srOrder": "Search Order",
+      "srCtx": "Context Menu While Searching",
+      "cardSearchEnh": "SEARCH ENHANCE",
+      "ibC1": "Gray Tier",
+      "ibC2": "Green Tier",
+      "ibC3": "Blue Tier",
+      "ibC4": "Purple Tier",
+      "ibC5": "Gold Tier",
+      "ibC6": "Red Tier",
+      "snAudio": "Sound File",
+      "snRareVol": "Volume",
+      "snRareAudio": "Sound File",
+      "audioOpenFolder": "Open sounds folder",
+      "eChams": "Character Highlight",
+      "eChamsColor": "Highlight Color",
+      "eChamsPow": "Glow Power",
+      "chamsDesc": "Highlight replaces enemy character materials with the in-game emissive shader; opacity/glow works at night and through shadows. Character outline draws a bold outer frame for alive players and a dim ring for corpses.",
+      "cardAmmoHud": "WEAPON AMMO HUD",
+      "wHudOn": "Show Ammo HUD",
+      "wHudLowOn": "Low Ammo Warning",
+      "wHudLow": "Low Ammo Threshold",
+      "wHudName": "Show Weapon Name",
+      "wHudMode": "Show Fire Mode",
+      "wHudAlpha": "Opacity",
+      "wHudSize": "Font Size",
+      "wHudPos": "Position",
+      "ammoHudDesc": "Shows current magazine ammo / max, weapon name and fire mode in a corner during raids; hides in menus and inventory.",
+      "subMiscManage": "Manage",
+      "cardRaidValue": "RAID PROFIT",
+      "rvOn": "Show Raid Profit",
+      "rvDesc": "Records your inventory value on raid start; opening a container shows the value of newly looted items this raid.",
+      "cardRepairEnh": "REPAIR ENHANCE",
+      "rpOn": "Enable Repair Enhance",
+      "rpNoZone": "Ignore Repair Kit Zone",
+      "rpRaid": "Repair In Raid",
+      "rpDesc": "Right-click a weapon or armor to list every repairer and repair kit with price; click to repair directly. In raid uses carried repair kits locally.",
+      "cardQuickDeposit": "QUICK DEPOSIT",
+      "qdpOn": "Enable Quick Deposit",
+      "qdpRig": "Tactical Vest Button",
+      "qdpPockets": "Pockets Button",
+      "qdpBackpack": "Backpack Button",
+      "qdpSec": "Secure Container Button",
+      "qdpTrans": "One-Click Move To Stash",
+      "qdpDesc": "In the stash screen, adds Store / To Stash buttons above each container. Store moves items into other containers holding the same item (stacks first); To Stash moves everything into the stash.",
+      "ibP1": "Price Line 1",
+      "ibN1": "Pen Line 1",
+      "ibP2": "Price Line 2",
+      "ibN2": "Pen Line 2",
+      "ibP3": "Price Line 3",
+      "ibN3": "Pen Line 3",
+      "ibP4": "Price Line 4",
+      "ibN4": "Pen Line 4",
+      "ibP5": "Price Line 5",
+      "ibN5": "Pen Line 5",
+      "rvPos": "Position",
+      "ibBan": "Flag Flea-Banned Items",
+      "ibBanCol": "Banned Item Color"
     },
     "zh": {
       "lAimCircle": "显示 FOV 圈",
@@ -1250,7 +1338,7 @@
       "pmLightPower": "头顶光源强度",
       "pmLightRange": "头顶光源范围",
       "tpColor": "绊雷颜色",
-      "tpDist": "绊雷距离",
+      "tpDist": "相机距离",
       "tpZone": "雷区范围",
       "gaColor": "轨迹颜色",
       "gaWidth": "轨迹宽度",
@@ -1315,23 +1403,111 @@
       "cbResume": "继续未完成的搜索",
       "cbNear": "包含相邻文件柜",
       "cbDesc": "打开文件柜任意一个抽屉时，把同一柜子的全部抽屉显示在搜索面板中，并依次自动搜索。",
-      "snExfilIconSize": "撤离点图标大小",
-      "cardFleaLive": "跳蚤 · 实时行情",
-      "cardGiveMail": "给予 · 邮件",
-      "flBindBtn": "设置按键",
-      "flBuyFir": "跳蚤购买物标为已搜刮",
-      "flHold": "右键快捷上架键（按住）",
-      "flLiveBtnStatus": "状态",
-      "flLiveBtnSync": "立即同步",
-      "flLiveDesc": "从 Tarkov.dev 拉取社区 24 小时平均价并应用到 SPT 跳蚤市场。快照保存在本地；断网时直接回放快照，不发起网络请求。同步失败不会改动现有行情。",
-      "flLiveMode": "行情数据源",
-      "flLiveOn": "启用跳蚤实时行情",
-      "flLiveStatus": "查看跳蚤行情状态",
-      "flLiveSync": "立即同步跳蚤行情",
       "flOn": "启用跳蚤快捷出售",
-      "giMailDesc": "物品通过游戏内邮件发放，发件人固定为 Gamesense。在物品浏览窗可切换是否标为「战局中发现」。武器预设/装备包会发送存档中最近保存的那一个。",
+      "flHold": "右键快捷上架键（按住）",
+      "flBuyFir": "跳蚤购买物标为已搜刮",
+      "flBindBtn": "设置按键",
       "subMiscFlea": "跳蚤市场",
-      "subMiscGive": "给予"
+      "subMiscGive": "给予",
+      "cardFleaLive": "跳蚤 · 实时行情",
+      "flLiveOn": "启用跳蚤实时行情",
+      "flLiveMode": "行情数据源",
+      "flLiveSync": "立即同步跳蚤行情",
+      "flLiveStatus": "查看跳蚤行情状态",
+      "flLiveBtnSync": "立即同步",
+      "flLiveBtnStatus": "状态",
+      "flLiveDesc": "从 Tarkov.dev 拉取社区 24 小时平均价并应用到 SPT 跳蚤市场。快照保存在本地；断网时直接回放快照，不发起网络请求。同步失败不会改动现有行情。",
+      "cardGiveMail": "给予 · 邮件",
+      "giMailDesc": "物品通过游戏内邮件发放，发件人固定为 Gamesense。在物品浏览窗可切换是否标为「战局中发现」。武器预设/装备包会发送存档中最近保存的那一个。",
+      "snExfilIconSize": "撤离点图标大小",
+      "cardFov": "视野与视角",
+      "foOn": "启用自定义视野",
+      "foVal": "视野角度",
+      "foReset": "恢复默认视野",
+      "foResetBtn": "恢复",
+      "foDesc": "覆盖游戏内视野（原版 50–75），可调 40–120；点齿轮调整角度或恢复默认，开镜/瞄准时保持游戏原值，瞄具刻度不会失真。",
+      "tpOn": "启用第三人称视角",
+      "tpHeight": "相机高度",
+      "fsOn": "启用跳蚤设置",
+      "fsMarket": "解除市场解锁等级",
+      "fsBlacklist": "解除跳蚤黑名单",
+      "fsLevels": "解除物品买卖等级限制",
+      "fsAmmo": "解除弹药专属限制",
+      "fsSlots": "跳蚤挂单名额拉满",
+      "fsGuard": "跳蚤价格护栏",
+      "fsGuardLimit": "价格上限",
+      "cardFps": "帧率显示",
+      "fpsOn": "显示帧率",
+      "fpsPos": "显示位置",
+      "fpsSize": "字号",
+      "fpsDesc": "只在屏幕角落显示当前帧率。",
+      "cardMiscTweak": "杂项微调",
+      "bushOn": "移除灌木减速",
+      "cardItemTint": "物品背景",
+      "ibOn": "物品背景分档着色",
+      "ibAlpha": "不透明度",
+      "subMiscTrader": "商人",
+      "trOn": "商人商品横向滚动",
+      "trSpeed": "滚动速度",
+      "cardTraderScroll": "商人拓展栏",
+      "srCorpse": "尸体自动搜索",
+      "srOrder": "搜索顺序",
+      "srCtx": "搜索时可右键菜单",
+      "cardSearchEnh": "搜索增强",
+      "ibC1": "灰白档",
+      "ibC2": "绿色档",
+      "ibC3": "蓝色档",
+      "ibC4": "紫色档",
+      "ibC5": "金色档",
+      "ibC6": "红色档",
+      "snAudio": "音效文件",
+      "snRareVol": "音量",
+      "snRareAudio": "音效文件",
+      "audioOpenFolder": "打开音效文件夹",
+      "eChams": "人物高亮",
+      "eChamsColor": "高亮颜色",
+      "eChamsPow": "发光强度",
+      "chamsDesc": "人物高亮给敌方角色套上游戏自带的自发光 shader；轮廓给存活目标画加粗外框，尸体画淡红轮廓圈。",
+      "cardAmmoHud": "HUD 武器弹药",
+      "wHudOn": "显示武器弹药 HUD",
+      "wHudLowOn": "低弹量警告",
+      "wHudLow": "低弹量阈值",
+      "wHudName": "显示武器名称",
+      "wHudMode": "显示开火模式",
+      "wHudAlpha": "不透明度",
+      "wHudSize": "字号",
+      "wHudPos": "显示位置",
+      "ammoHudDesc": "战局内角落常驻显示当前弹匣余弹/上限、武器名与开火模式；打开菜单或背包时自动隐藏。",
+      "subMiscManage": "仓库管理",
+      "cardRaidValue": "战局收益",
+      "rvOn": "显示本局收益",
+      "rvDesc": "进入战局时记录背包基线，打开容器面板时在屏幕顶部显示本局新增拾取物品的价值。",
+      "cardRepairEnh": "修理增强",
+      "rpOn": "启用修理增强",
+      "rpNoZone": "修理包无视区域限制",
+      "rpRaid": "战局内直接修理",
+      "rpDesc": "右键武器/护甲直接列出全部修理方式与价格，点击即可一键修理；战局内自动使用随身修理包本地修理，关闭「无视区域」时仍按修理包类型过滤。",
+      "cardQuickDeposit": "快速归仓",
+      "qdpOn": "启用快速归仓",
+      "qdpRig": "弹挂按钮",
+      "qdpPockets": "口袋按钮",
+      "qdpBackpack": "背包按钮",
+      "qdpSec": "安全箱按钮",
+      "qdpTrans": "一键全部转移仓库",
+      "qdpDesc": "仓库界面在弹挂/口袋/背包/安全箱旁显示「归仓」「转移」按钮：归仓把物品放进已有同款物品的容器并优先合并堆叠，转移把容器内物品全部移入仓库。",
+      "ibP1": "价格档线 1",
+      "ibN1": "穿深档线 1",
+      "ibP2": "价格档线 2",
+      "ibN2": "穿深档线 2",
+      "ibP3": "价格档线 3",
+      "ibN3": "穿深档线 3",
+      "ibP4": "价格档线 4",
+      "ibN4": "穿深档线 4",
+      "ibP5": "价格档线 5",
+      "ibN5": "穿深档线 5",
+      "rvPos": "显示位置",
+      "ibBan": "跳蚤黑名单物品背景",
+      "ibBanCol": "禁售档位色"
     }
   },
   "opt_zh": {
@@ -1410,7 +1586,7 @@
     "Remove Mask": "移除遮罩",
     "Keep": "保留",
     "Fade": "渐隐",
-    "Dot": "点",
+    "Dot": "圆点",
     "Cross": "十字",
     "Circle": "圆环",
     "Arrow": "箭头",
@@ -1431,6 +1607,10 @@
     "Trader Only": "仅商人",
     "Lowest": "最低",
     "Average": "平均",
+    "Minimum": "最低",
+    "Maximum": "最高",
+    "Value": "固定金额",
+    "Percent": "百分比",
     "Highest": "最高",
     "Anim Speed": "动画速度",
     "Direct Key": "直接按键",
@@ -1495,7 +1675,31 @@
     "Right": "右",
     "Auto": "自动",
     "Icons + Text": "图标 + 文字",
-    "Icons Only": "仅图标"
+    "Icons Only": "仅图标",
+    "F": "F",
+    "G": "G",
+    "V": "V",
+    "B": "B",
+    "T": "T",
+    "X": "X",
+    "Z": "Z",
+    "C": "C",
+    "Last Bullet In Magazine": "弹匣首弹同款",
+    "Last Magazine Preset": "上次弹匣预设",
+    "K": "K",
+    "Vision": "视觉",
+    "Cross + Dot": "十字 + 点",
+    "Ring": "圆环",
+    "Ring + Dot": "圆环 + 点",
+    "X-Shape": "X 形",
+    "White": "白",
+    "Yellow": "黄",
+    "Cyan": "青",
+    "Magenta": "洋红",
+    "Vest / Pockets / Backpack": "弹挂 / 口袋 / 背包",
+    "Backpack / Vest / Pockets": "背包 / 弹挂 / 口袋",
+    "Pockets / Backpack / Vest": "口袋 / 背包 / 弹挂",
+    "Top Center": "顶部居中"
   },
   "tabs": [
     {
@@ -1523,8 +1727,16 @@
       "g": 1
     },
     {
-      "page": "world",
+      "page": "visual",
       "key": "",
+      "text": "Vision",
+      "icon": "◈",
+      "active": false,
+      "g": 1
+    },
+    {
+      "page": "world",
+      "key": "tabWorld",
       "text": "World",
       "icon": "✦",
       "active": false,
@@ -1567,6 +1779,596 @@
   ],
   "pages": [
     {
+      "id": "map",
+      "subtabs": [
+        {
+          "id": "minimap",
+          "key": "subMapMini",
+          "text": "Minimap",
+          "active": true,
+          "muted": false
+        }
+      ],
+      "blocks": [
+        {
+          "sub": "minimap",
+          "cols": [
+            [
+              {
+                "title": "cardMinimap",
+                "title_text": "MINIMAP",
+                "rows": [
+                  {
+                    "key": "mmOn",
+                    "text": "Enable Minimap",
+                    "t": "switch",
+                    "on": true,
+                    "tip": "mmOn",
+                    "ready": true,
+                    "gear": "minimap"
+                  },
+                  {
+                    "key": "mmShape",
+                    "text": "Shape",
+                    "t": "combo",
+                    "opts": [
+                      "Square",
+                      "Round"
+                    ],
+                    "idx": 0,
+                    "multi": false,
+                    "checked": [],
+                    "empty": null,
+                    "preview": "Square",
+                    "width": "",
+                    "tip": "mmShape",
+                    "ready": true,
+                    "hidden": true
+                  },
+                  {
+                    "key": "mmPos",
+                    "text": "Position",
+                    "t": "combo",
+                    "opts": [
+                      "Top Left",
+                      "Top Right",
+                      "Bottom Left",
+                      "Bottom Right",
+                      "Custom"
+                    ],
+                    "idx": 1,
+                    "multi": false,
+                    "checked": [],
+                    "empty": null,
+                    "preview": "Top Right",
+                    "width": "",
+                    "tip": "mmPos",
+                    "ready": true,
+                    "hidden": true
+                  },
+                  {
+                    "key": "mmSize",
+                    "text": "Size",
+                    "t": "slider",
+                    "min": 120.0,
+                    "max": 360.0,
+                    "val": 200.0,
+                    "unit": "px",
+                    "tip": "mmSize",
+                    "ready": true,
+                    "hidden": true
+                  },
+                  {
+                    "key": "mmZoom",
+                    "text": "Zoom",
+                    "t": "slider",
+                    "min": 50.0,
+                    "max": 200.0,
+                    "val": 100.0,
+                    "unit": "%",
+                    "tip": "mmZoom",
+                    "ready": true,
+                    "hidden": true
+                  },
+                  {
+                    "key": "mmOpacity",
+                    "text": "Opacity",
+                    "t": "slider",
+                    "min": 30.0,
+                    "max": 100.0,
+                    "val": 85.0,
+                    "unit": "%",
+                    "tip": "mmOpacity",
+                    "ready": true,
+                    "hidden": true
+                  },
+                  {
+                    "key": "mmRotate",
+                    "text": "Rotate With View",
+                    "t": "switch",
+                    "on": true,
+                    "tip": "mmRotate",
+                    "ready": true
+                  },
+                  {
+                    "key": "mmAutoFloor",
+                    "text": "Auto Floor Level",
+                    "t": "switch",
+                    "on": true,
+                    "ready": true,
+                    "tip": "mmAutoFloor"
+                  }
+                ],
+                "desc": [
+                  {
+                    "key": "mmDesc",
+                    "text": "Corner map that keeps tracking you without covering the screen — Tarkov's full map hides everything while you read it."
+                  }
+                ]
+              }
+            ],
+            [
+              {
+                "title": "cardMapView",
+                "title_text": "MAP · VIEW",
+                "rows": [
+                  {
+                    "key": "mvSource",
+                    "text": "Map Source",
+                    "t": "combo",
+                    "opts": [
+                      "Off",
+                      "Dynamic Maps",
+                      "Vanilla"
+                    ],
+                    "idx": 1,
+                    "multi": false,
+                    "checked": [],
+                    "empty": null,
+                    "preview": "Dynamic Maps",
+                    "width": "",
+                    "tip": "mvSource",
+                    "ready": true
+                  },
+                  {
+                    "key": "mvAutoCenter",
+                    "text": "Auto Center",
+                    "t": "switch",
+                    "on": true,
+                    "tip": "mvAutoCenter",
+                    "ready": true
+                  }
+                ],
+                "desc": []
+              }
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "sense",
+      "subtabs": [],
+      "blocks": [
+        {
+          "sub": "",
+          "cols": [
+            [
+              {
+                "title": "cardSenseMain",
+                "title_text": "SENSE",
+                "rows": [
+                  {
+                    "key": "snOn",
+                    "text": "Enable Sense",
+                    "t": "switch",
+                    "on": true,
+                    "tip": "snOn",
+                    "ready": true,
+                    "gear": "sense"
+                  },
+                  {
+                    "key": "snPulse",
+                    "text": "Trigger Sense",
+                    "t": "act",
+                    "act": "sensePulse",
+                    "akey": "actRun",
+                    "atext": "Trigger",
+                    "tip": "snPulse",
+                    "ready": true
+                  },
+                  {
+                    "key": "snCooldown",
+                    "text": "Cooldown",
+                    "t": "slider",
+                    "min": 0,
+                    "max": 10,
+                    "val": 2,
+                    "unit": "s",
+                    "tip": "snCooldown",
+                    "ready": true,
+                    "hidden": true
+                  },
+                  {
+                    "key": "snDuration",
+                    "text": "Duration",
+                    "t": "slider",
+                    "min": 2,
+                    "max": 30,
+                    "val": 10,
+                    "unit": "s",
+                    "tip": "snDuration",
+                    "ready": true,
+                    "hidden": true
+                  },
+                  {
+                    "key": "snExfilDur",
+                    "text": "Exfil Duration",
+                    "t": "slider",
+                    "min": 5,
+                    "max": 60,
+                    "val": 30,
+                    "unit": "s",
+                    "tip": "snExfilDur",
+                    "ready": true,
+                    "hidden": true
+                  },
+                  {
+                    "key": "snRadius",
+                    "text": "Scan Radius",
+                    "t": "slider",
+                    "min": 2,
+                    "max": 30,
+                    "val": 10,
+                    "unit": "m",
+                    "tip": "snRadius",
+                    "ready": true,
+                    "hidden": true
+                  },
+                  {
+                    "key": "snBodyRadius",
+                    "text": "Corpse Radius",
+                    "t": "slider",
+                    "min": 2,
+                    "max": 40,
+                    "val": 20,
+                    "unit": "m",
+                    "tip": "snBodyRadius",
+                    "ready": true,
+                    "hidden": true
+                  },
+                  {
+                    "key": "snSpeed",
+                    "text": "Wave Speed",
+                    "t": "slider",
+                    "min": 5,
+                    "max": 60,
+                    "val": 20,
+                    "unit": "m/s",
+                    "tip": "snSpeed",
+                    "ready": true,
+                    "hidden": true
+                  },
+                  {
+                    "key": "snMaxH",
+                    "text": "Max Height",
+                    "t": "slider",
+                    "min": 0,
+                    "max": 5,
+                    "val": 3,
+                    "unit": "m",
+                    "tip": "snMaxH",
+                    "ready": true,
+                    "hidden": true
+                  },
+                  {
+                    "key": "snMinH",
+                    "text": "Min Height",
+                    "t": "slider",
+                    "min": -5,
+                    "max": 0,
+                    "val": -1,
+                    "unit": "m",
+                    "tip": "snMinH",
+                    "ready": true,
+                    "hidden": true
+                  },
+                  {
+                    "key": "snLoot",
+                    "text": "Loose Loot",
+                    "t": "switch",
+                    "on": true,
+                    "tip": "snLoot",
+                    "ready": true
+                  },
+                  {
+                    "key": "snContainers",
+                    "text": "Containers",
+                    "t": "switch",
+                    "on": true,
+                    "tip": "snContainers",
+                    "ready": true
+                  },
+                  {
+                    "key": "snBodies",
+                    "text": "Dead Bodies",
+                    "t": "switch",
+                    "on": true,
+                    "tip": "snBodies",
+                    "ready": true
+                  },
+                  {
+                    "key": "snExfils",
+                    "text": "Exfil Points",
+                    "t": "switch",
+                    "on": true,
+                    "tip": "snExfils",
+                    "ready": true
+                  }
+                ],
+                "desc": []
+              }
+            ],
+            [
+              {
+                "title": "cardSenseDisplay",
+                "title_text": "SENSE · DISPLAY",
+                "rows": [
+                  {
+                    "key": "snMode",
+                    "text": "Display Mode",
+                    "t": "combo",
+                    "opts": [
+                      "Icons + Text",
+                      "Icons Only"
+                    ],
+                    "idx": 0,
+                    "multi": false,
+                    "checked": [],
+                    "empty": null,
+                    "preview": "Icons + Text",
+                    "width": "",
+                    "tip": "snMode",
+                    "ready": true,
+                    "gear": "senseDisplay"
+                  },
+                  {
+                    "key": "snCount",
+                    "text": "Container Loot Count",
+                    "t": "switch",
+                    "on": true,
+                    "tip": "snCount",
+                    "ready": true
+                  },
+                  {
+                    "key": "snIconSize",
+                    "text": "Icon Size",
+                    "t": "slider",
+                    "min": 16,
+                    "max": 64,
+                    "val": 32,
+                    "unit": "px",
+                    "tip": "snIconSize",
+                    "ready": true,
+                    "hidden": true
+                  },
+                  {
+                    "key": "snTextSize",
+                    "text": "Text Size",
+                    "t": "slider",
+                    "min": 8,
+                    "max": 18,
+                    "val": 11,
+                    "unit": "px",
+                    "tip": "snTextSize",
+                    "ready": true,
+                    "hidden": true
+                  },
+                  {
+                    "key": "snScaleClamp",
+                    "text": "Distance Scale Max",
+                    "t": "slider",
+                    "min": 1,
+                    "max": 4,
+                    "val": 3,
+                    "unit": "x",
+                    "tip": "snScaleClamp",
+                    "ready": true,
+                    "hidden": true
+                  },
+                  {
+                    "key": "snOffset",
+                    "text": "Vertical Offset",
+                    "t": "slider",
+                    "min": 0,
+                    "max": 1.5,
+                    "val": 0.22,
+                    "unit": "m",
+                    "tip": "snOffset",
+                    "ready": true,
+                    "hidden": true
+                  },
+                  {
+                    "key": "snExfilOffset",
+                    "text": "Exfil Offset",
+                    "t": "slider",
+                    "min": 0,
+                    "max": 8,
+                    "val": 1.6,
+                    "unit": "m",
+                    "tip": "snExfilOffset",
+                    "ready": true,
+                    "hidden": true
+                  },
+                  {
+                    "key": "snExfilIconSize",
+                    "text": "Exfil Icon Size",
+                    "t": "slider",
+                    "min": 12,
+                    "max": 80,
+                    "val": 24,
+                    "unit": "px",
+                    "tip": "snExfilIconSize",
+                    "ready": true,
+                    "hidden": true
+                  }
+                ],
+                "desc": []
+              },
+              {
+                "title": "cardSenseFx",
+                "title_text": "SENSE · FX",
+                "rows": [
+                  {
+                    "key": "snDof",
+                    "text": "Depth of Field Pulse",
+                    "t": "switch",
+                    "on": true,
+                    "tip": "snDof",
+                    "ready": true
+                  },
+                  {
+                    "key": "snSound",
+                    "text": "Trigger Sound",
+                    "t": "switch",
+                    "on": true,
+                    "tip": "snSound",
+                    "ready": true,
+                    "gear": "senseSound"
+                  },
+                  {
+                    "key": "snRareSound",
+                    "text": "Rare Sound",
+                    "t": "switch",
+                    "on": false,
+                    "tip": "snRareSound",
+                    "ready": true,
+                    "gear": "senseRareSound"
+                  },
+                  {
+                    "key": "snRareVol",
+                    "text": "Volume",
+                    "t": "slider",
+                    "min": 0,
+                    "max": 100,
+                    "val": 50,
+                    "unit": "%",
+                    "tip": "snRareVol",
+                    "ready": true,
+                    "hidden": true
+                  },
+                  {
+                    "key": "snRareAudio",
+                    "text": "Sound File",
+                    "t": "audio",
+                    "file": "SenseRare.wav",
+                    "tip": "snRareAudio",
+                    "ready": true,
+                    "hidden": true
+                  },
+                  {
+                    "key": "snFlea",
+                    "text": "Highlight Non-Flea",
+                    "t": "switch",
+                    "on": true,
+                    "tip": "snFlea",
+                    "ready": true
+                  },
+                  {
+                    "key": "snFleaAmmo",
+                    "text": "Include Ammo",
+                    "t": "switch",
+                    "on": false,
+                    "tip": "snFleaAmmo",
+                    "ready": true
+                  },
+                  {
+                    "key": "snGlow",
+                    "text": "Glow Highlight",
+                    "t": "switch",
+                    "on": true,
+                    "tip": "snGlow",
+                    "ready": true,
+                    "gear": "senseGlow"
+                  },
+                  {
+                    "key": "snVol",
+                    "text": "Volume",
+                    "t": "slider",
+                    "min": 0,
+                    "max": 100,
+                    "val": 50,
+                    "unit": "%",
+                    "tip": "snVol",
+                    "ready": true,
+                    "hidden": true
+                  },
+                  {
+                    "key": "snAudio",
+                    "text": "Sound File",
+                    "t": "audio",
+                    "file": "Sense.wav",
+                    "tip": "snAudio",
+                    "ready": true,
+                    "hidden": true
+                  },
+                  {
+                    "key": "snGlowInt",
+                    "text": "Light Intensity",
+                    "t": "slider",
+                    "min": 0,
+                    "max": 3,
+                    "val": 0.6,
+                    "unit": "x",
+                    "tip": "snGlowInt",
+                    "ready": true,
+                    "hidden": true
+                  },
+                  {
+                    "key": "snGlowRange",
+                    "text": "Light Range",
+                    "t": "slider",
+                    "min": 0.5,
+                    "max": 10,
+                    "val": 2.5,
+                    "unit": "m",
+                    "tip": "snGlowRange",
+                    "ready": true,
+                    "hidden": true
+                  },
+                  {
+                    "key": "snExfilGlowInt",
+                    "text": "Exfil Light Intensity",
+                    "t": "slider",
+                    "min": 0,
+                    "max": 3,
+                    "val": 1.0,
+                    "unit": "x",
+                    "tip": "snExfilGlowInt",
+                    "ready": true,
+                    "hidden": true
+                  },
+                  {
+                    "key": "snExfilGlowRange",
+                    "text": "Exfil Light Range",
+                    "t": "slider",
+                    "min": 5,
+                    "max": 80,
+                    "val": 50,
+                    "unit": "m",
+                    "tip": "snExfilGlowRange",
+                    "ready": true,
+                    "hidden": true
+                  }
+                ],
+                "desc": []
+              }
+            ]
+          ]
+        }
+      ]
+    },
+    {
       "id": "players",
       "subtabs": [],
       "blocks": [
@@ -1597,9 +2399,14 @@
                       "Boss"
                     ],
                     "idx": 0,
-                    "multi": false,
-                    "checked": [],
-                    "empty": null,
+                    "multi": true,
+                    "checked": [
+                      true,
+                      true,
+                      true,
+                      true
+                    ],
+                    "empty": "None",
                     "preview": "All",
                     "width": "",
                     "tip": "eFaction",
@@ -1638,9 +2445,52 @@
                     "on": false,
                     "tip": "eHead",
                     "ready": true
+                  },
+                  {
+                    "key": "pOutline",
+                    "text": "pOutline",
+                    "t": "switch",
+                    "tip": "chamsDesc",
+                    "ready": true,
+                    "on": false
+                  },
+                  {
+                    "key": "eChams",
+                    "text": "eChams",
+                    "t": "switch",
+                    "tip": "chamsDesc",
+                    "ready": true,
+                    "on": false,
+                    "gear": "chams"
+                  },
+                  {
+                    "key": "eChamsColor",
+                    "text": "eChamsColor",
+                    "t": "dot",
+                    "tip": "eChamsColor",
+                    "ready": true,
+                    "col": "#FF4D8C",
+                    "hidden": true
+                  },
+                  {
+                    "key": "eChamsPow",
+                    "text": "eChamsPow",
+                    "t": "slider",
+                    "tip": "eChamsPow",
+                    "ready": true,
+                    "min": 0.2,
+                    "max": 6,
+                    "val": 2.2,
+                    "unit": "",
+                    "hidden": true
                   }
                 ],
-                "desc": []
+                "desc": [
+                  {
+                    "key": "chamsDesc",
+                    "text": "chamsDesc"
+                  }
+                ]
               },
               {
                 "title": "cardEspLoot",
@@ -1783,534 +2633,463 @@
       ]
     },
     {
-      "id": "map",
-      "subtabs": [
-        {
-          "id": "minimap",
-          "key": "subMapMini",
-          "text": "Minimap",
-          "active": true,
-          "muted": false
-        }
-      ],
+      "id": "visual",
+      "subtabs": [],
       "blocks": [
         {
-          "sub": "minimap",
+          "sub": "",
+          "locked": false,
           "cols": [
             [
               {
-                "title": "cardMinimap",
-                "title_text": "MINIMAP",
+                "title": "cardFov",
+                "title_text": "FIELD OF VIEW",
+                "ready": true,
                 "rows": [
                   {
-                    "key": "mmOn",
-                    "text": "Enable Minimap",
+                    "key": "foOn",
+                    "text": "Custom Field of View",
                     "t": "switch",
-                    "on": true,
-                    "tip": "mmOn",
-                    "ready": true
+                    "on": false,
+                    "tip": "foOn",
+                    "ready": true,
+                    "gear": "fov"
                   },
                   {
-                    "key": "mmShape",
-                    "text": "Shape",
-                    "t": "combo",
-                    "opts": [
-                      "Square",
-                      "Round"
-                    ],
-                    "idx": 0,
-                    "multi": false,
-                    "checked": [],
-                    "empty": null,
-                    "preview": "Square",
-                    "width": "",
-                    "tip": "mmShape",
-                    "ready": true
+                    "key": "tpOn",
+                    "text": "Third Person Camera",
+                    "t": "switch",
+                    "on": false,
+                    "tip": "tpOn",
+                    "ready": true,
+                    "gear": "thirdPerson"
                   },
                   {
-                    "key": "mmPos",
+                    "key": "foVal",
+                    "text": "Field of View",
+                    "t": "slider",
+                    "min": 40,
+                    "max": 120,
+                    "val": 75,
+                    "unit": "",
+                    "tip": "foVal",
+                    "ready": true,
+                    "hidden": true
+                  },
+                  {
+                    "key": "foReset",
+                    "text": "Reset FOV",
+                    "t": "act",
+                    "act": "fovReset",
+                    "akey": "foResetBtn",
+                    "atext": "foResetBtn",
+                    "tip": "foReset",
+                    "ready": true,
+                    "hidden": true
+                  },
+                  {
+                    "key": "tpDist",
+                    "text": "Camera Distance",
+                    "t": "slider",
+                    "min": 1.5,
+                    "max": 4.0,
+                    "val": 2.5,
+                    "unit": "m",
+                    "tip": "tpDist",
+                    "ready": true,
+                    "hidden": true
+                  },
+                  {
+                    "key": "tpHeight",
+                    "text": "Camera Height",
+                    "t": "slider",
+                    "min": -0.4,
+                    "max": 1.2,
+                    "val": 0.25,
+                    "unit": "m",
+                    "tip": "tpHeight",
+                    "ready": true,
+                    "hidden": true
+                  }
+                ],
+                "desc": [
+                  {
+                    "key": "foDesc",
+                    "text": "Overrides the in-game field of view (vanilla 50-75) up to 40-120. Aiming and scopes keep the game's own value so optics stay accurate."
+                  }
+                ]
+              }
+            ],
+            [
+              {
+                "title": "cardFps",
+                "title_text": "FPS COUNTER",
+                "ready": true,
+                "rows": [
+                  {
+                    "key": "fpsOn",
+                    "text": "Show FPS",
+                    "t": "switch",
+                    "on": false,
+                    "tip": "fpsOn",
+                    "ready": true,
+                    "gear": "fps"
+                  },
+                  {
+                    "key": "fpsPos",
                     "text": "Position",
                     "t": "combo",
                     "opts": [
-                      "Top Left",
                       "Top Right",
-                      "Bottom Left",
+                      "Top Left",
                       "Bottom Right",
+                      "Bottom Left",
                       "Custom"
                     ],
-                    "idx": 1,
+                    "idx": 0,
                     "multi": false,
                     "checked": [],
                     "empty": null,
                     "preview": "Top Right",
                     "width": "",
-                    "tip": "mmPos",
-                    "ready": true
-                  },
-                  {
-                    "key": "mmSize",
-                    "text": "Size",
-                    "t": "slider",
-                    "min": 120.0,
-                    "max": 360.0,
-                    "val": 200.0,
-                    "unit": "px",
-                    "tip": "mmSize",
-                    "ready": true
-                  },
-                  {
-                    "key": "mmZoom",
-                    "text": "Zoom",
-                    "t": "slider",
-                    "min": 50.0,
-                    "max": 200.0,
-                    "val": 100.0,
-                    "unit": "%",
-                    "tip": "mmZoom",
-                    "ready": true
-                  },
-                  {
-                    "key": "mmOpacity",
-                    "text": "Opacity",
-                    "t": "slider",
-                    "min": 30.0,
-                    "max": 100.0,
-                    "val": 85.0,
-                    "unit": "%",
-                    "tip": "mmOpacity",
-                    "ready": true
-                  },
-                  {
-                    "key": "mmRotate",
-                    "text": "Rotate With View",
-                    "t": "switch",
-                    "on": true,
-                    "tip": "mmRotate",
-                    "ready": true
-                  },
-                  {
-                    "key": "mmAutoFloor",
-                    "text": "Auto Floor Level",
-                    "t": "switch",
-                    "on": true,
+                    "tip": "fpsPos",
                     "ready": true,
-                    "tip": "mmAutoFloor"
+                    "hidden": true
+                  },
+                  {
+                    "key": "fpsSize",
+                    "text": "Font Size",
+                    "t": "slider",
+                    "min": 10,
+                    "max": 30,
+                    "val": 16,
+                    "unit": "px",
+                    "tip": "fpsSize",
+                    "ready": true,
+                    "hidden": true
                   }
                 ],
                 "desc": [
                   {
-                    "key": "mmDesc",
-                    "text": "Corner map that keeps tracking you without covering the screen — Tarkov's full map hides everything while you read it."
+                    "key": "fpsDesc",
+                    "text": "Shows only the current frame rate in a chosen screen corner."
                   }
                 ]
               },
               {
-                "title": "cardMapView",
-                "title_text": "MAP · VIEW",
+                "title": "cardItemTint",
+                "title_text": "ITEM BACKGROUND",
+                "ready": true,
                 "rows": [
                   {
-                    "key": "mvSource",
-                    "text": "Map Source",
-                    "t": "combo",
-                    "opts": [
-                      "Off",
-                      "Dynamic Maps",
-                      "Vanilla"
-                    ],
-                    "idx": 1,
-                    "multi": false,
-                    "checked": [],
-                    "empty": null,
-                    "preview": "Dynamic Maps",
-                    "width": "",
-                    "tip": "mvSource",
-                    "ready": true
-                  },
-                  {
-                    "key": "mvAutoCenter",
-                    "text": "Auto Center",
-                    "t": "switch",
-                    "on": true,
-                    "tip": "mvAutoCenter",
-                    "ready": true
-                  }
-                ],
-                "desc": []
-              }
-            ]
-          ]
-        }
-      ]
-    },
-    {
-      "id": "sense",
-      "subtabs": [],
-      "blocks": [
-        {
-          "sub": "",
-          "cols": [
-            [
-              {
-                "title": "cardSenseMain",
-                "title_text": "SENSE",
-                "rows": [
-                  {
-                    "key": "snOn",
-                    "text": "Enable Sense",
-                    "t": "switch",
-                    "on": true,
-                    "tip": "snOn",
-                    "ready": true
-                  },
-                  {
-                    "key": "snPulse",
-                    "text": "Trigger Sense",
-                    "t": "act",
-                    "act": "sensePulse",
-                    "akey": "actRun",
-                    "atext": "Trigger",
-                    "tip": "snPulse",
-                    "ready": true
-                  },
-                  {
-                    "key": "snCooldown",
-                    "text": "Cooldown",
-                    "t": "slider",
-                    "min": 0,
-                    "max": 10,
-                    "val": 2,
-                    "unit": "s",
-                    "tip": "snCooldown",
-                    "ready": true
-                  },
-                  {
-                    "key": "snDuration",
-                    "text": "Duration",
-                    "t": "slider",
-                    "min": 2,
-                    "max": 30,
-                    "val": 10,
-                    "unit": "s",
-                    "tip": "snDuration",
-                    "ready": true
-                  },
-                  {
-                    "key": "snExfilDur",
-                    "text": "Exfil Duration",
-                    "t": "slider",
-                    "min": 5,
-                    "max": 60,
-                    "val": 30,
-                    "unit": "s",
-                    "tip": "snExfilDur",
-                    "ready": true
-                  }
-                ],
-                "desc": []
-              },
-              {
-                "title": "cardSenseRange",
-                "title_text": "SENSE · RANGE",
-                "rows": [
-                  {
-                    "key": "snRadius",
-                    "text": "Scan Radius",
-                    "t": "slider",
-                    "min": 2,
-                    "max": 30,
-                    "val": 10,
-                    "unit": "m",
-                    "tip": "snRadius",
-                    "ready": true
-                  },
-                  {
-                    "key": "snBodyRadius",
-                    "text": "Corpse Radius",
-                    "t": "slider",
-                    "min": 2,
-                    "max": 40,
-                    "val": 20,
-                    "unit": "m",
-                    "tip": "snBodyRadius",
-                    "ready": true
-                  },
-                  {
-                    "key": "snSpeed",
-                    "text": "Wave Speed",
-                    "t": "slider",
-                    "min": 5,
-                    "max": 60,
-                    "val": 20,
-                    "unit": "m/s",
-                    "tip": "snSpeed",
-                    "ready": true
-                  },
-                  {
-                    "key": "snMaxH",
-                    "text": "Max Height",
-                    "t": "slider",
-                    "min": 0,
-                    "max": 5,
-                    "val": 3,
-                    "unit": "m",
-                    "tip": "snMaxH",
-                    "ready": true
-                  },
-                  {
-                    "key": "snMinH",
-                    "text": "Min Height",
-                    "t": "slider",
-                    "min": -5,
-                    "max": 0,
-                    "val": -1,
-                    "unit": "m",
-                    "tip": "snMinH",
-                    "ready": true
-                  },
-                  {
-                    "key": "snLoot",
-                    "text": "Loose Loot",
-                    "t": "switch",
-                    "on": true,
-                    "tip": "snLoot",
-                    "ready": true
-                  },
-                  {
-                    "key": "snContainers",
-                    "text": "Containers",
-                    "t": "switch",
-                    "on": true,
-                    "tip": "snContainers",
-                    "ready": true
-                  },
-                  {
-                    "key": "snBodies",
-                    "text": "Dead Bodies",
-                    "t": "switch",
-                    "on": true,
-                    "tip": "snBodies",
-                    "ready": true
-                  },
-                  {
-                    "key": "snExfils",
-                    "text": "Exfil Points",
-                    "t": "switch",
-                    "on": true,
-                    "tip": "snExfils",
-                    "ready": true
-                  }
-                ],
-                "desc": []
-              }
-            ],
-            [
-              {
-                "title": "cardSenseDisplay",
-                "title_text": "SENSE · DISPLAY",
-                "rows": [
-                  {
-                    "key": "snMode",
-                    "text": "Display Mode",
-                    "t": "combo",
-                    "opts": [
-                      "Icons + Text",
-                      "Icons Only"
-                    ],
-                    "idx": 0,
-                    "multi": false,
-                    "checked": [],
-                    "empty": null,
-                    "preview": "Icons + Text",
-                    "width": "",
-                    "tip": "snMode",
-                    "ready": true
-                  },
-                  {
-                    "key": "snIconSize",
-                    "text": "Icon Size",
-                    "t": "slider",
-                    "min": 16,
-                    "max": 64,
-                    "val": 32,
-                    "unit": "px",
-                    "tip": "snIconSize",
-                    "ready": true
-                  },
-                  {
-                    "key": "snTextSize",
-                    "text": "Text Size",
-                    "t": "slider",
-                    "min": 8,
-                    "max": 18,
-                    "val": 11,
-                    "unit": "px",
-                    "tip": "snTextSize",
-                    "ready": true
-                  },
-                  {
-                    "key": "snScaleClamp",
-                    "text": "Distance Scale Max",
-                    "t": "slider",
-                    "min": 1,
-                    "max": 4,
-                    "val": 3,
-                    "unit": "x",
-                    "tip": "snScaleClamp",
-                    "ready": true
-                  },
-                  {
-                    "key": "snOffset",
-                    "text": "Vertical Offset",
-                    "t": "slider",
-                    "min": 0,
-                    "max": 1.5,
-                    "val": 0.22,
-                    "unit": "m",
-                    "tip": "snOffset",
-                    "ready": true
-                  },
-                  {
-                    "key": "snExfilOffset",
-                    "text": "Exfil Offset",
-                    "t": "slider",
-                    "min": 0,
-                    "max": 8,
-                    "val": 1.6,
-                    "unit": "m",
-                    "tip": "snExfilOffset",
-                    "ready": true
-                  },
-                  {
-                    "key": "snCount",
-                    "text": "Container Loot Count",
-                    "t": "switch",
-                    "on": true,
-                    "tip": "snCount",
-                    "ready": true
-                  },
-                  {
-                    "key": "snExfilIconSize",
-                    "text": "Exfil Icon Size",
-                    "t": "slider",
-                    "min": 12,
-                    "max": 80,
-                    "val": 24,
-                    "unit": "px",
-                    "tip": "snExfilIconSize",
-                    "ready": true
-                  }
-                ],
-                "desc": []
-              },
-              {
-                "title": "cardSenseFx",
-                "title_text": "SENSE · FX",
-                "rows": [
-                  {
-                    "key": "snDof",
-                    "text": "Depth of Field Pulse",
-                    "t": "switch",
-                    "on": true,
-                    "tip": "snDof",
-                    "ready": true
-                  },
-                  {
-                    "key": "snSound",
-                    "text": "Trigger Sound",
-                    "t": "switch",
-                    "on": true,
-                    "tip": "snSound",
-                    "ready": true
-                  },
-                  {
-                    "key": "snRareSound",
-                    "text": "Rare Sound",
+                    "key": "ibOn",
+                    "text": "Tint Item Background",
                     "t": "switch",
                     "on": false,
-                    "tip": "snRareSound",
-                    "ready": true
+                    "tip": "ibOn",
+                    "ready": true,
+                    "gear": "itemTint"
                   },
                   {
-                    "key": "snVol",
-                    "text": "Volume",
+                    "key": "ibAlpha",
+                    "text": "Opacity",
                     "t": "slider",
                     "min": 0,
                     "max": 100,
-                    "val": 50,
+                    "val": 45,
                     "unit": "%",
-                    "tip": "snVol",
+                    "tip": "ibAlpha",
+                    "ready": true,
+                    "hidden": true
+                  },
+                  {
+                    "key": "ibC1",
+                    "text": "Gray Tier",
+                    "t": "dot",
+                    "col": "#BFBFBF",
+                    "hidden": true,
                     "ready": true
                   },
                   {
-                    "key": "snFlea",
-                    "text": "Highlight Non-Flea",
-                    "t": "switch",
-                    "on": true,
-                    "tip": "snFlea",
+                    "key": "ibC2",
+                    "text": "Green Tier",
+                    "t": "dot",
+                    "col": "#59CC59",
+                    "hidden": true,
                     "ready": true
                   },
                   {
-                    "key": "snFleaAmmo",
-                    "text": "Include Ammo",
-                    "t": "switch",
-                    "on": false,
-                    "tip": "snFleaAmmo",
+                    "key": "ibC3",
+                    "text": "Blue Tier",
+                    "t": "dot",
+                    "col": "#4D8CF2",
+                    "hidden": true,
                     "ready": true
                   },
                   {
-                    "key": "snGlow",
-                    "text": "Glow Highlight",
-                    "t": "switch",
-                    "on": true,
-                    "tip": "snGlow",
+                    "key": "ibC4",
+                    "text": "Purple Tier",
+                    "t": "dot",
+                    "col": "#A659E6",
+                    "hidden": true,
                     "ready": true
                   },
                   {
-                    "key": "snGlowInt",
-                    "text": "Light Intensity",
+                    "key": "ibC5",
+                    "text": "Gold Tier",
+                    "t": "dot",
+                    "col": "#F2BF33",
+                    "hidden": true,
+                    "ready": true
+                  },
+                  {
+                    "key": "ibC6",
+                    "text": "Red Tier",
+                    "t": "dot",
+                    "col": "#F24040",
+                    "hidden": true,
+                    "ready": true
+                  },
+                  {
+                    "key": "ibP1",
+                    "text": "Price Line 1",
                     "t": "slider",
                     "min": 0,
-                    "max": 3,
-                    "val": 0.6,
-                    "unit": "x",
-                    "tip": "snGlowInt",
-                    "ready": true
+                    "max": 100,
+                    "val": 5,
+                    "unit": "k₽",
+                    "tip": "ibP1",
+                    "ready": true,
+                    "hidden": true
                   },
                   {
-                    "key": "snGlowRange",
-                    "text": "Light Range",
-                    "t": "slider",
-                    "min": 0.5,
-                    "max": 10,
-                    "val": 2.5,
-                    "unit": "m",
-                    "tip": "snGlowRange",
-                    "ready": true
-                  },
-                  {
-                    "key": "snExfilGlowInt",
-                    "text": "Exfil Light Intensity",
+                    "key": "ibP2",
+                    "text": "Price Line 2",
                     "t": "slider",
                     "min": 0,
-                    "max": 3,
-                    "val": 1.0,
-                    "unit": "x",
-                    "tip": "snExfilGlowInt",
-                    "ready": true
+                    "max": 200,
+                    "val": 10,
+                    "unit": "k₽",
+                    "tip": "ibP2",
+                    "ready": true,
+                    "hidden": true
                   },
                   {
-                    "key": "snExfilGlowRange",
-                    "text": "Exfil Light Range",
+                    "key": "ibP3",
+                    "text": "Price Line 3",
                     "t": "slider",
-                    "min": 5,
-                    "max": 80,
+                    "min": 0,
+                    "max": 500,
+                    "val": 20,
+                    "unit": "k₽",
+                    "tip": "ibP3",
+                    "ready": true,
+                    "hidden": true
+                  },
+                  {
+                    "key": "ibP4",
+                    "text": "Price Line 4",
+                    "t": "slider",
+                    "min": 0,
+                    "max": 1000,
                     "val": 50,
-                    "unit": "m",
-                    "tip": "snExfilGlowRange",
-                    "ready": true
+                    "unit": "k₽",
+                    "tip": "ibP4",
+                    "ready": true,
+                    "hidden": true
+                  },
+                  {
+                    "key": "ibP5",
+                    "text": "Price Line 5",
+                    "t": "slider",
+                    "min": 0,
+                    "max": 3000,
+                    "val": 80,
+                    "unit": "k₽",
+                    "tip": "ibP5",
+                    "ready": true,
+                    "hidden": true
+                  },
+                  {
+                    "key": "ibN1",
+                    "text": "Pen Line 1",
+                    "t": "slider",
+                    "min": 0,
+                    "max": 100,
+                    "val": 15,
+                    "unit": "",
+                    "tip": "ibN1",
+                    "ready": true,
+                    "hidden": true
+                  },
+                  {
+                    "key": "ibN2",
+                    "text": "Pen Line 2",
+                    "t": "slider",
+                    "min": 0,
+                    "max": 100,
+                    "val": 25,
+                    "unit": "",
+                    "tip": "ibN2",
+                    "ready": true,
+                    "hidden": true
+                  },
+                  {
+                    "key": "ibN3",
+                    "text": "Pen Line 3",
+                    "t": "slider",
+                    "min": 0,
+                    "max": 100,
+                    "val": 35,
+                    "unit": "",
+                    "tip": "ibN3",
+                    "ready": true,
+                    "hidden": true
+                  },
+                  {
+                    "key": "ibN4",
+                    "text": "Pen Line 4",
+                    "t": "slider",
+                    "min": 0,
+                    "max": 100,
+                    "val": 45,
+                    "unit": "",
+                    "tip": "ibN4",
+                    "ready": true,
+                    "hidden": true
+                  },
+                  {
+                    "key": "ibN5",
+                    "text": "Pen Line 5",
+                    "t": "slider",
+                    "min": 0,
+                    "max": 100,
+                    "val": 55,
+                    "unit": "",
+                    "tip": "ibN5",
+                    "ready": true,
+                    "hidden": true
+                  },
+                  {
+                    "key": "ibBan",
+                    "text": "Flag Flea-Banned Items",
+                    "t": "switch",
+                    "on": true,
+                    "tip": "ibBan",
+                    "ready": true,
+                    "hidden": true
+                  },
+                  {
+                    "key": "ibBanCol",
+                    "text": "Banned Item Color",
+                    "t": "dot",
+                    "col": "#660415",
+                    "tip": "ibBanCol",
+                    "ready": true,
+                    "hidden": true
+                  }
+                ]
+              },
+              {
+                "title": "cardAmmoHud",
+                "title_text": "WEAPON AMMO HUD",
+                "ready": true,
+                "rows": [
+                  {
+                    "key": "wHudOn",
+                    "text": "wHudOn",
+                    "t": "switch",
+                    "tip": "ammoHudDesc",
+                    "ready": true,
+                    "on": false,
+                    "gear": "ammoHud"
+                  },
+                  {
+                    "key": "wHudLowOn",
+                    "text": "wHudLowOn",
+                    "t": "switch",
+                    "tip": "wHudLowOn",
+                    "ready": true,
+                    "on": true,
+                    "hidden": true
+                  },
+                  {
+                    "key": "wHudLow",
+                    "text": "wHudLow",
+                    "t": "slider",
+                    "tip": "wHudLow",
+                    "ready": true,
+                    "min": 1,
+                    "max": 90,
+                    "val": 25,
+                    "unit": "%",
+                    "hidden": true
+                  },
+                  {
+                    "key": "wHudName",
+                    "text": "wHudName",
+                    "t": "switch",
+                    "tip": "wHudName",
+                    "ready": true,
+                    "on": true,
+                    "hidden": true
+                  },
+                  {
+                    "key": "wHudMode",
+                    "text": "wHudMode",
+                    "t": "switch",
+                    "tip": "wHudMode",
+                    "ready": true,
+                    "on": true,
+                    "hidden": true
+                  },
+                  {
+                    "key": "wHudAlpha",
+                    "text": "wHudAlpha",
+                    "t": "slider",
+                    "tip": "wHudAlpha",
+                    "ready": true,
+                    "min": 20,
+                    "max": 100,
+                    "val": 85,
+                    "unit": "%",
+                    "hidden": true
+                  },
+                  {
+                    "key": "wHudSize",
+                    "text": "wHudSize",
+                    "t": "slider",
+                    "tip": "wHudSize",
+                    "ready": true,
+                    "min": 12,
+                    "max": 44,
+                    "val": 24,
+                    "unit": "px",
+                    "hidden": true
+                  },
+                  {
+                    "key": "wHudPos",
+                    "text": "wHudPos",
+                    "t": "combo",
+                    "tip": "wHudPos",
+                    "ready": true,
+                    "opts": [
+                      "Bottom Right",
+                      "Bottom Left",
+                      "Top Right",
+                      "Top Left",
+                      "Custom"
+                    ],
+                    "idx": 0,
+                    "hidden": true
                   }
                 ],
-                "desc": []
+                "desc": [
+                  {
+                    "key": "ammoHudDesc",
+                    "text": "ammoHudDesc"
+                  }
+                ]
               }
             ]
           ]
@@ -2337,8 +3116,7 @@
                     "act": "airdrop",
                     "akey": "actCall",
                     "atext": "呼叫",
-                    "tip": "wAirDrop",
-                    "ready": true
+                    "tip": "wAirDrop"
                   },
                   {
                     "key": "wMortar",
@@ -2347,8 +3125,7 @@
                     "act": "mortar",
                     "akey": "actCall",
                     "atext": "呼叫",
-                    "tip": "wMortar",
-                    "ready": true
+                    "tip": "wMortar"
                   },
                   {
                     "key": "wTrain",
@@ -2357,8 +3134,7 @@
                     "act": "train",
                     "akey": "actCall",
                     "atext": "呼叫",
-                    "tip": "wTrain",
-                    "ready": true
+                    "tip": "wTrain"
                   }
                 ],
                 "desc": [
@@ -2380,7 +3156,7 @@
         {
           "id": "save",
           "key": "subMiscSave",
-          "text": "存档",
+          "text": "Skills",
           "active": true,
           "muted": false
         },
@@ -2402,6 +3178,20 @@
           "id": "give",
           "key": "subMiscGive",
           "text": "Give",
+          "active": false,
+          "muted": false
+        },
+        {
+          "id": "trader",
+          "key": "subMiscTrader",
+          "text": "Trader",
+          "active": false,
+          "muted": false
+        },
+        {
+          "id": "manage",
+          "key": "subMiscManage",
+          "text": "Manage",
           "active": false,
           "muted": false
         }
@@ -2450,7 +3240,8 @@
                     "t": "switch",
                     "on": false,
                     "tip": "cbOn",
-                    "ready": true
+                    "ready": true,
+                    "gear": "cabinet"
                   },
                   {
                     "key": "cbAuto",
@@ -2458,7 +3249,8 @@
                     "t": "switch",
                     "on": true,
                     "tip": "cbAuto",
-                    "ready": true
+                    "ready": true,
+                    "hidden": true
                   },
                   {
                     "key": "cbSlide",
@@ -2466,7 +3258,8 @@
                     "t": "switch",
                     "on": true,
                     "tip": "cbSlide",
-                    "ready": true
+                    "ready": true,
+                    "hidden": true
                   },
                   {
                     "key": "cbResume",
@@ -2474,7 +3267,8 @@
                     "t": "switch",
                     "on": true,
                     "tip": "cbResume",
-                    "ready": true
+                    "ready": true,
+                    "hidden": true
                   },
                   {
                     "key": "cbNear",
@@ -2482,13 +3276,73 @@
                     "t": "switch",
                     "on": false,
                     "tip": "cbNear",
-                    "ready": true
+                    "ready": true,
+                    "hidden": true
                   }
                 ],
                 "desc": [
                   {
                     "key": "cbDesc",
                     "text": "Opening one drawer shows every drawer of the same cabinet in the loot panel and searches them in order."
+                  }
+                ]
+              },
+              {
+                "title": "cardMiscTweak",
+                "title_text": "MISC · TWEAKS",
+                "ready": true,
+                "rows": [
+                  {
+                    "key": "bushOn",
+                    "text": "Remove Bush Slowdown",
+                    "t": "switch",
+                    "on": false,
+                    "tip": "bushOn",
+                    "ready": true
+                  }
+                ],
+                "desc": []
+              }
+            ],
+            [
+              {
+                "title": "cardSearchEnh",
+                "title_text": "SEARCH ENHANCE",
+                "ready": true,
+                "rows": [
+                  {
+                    "key": "srCorpse",
+                    "text": "Auto Search Corpses",
+                    "t": "switch",
+                    "on": false,
+                    "tip": "srCorpse",
+                    "ready": true
+                  },
+                  {
+                    "key": "srOrder",
+                    "text": "Search Order",
+                    "t": "combo",
+                    "opts": [
+                      "Vest / Pockets / Backpack",
+                      "Backpack / Vest / Pockets",
+                      "Pockets / Backpack / Vest"
+                    ],
+                    "idx": 0,
+                    "multi": false,
+                    "checked": [],
+                    "empty": null,
+                    "preview": "Vest / Pockets / Backpack",
+                    "width": 190,
+                    "tip": "srOrder",
+                    "ready": true
+                  },
+                  {
+                    "key": "srCtx",
+                    "text": "Context Menu While Searching",
+                    "t": "switch",
+                    "on": false,
+                    "tip": "srCtx",
+                    "ready": true
                   }
                 ]
               }
@@ -2502,14 +3356,91 @@
               {
                 "title": "cardFlea",
                 "title_text": "FLEA MARKET",
+                "ready": true,
                 "rows": [
+                  {
+                    "key": "fsOn",
+                    "text": "Enable Flea Settings",
+                    "t": "switch",
+                    "on": false,
+                    "tip": "fsOn",
+                    "ready": true,
+                    "gear": "fleaSet"
+                  },
+                  {
+                    "key": "fsMarket",
+                    "text": "Unlock Market Level",
+                    "t": "switch",
+                    "on": true,
+                    "tip": "fsMarket",
+                    "ready": true,
+                    "hidden": true
+                  },
+                  {
+                    "key": "fsBlacklist",
+                    "text": "Unlock Flea Blacklist",
+                    "t": "switch",
+                    "on": true,
+                    "tip": "fsBlacklist",
+                    "ready": true,
+                    "hidden": true
+                  },
+                  {
+                    "key": "fsLevels",
+                    "text": "Remove Level Limits",
+                    "t": "switch",
+                    "on": true,
+                    "tip": "fsLevels",
+                    "ready": true,
+                    "hidden": true
+                  },
+                  {
+                    "key": "fsAmmo",
+                    "text": "Remove Ammo Restrictions",
+                    "t": "switch",
+                    "on": true,
+                    "tip": "fsAmmo",
+                    "ready": true,
+                    "hidden": true
+                  },
+                  {
+                    "key": "fsSlots",
+                    "text": "Max Offer Slots",
+                    "t": "switch",
+                    "on": false,
+                    "tip": "fsSlots",
+                    "ready": true,
+                    "hidden": true
+                  },
+                  {
+                    "key": "fsGuard",
+                    "text": "Price Guard",
+                    "t": "switch",
+                    "on": true,
+                    "tip": "fsGuard",
+                    "ready": true,
+                    "hidden": true
+                  },
+                  {
+                    "key": "fsGuardLimit",
+                    "text": "Price Ceiling",
+                    "t": "slider",
+                    "min": 1,
+                    "max": 500,
+                    "val": 100,
+                    "unit": "M",
+                    "tip": "fsGuardLimit",
+                    "ready": true,
+                    "hidden": true
+                  },
                   {
                     "key": "flOn",
                     "text": "Quick Flea Sell",
                     "t": "switch",
                     "on": true,
                     "tip": "flOn",
-                    "ready": true
+                    "ready": true,
+                    "gear": "fleaMarket"
                   },
                   {
                     "key": "flHold",
@@ -2519,7 +3450,8 @@
                     "akey": "flBindBtn",
                     "atext": "Set Key",
                     "tip": "flHold",
-                    "ready": true
+                    "ready": true,
+                    "hidden": true
                   },
                   {
                     "key": "flBuyFir",
@@ -2527,27 +3459,17 @@
                     "t": "switch",
                     "on": false,
                     "tip": "flBuyFir",
-                    "ready": true
-                  }
-                ],
-                "desc": [
-                  {
-                    "key": "flDesc",
-                    "text": "Right-click a stash item: sell it on the flea market at market average minus 1 RUB, or sell it directly to the trader paying the most. Hold the quick offer key while the menu is open to show the price on the Add offer button and list it in one click."
-                  }
-                ]
-              },
-              {
-                "title": "cardFleaLive",
-                "title_text": "LIVE FLEA MARKET",
-                "rows": [
+                    "ready": true,
+                    "hidden": true
+                  },
                   {
                     "key": "flLiveOn",
                     "text": "Enable Live Flea Prices",
                     "t": "switch",
                     "on": false,
                     "tip": "flLiveOn",
-                    "ready": true
+                    "ready": true,
+                    "gear": "fleaMarketLive"
                   },
                   {
                     "key": "flLiveMode",
@@ -2564,7 +3486,8 @@
                     "preview": "PVE",
                     "width": 138,
                     "tip": "flLiveMode",
-                    "ready": true
+                    "ready": true,
+                    "hidden": true
                   },
                   {
                     "key": "flLiveSync",
@@ -2574,7 +3497,8 @@
                     "akey": "flLiveBtnSync",
                     "atext": "flLiveBtnSync",
                     "tip": "flLiveSync",
-                    "ready": true
+                    "ready": true,
+                    "hidden": true
                   },
                   {
                     "key": "flLiveStatus",
@@ -2584,17 +3508,13 @@
                     "akey": "flLiveBtnStatus",
                     "atext": "flLiveBtnStatus",
                     "tip": "flLiveStatus",
-                    "ready": true
-                  }
-                ],
-                "desc": [
-                  {
-                    "key": "flLiveDesc",
-                    "text": "Pulls community 24h average prices from Tarkov.dev and applies them to the SPT flea market. A snapshot is cached locally; offline it replays without network requests, and a failed sync leaves the current market untouched."
+                    "ready": true,
+                    "hidden": true
                   }
                 ]
               }
-            ]
+            ],
+            []
           ]
         },
         {
@@ -2645,502 +3565,792 @@
               }
             ]
           ]
+        },
+        {
+          "sub": "trader",
+          "cols": [
+            [
+              {
+                "title": "cardTraderScroll",
+                "title_text": "TRADER SCROLL VIEW",
+                "ready": true,
+                "rows": [
+                  {
+                    "key": "trOn",
+                    "text": "Trader Wide Scroll List",
+                    "t": "switch",
+                    "on": false,
+                    "tip": "trOn",
+                    "ready": true
+                  },
+                  {
+                    "key": "trSpeed",
+                    "text": "Scroll Speed",
+                    "t": "slider",
+                    "min": 10,
+                    "max": 120,
+                    "val": 45,
+                    "unit": "",
+                    "tip": "trSpeed",
+                    "ready": true
+                  }
+                ]
+              }
+            ]
+          ]
+        },
+        {
+          "sub": "manage",
+          "cols": [
+            [
+              {
+                "title": "cardRaidValue",
+                "title_text": "RAID PROFIT",
+                "ready": true,
+                "rows": [
+                  {
+                    "key": "rvOn",
+                    "text": "rvOn",
+                    "t": "switch",
+                    "tip": "rvDesc",
+                    "ready": true,
+                    "on": true,
+                    "gear": "raidValue"
+                  },
+                  {
+                    "key": "rvPos",
+                    "text": "rvPos",
+                    "t": "combo",
+                    "opts": [
+                      "Top Center",
+                      "Custom"
+                    ],
+                    "hidden": true
+                  }
+                ],
+                "desc": [
+                  {
+                    "key": "rvDesc",
+                    "text": "rvDesc"
+                  }
+                ]
+              },
+              {
+                "title": "cardRepairEnh",
+                "title_text": "REPAIR ENHANCE",
+                "ready": true,
+                "rows": [
+                  {
+                    "key": "rpOn",
+                    "text": "rpOn",
+                    "t": "switch",
+                    "tip": "rpDesc",
+                    "ready": true,
+                    "on": true
+                  },
+                  {
+                    "key": "rpNoZone",
+                    "text": "rpNoZone",
+                    "t": "switch",
+                    "tip": "rpDesc",
+                    "ready": true,
+                    "on": true
+                  },
+                  {
+                    "key": "rpRaid",
+                    "text": "rpRaid",
+                    "t": "switch",
+                    "tip": "rpDesc",
+                    "ready": true,
+                    "on": true
+                  }
+                ],
+                "desc": [
+                  {
+                    "key": "rpDesc",
+                    "text": "rpDesc"
+                  }
+                ]
+              }
+            ],
+            [
+              {
+                "title": "cardQuickDeposit",
+                "title_text": "QUICK DEPOSIT",
+                "ready": true,
+                "rows": [
+                  {
+                    "key": "qdpOn",
+                    "text": "qdpOn",
+                    "t": "switch",
+                    "tip": "qdpDesc",
+                    "ready": true,
+                    "on": true,
+                    "gear": "quickDeposit"
+                  },
+                  {
+                    "key": "qdpRig",
+                    "text": "qdpRig",
+                    "t": "switch",
+                    "tip": "qdpDesc",
+                    "ready": true,
+                    "on": true,
+                    "hidden": true
+                  },
+                  {
+                    "key": "qdpPockets",
+                    "text": "qdpPockets",
+                    "t": "switch",
+                    "tip": "qdpDesc",
+                    "ready": true,
+                    "on": true,
+                    "hidden": true
+                  },
+                  {
+                    "key": "qdpBackpack",
+                    "text": "qdpBackpack",
+                    "t": "switch",
+                    "tip": "qdpDesc",
+                    "ready": true,
+                    "on": true,
+                    "hidden": true
+                  },
+                  {
+                    "key": "qdpSec",
+                    "text": "qdpSec",
+                    "t": "switch",
+                    "tip": "qdpDesc",
+                    "ready": true,
+                    "on": true,
+                    "hidden": true
+                  },
+                  {
+                    "key": "qdpTrans",
+                    "text": "qdpTrans",
+                    "t": "switch",
+                    "tip": "qdpDesc",
+                    "ready": true,
+                    "on": true
+                  }
+                ],
+                "desc": [
+                  {
+                    "key": "qdpDesc",
+                    "text": "qdpDesc"
+                  }
+                ]
+              }
+            ]
+          ]
         }
       ]
     }
   ],
   "gear": {
-    "markerColor": [
+    "minimap": [
       {
-        "k": "mcFriendly",
-        "type": "col",
-        "v": "#4A9EFF"
-      },
-      {
-        "k": "mcEnemy",
-        "type": "col",
-        "v": "#FF4D4D"
-      },
-      {
-        "k": "mcScav",
-        "type": "col",
-        "v": "#E0A23D"
-      },
-      {
-        "k": "mcBoss",
-        "type": "col",
-        "v": "#C86BFF"
-      },
-      {
-        "k": "mcCorpse",
-        "type": "col",
-        "v": "#8A8A96"
-      },
-      {
-        "k": "mcExtract",
-        "type": "col",
-        "v": "#3DE08A"
-      },
-      {
-        "k": "mcAirdrop",
-        "type": "col",
-        "v": "#FFD24A"
-      },
-      {
-        "k": "mcBtr",
-        "type": "col",
-        "v": "#4ADEDE"
-      }
-    ],
-    "zoom": [
-      {
-        "k": "gInstant",
-        "type": "sw",
-        "v": true
-      },
-      {
-        "k": "gForceVM",
-        "type": "sw",
-        "v": true
-      },
-      {
-        "k": "gForceScope",
-        "type": "sw",
-        "v": false
-      },
-      {
-        "k": "gScopeMask",
+        "k": "mmShape",
         "type": "combo",
         "opts": [
-          "Remove Mask",
-          "Keep",
-          "Fade"
+          "Square",
+          "Round"
         ],
         "i": 0
-      }
-    ],
-    "third": [
+      },
       {
-        "k": "gDist",
+        "k": "mmPos",
+        "type": "combo",
+        "opts": [
+          "Top Left",
+          "Top Right",
+          "Bottom Left",
+          "Bottom Right",
+          "Custom"
+        ],
+        "i": 1
+      },
+      {
+        "k": "mmSize",
         "type": "slider",
-        "min": 0,
+        "min": 120,
+        "max": 360,
+        "v": 200,
+        "unit": "px"
+      },
+      {
+        "k": "mmZoom",
+        "type": "slider",
+        "min": 50,
         "max": 200,
         "v": 100,
-        "unit": "m"
+        "unit": "%"
       },
       {
-        "k": "gIgnoreWall",
-        "type": "sw",
-        "v": false
-      }
-    ],
-    "fog": [
-      {
-        "k": "gDensity",
+        "k": "mmOpacity",
         "type": "slider",
-        "min": 0,
+        "min": 30,
         "max": 100,
-        "v": 50,
+        "v": 85,
         "unit": "%"
       }
     ],
-    "bomb": [
+    "sense": [
       {
-        "k": "gDist",
+        "k": "snCooldown",
         "type": "slider",
         "min": 0,
-        "max": 300,
-        "v": 150,
-        "unit": "m"
-      },
-      {
-        "k": "gIgnoreModel",
-        "type": "sw",
-        "v": true
-      },
-      {
-        "k": "gSpectate",
-        "type": "sw",
-        "v": true
-      }
-    ],
-    "weapon": [
-      {
-        "k": "gDist",
-        "type": "slider",
-        "min": 0,
-        "max": 200,
-        "v": 80,
-        "unit": "m"
-      },
-      {
-        "k": "gIgnoreModel",
-        "type": "sw",
-        "v": true
-      },
-      {
-        "k": "gSpectate",
-        "type": "sw",
-        "v": true
-      }
-    ],
-    "nade": [
-      {
-        "k": "gDist",
-        "type": "slider",
-        "min": 0,
-        "max": 120,
-        "v": 50,
-        "unit": "m"
-      },
-      {
-        "k": "gIgnoreModel",
-        "type": "sw",
-        "v": true
-      },
-      {
-        "k": "gSpectate",
-        "type": "sw",
-        "v": true
-      }
-    ],
-    "hitmark": [
-      {
-        "k": "g3D",
-        "type": "col",
-        "v": "#3DE08A",
-        "sw": true,
-        "on": true
-      },
-      {
-        "k": "gDmg",
-        "type": "col",
-        "v": "#4A9EFF",
-        "sw": true,
-        "on": true
-      },
-      {
-        "k": "gColor",
-        "type": "col",
-        "v": "#3DE08A"
-      },
-      {
-        "k": "gHitColor",
-        "type": "col",
-        "v": "#3DE08A",
-        "v2": "#4A9EFF"
-      }
-    ],
-    "hitsnd": [
-      {
-        "k": "gHead",
-        "type": "combo",
-        "opts": [
-          "Wood",
-          "Glass",
-          "Metal",
-          "Disabled"
-        ],
-        "i": 0
-      },
-      {
-        "k": "gBody",
-        "type": "combo",
-        "opts": [
-          "Wood",
-          "Glass",
-          "Metal",
-          "Disabled"
-        ],
-        "i": 0
-      },
-      {
-        "k": "gKillSnd",
-        "type": "combo",
-        "opts": [
-          "Wood",
-          "Glass",
-          "Metal",
-          "Disabled"
-        ],
-        "i": 0
-      },
-      {
-        "k": "gVolume",
-        "type": "slider",
-        "min": 0,
-        "max": 100,
-        "v": 76,
-        "unit": "%"
-      }
-    ],
-    "bullet": [
-      {
-        "k": "gBulletColor",
-        "type": "col",
-        "v": "#3DE08A"
-      },
-      {
-        "k": "gBulletSize",
-        "type": "slider",
-        "min": 1,
-        "max": 12,
-        "v": 4,
-        "unit": "px"
-      },
-      {
-        "k": "gBulletFade",
-        "type": "slider",
-        "min": 1,
-        "max": 30,
-        "v": 8,
-        "unit": "s"
-      },
-      {
-        "k": "gBulletLocal",
-        "type": "sw",
-        "v": false
-      }
-    ],
-    "nadepred": [
-      {
-        "k": "gPredFrag",
-        "type": "multi",
-        "opts": [
-          "F-1",
-          "RGD-5",
-          "M67",
-          "RGN",
-          "RGO",
-          "VOG-17",
-          "VOG-25",
-          "V40"
-        ],
-        "checked": [
-          true,
-          true,
-          true,
-          true,
-          true,
-          true,
-          true,
-          true
-        ]
-      },
-      {
-        "k": "gPredSmoke",
-        "type": "multi",
-        "opts": [
-          "M18",
-          "RDG-2B"
-        ],
-        "checked": [
-          true,
-          true
-        ]
-      },
-      {
-        "k": "gPredFlash",
-        "type": "multi",
-        "opts": [
-          "M7290",
-          "Zarya"
-        ],
-        "checked": [
-          true,
-          true
-        ]
-      },
-      {
-        "k": "gFragMark",
-        "type": "col",
-        "v": "#E8C34A",
-        "sw": true,
-        "on": true
-      },
-      {
-        "k": "gaColor",
-        "type": "col",
-        "v": "#3DE08A"
-      },
-      {
-        "k": "gaWidth",
-        "type": "slider",
-        "min": 1,
-        "max": 10,
-        "v": 3,
-        "unit": "px"
-      },
-      {
-        "k": "gaLift",
-        "type": "slider",
-        "min": -50,
-        "max": 50,
-        "v": 0,
-        "unit": "%"
-      },
-      {
-        "k": "gaDist",
-        "type": "slider",
-        "min": 10,
-        "max": 200,
-        "v": 60,
-        "unit": "m"
-      },
-      {
-        "k": "tlMine",
-        "type": "col",
-        "v": "#4A9EFF"
-      },
-      {
-        "k": "tlEnemy",
-        "type": "col",
-        "v": "#E8A0A0"
-      },
-      {
-        "k": "tlWidth",
-        "type": "slider",
-        "min": 1,
         "max": 10,
         "v": 2,
-        "unit": "px"
-      },
-      {
-        "k": "tlFade",
-        "type": "slider",
-        "min": 1,
-        "max": 10,
-        "v": 3,
         "unit": "s"
-      }
-    ],
-    "pmark": [
-      {
-        "k": "pmTeammate",
-        "type": "col",
-        "v": "#3DE08A"
       },
       {
-        "k": "pmBear",
-        "type": "col",
-        "v": "#E8663A"
+        "k": "snDuration",
+        "type": "slider",
+        "min": 2,
+        "max": 30,
+        "v": 10,
+        "unit": "s"
       },
       {
-        "k": "pmUsec",
-        "type": "col",
-        "v": "#4A9EFF"
+        "k": "snExfilDur",
+        "type": "slider",
+        "min": 5,
+        "max": 60,
+        "v": 30,
+        "unit": "s"
       },
       {
-        "k": "pmScav",
-        "type": "col",
-        "v": "#E8C34A"
+        "k": "snRadius",
+        "type": "slider",
+        "min": 2,
+        "max": 30,
+        "v": 10,
+        "unit": "m"
       },
       {
-        "k": "pmGuard",
-        "type": "col",
-        "v": "#B45CE0"
+        "k": "snBodyRadius",
+        "type": "slider",
+        "min": 2,
+        "max": 40,
+        "v": 20,
+        "unit": "m"
       },
       {
-        "k": "pmBoss",
-        "type": "col",
-        "v": "#D4389B"
+        "k": "snSpeed",
+        "type": "slider",
+        "min": 5,
+        "max": 60,
+        "v": 20,
+        "unit": "m/s"
       },
       {
-        "k": "pmLightPower",
+        "k": "snMaxH",
         "type": "slider",
         "min": 0,
-        "max": 100,
-        "v": 40,
-        "unit": "%"
+        "max": 5,
+        "v": 3,
+        "unit": "m"
       },
       {
-        "k": "pmLightRange",
+        "k": "snMinH",
         "type": "slider",
-        "min": 1,
-        "max": 30,
-        "v": 6,
+        "min": -5,
+        "max": 0,
+        "v": -1,
         "unit": "m"
       }
     ],
-    "trap": [
+    "senseDisplay": [
       {
-        "k": "tpColor",
-        "type": "col",
-        "v": "#E8663A"
+        "k": "snIconSize",
+        "type": "slider",
+        "min": 16,
+        "max": 64,
+        "v": 32,
+        "unit": "px"
       },
+      {
+        "k": "snTextSize",
+        "type": "slider",
+        "min": 8,
+        "max": 18,
+        "v": 11,
+        "unit": "px"
+      },
+      {
+        "k": "snScaleClamp",
+        "type": "slider",
+        "min": 1,
+        "max": 4,
+        "v": 3,
+        "unit": "x"
+      },
+      {
+        "k": "snOffset",
+        "type": "slider",
+        "min": 0,
+        "max": 1.5,
+        "v": 0.22,
+        "unit": "m"
+      },
+      {
+        "k": "snExfilOffset",
+        "type": "slider",
+        "min": 0,
+        "max": 8,
+        "v": 1.6,
+        "unit": "m"
+      },
+      {
+        "k": "snExfilIconSize",
+        "type": "slider",
+        "min": 12,
+        "max": 80,
+        "v": 24,
+        "unit": "px"
+      }
+    ],
+    "senseSound": [
+      {
+        "k": "snVol",
+        "type": "slider",
+        "min": 0,
+        "max": 100,
+        "v": 50,
+        "unit": "%"
+      },
+      {
+        "k": "snAudio",
+        "type": "audio",
+        "v": "Sense.wav",
+        "volk": "snVol"
+      }
+    ],
+    "senseGlow": [
+      {
+        "k": "snGlowInt",
+        "type": "slider",
+        "min": 0,
+        "max": 3,
+        "v": 0.6,
+        "unit": "x"
+      },
+      {
+        "k": "snGlowRange",
+        "type": "slider",
+        "min": 0.5,
+        "max": 10,
+        "v": 2.5,
+        "unit": "m"
+      },
+      {
+        "k": "snExfilGlowInt",
+        "type": "slider",
+        "min": 0,
+        "max": 3,
+        "v": 1.0,
+        "unit": "x"
+      },
+      {
+        "k": "snExfilGlowRange",
+        "type": "slider",
+        "min": 5,
+        "max": 80,
+        "v": 50,
+        "unit": "m"
+      }
+    ],
+    "itemTint": [
+      {
+        "k": "ibC1",
+        "type": "col",
+        "v": "#BFBFBF"
+      },
+      {
+        "k": "ibC2",
+        "type": "col",
+        "v": "#59CC59"
+      },
+      {
+        "k": "ibC3",
+        "type": "col",
+        "v": "#4D8CF2"
+      },
+      {
+        "k": "ibC4",
+        "type": "col",
+        "v": "#A659E6"
+      },
+      {
+        "k": "ibC5",
+        "type": "col",
+        "v": "#F2BF33"
+      },
+      {
+        "k": "ibC6",
+        "type": "col",
+        "v": "#F24040"
+      },
+      {
+        "k": "ibAlpha",
+        "type": "slider",
+        "min": 0,
+        "max": 100,
+        "v": 45,
+        "unit": "%"
+      },
+      {
+        "k": "ibP1",
+        "type": "slider",
+        "min": 0,
+        "max": 100,
+        "v": 5,
+        "unit": "k₽"
+      },
+      {
+        "k": "ibP2",
+        "type": "slider",
+        "min": 0,
+        "max": 200,
+        "v": 10,
+        "unit": "k₽"
+      },
+      {
+        "k": "ibP3",
+        "type": "slider",
+        "min": 0,
+        "max": 500,
+        "v": 20,
+        "unit": "k₽"
+      },
+      {
+        "k": "ibP4",
+        "type": "slider",
+        "min": 0,
+        "max": 1000,
+        "v": 50,
+        "unit": "k₽"
+      },
+      {
+        "k": "ibP5",
+        "type": "slider",
+        "min": 0,
+        "max": 3000,
+        "v": 80,
+        "unit": "k₽"
+      },
+      {
+        "k": "ibN1",
+        "type": "slider",
+        "min": 0,
+        "max": 100,
+        "v": 15,
+        "unit": ""
+      },
+      {
+        "k": "ibN2",
+        "type": "slider",
+        "min": 0,
+        "max": 100,
+        "v": 25,
+        "unit": ""
+      },
+      {
+        "k": "ibN3",
+        "type": "slider",
+        "min": 0,
+        "max": 100,
+        "v": 35,
+        "unit": ""
+      },
+      {
+        "k": "ibN4",
+        "type": "slider",
+        "min": 0,
+        "max": 100,
+        "v": 45,
+        "unit": ""
+      },
+      {
+        "k": "ibN5",
+        "type": "slider",
+        "min": 0,
+        "max": 100,
+        "v": 55,
+        "unit": ""
+      },
+      {
+        "k": "ibBan",
+        "type": "sw",
+        "v": true
+      },
+      {
+        "k": "ibBanCol",
+        "type": "col",
+        "v": "#660415"
+      }
+    ],
+    "senseRareSound": [
+      {
+        "k": "snRareVol",
+        "type": "slider",
+        "min": 0,
+        "max": 100,
+        "v": 50,
+        "unit": "%"
+      },
+      {
+        "k": "snRareAudio",
+        "type": "audio",
+        "v": "SenseRare.wav",
+        "volk": "snRareVol"
+      }
+    ],
+    "fov": [
+      {
+        "k": "foVal",
+        "type": "slider",
+        "min": 40,
+        "max": 120,
+        "v": 75,
+        "unit": ""
+      },
+      {
+        "k": "foReset",
+        "type": "btn"
+      }
+    ],
+    "thirdPerson": [
       {
         "k": "tpDist",
         "type": "slider",
-        "min": 5,
-        "max": 100,
-        "v": 30,
+        "min": 1.5,
+        "max": 4.0,
+        "v": 2.5,
         "unit": "m"
       },
       {
-        "k": "tpZone",
-        "type": "sw",
-        "v": true
+        "k": "tpHeight",
+        "type": "slider",
+        "min": -0.4,
+        "max": 1.2,
+        "v": 0.25,
+        "unit": "m"
       }
     ],
-    "quick": [
+    "chams": [
       {
-        "k": "qtMode",
+        "k": "eChamsColor",
+        "type": "col",
+        "v": "#FF4D8C"
+      },
+      {
+        "k": "eChamsPow",
+        "type": "slider",
+        "min": 0.2,
+        "max": 6,
+        "v": 2.2,
+        "unit": ""
+      }
+    ],
+    "ammoHud": [
+      {
+        "k": "wHudPos",
         "type": "combo",
         "opts": [
-          "Anim Speed",
-          "Direct Key"
+          "Bottom Right",
+          "Bottom Left",
+          "Top Right",
+          "Top Left",
+          "Custom"
         ],
         "i": 0
       },
       {
-        "k": "qtSpeed",
+        "k": "wHudSize",
+        "type": "slider",
+        "min": 12,
+        "max": 44,
+        "v": 24,
+        "unit": "px"
+      },
+      {
+        "k": "wHudAlpha",
+        "type": "slider",
+        "min": 20,
+        "max": 100,
+        "v": 85,
+        "unit": "%"
+      },
+      {
+        "k": "wHudLowOn",
+        "type": "sw",
+        "v": true
+      },
+      {
+        "k": "wHudLow",
         "type": "slider",
         "min": 1,
-        "max": 6,
-        "v": 3,
-        "unit": "x"
+        "max": 90,
+        "v": 25,
+        "unit": "%"
+      },
+      {
+        "k": "wHudName",
+        "type": "sw",
+        "v": true
+      },
+      {
+        "k": "wHudMode",
+        "type": "sw",
+        "v": true
       }
     ],
-    "price": [
+    "quickDeposit": [
       {
-        "k": "pcT1",
-        "type": "slider",
-        "min": 1000,
-        "max": 20000,
-        "v": 3000,
-        "unit": "₽"
+        "k": "qdpRig",
+        "type": "sw",
+        "v": true
       },
       {
-        "k": "pcT2",
-        "type": "slider",
-        "min": 5000,
-        "max": 60000,
-        "v": 10000,
-        "unit": "₽"
+        "k": "qdpPockets",
+        "type": "sw",
+        "v": true
       },
       {
-        "k": "pcT3",
-        "type": "slider",
-        "min": 10000,
-        "max": 120000,
-        "v": 20000,
-        "unit": "₽"
+        "k": "qdpBackpack",
+        "type": "sw",
+        "v": true
       },
       {
-        "k": "pcT4",
-        "type": "slider",
-        "min": 20000,
-        "max": 300000,
-        "v": 50000,
-        "unit": "₽"
+        "k": "qdpSec",
+        "type": "sw",
+        "v": true
+      }
+    ],
+    "cabinet": [
+      {
+        "k": "cbAuto",
+        "type": "sw",
+        "v": true
       },
       {
-        "k": "pcT5",
+        "k": "cbSlide",
+        "type": "sw",
+        "v": true
+      },
+      {
+        "k": "cbResume",
+        "type": "sw",
+        "v": true
+      },
+      {
+        "k": "cbNear",
+        "type": "sw",
+        "v": false
+      }
+    ],
+    "fps": [
+      {
+        "k": "fpsPos",
+        "type": "combo",
+        "opts": [
+          "Top Right",
+          "Top Left",
+          "Bottom Right",
+          "Bottom Left",
+          "Custom"
+        ],
+        "i": 0
+      },
+      {
+        "k": "fpsSize",
         "type": "slider",
-        "min": 50000,
-        "max": 600000,
-        "v": 100000,
-        "unit": "₽"
+        "min": 10,
+        "max": 30,
+        "v": 16,
+        "unit": "px"
+      }
+    ],
+    "fleaSet": [
+      {
+        "k": "fsMarket",
+        "type": "sw",
+        "v": true
+      },
+      {
+        "k": "fsBlacklist",
+        "type": "sw",
+        "v": true
+      },
+      {
+        "k": "fsLevels",
+        "type": "sw",
+        "v": true
+      },
+      {
+        "k": "fsAmmo",
+        "type": "sw",
+        "v": true
+      },
+      {
+        "k": "fsSlots",
+        "type": "sw",
+        "v": false
+      },
+      {
+        "k": "fsGuard",
+        "type": "sw",
+        "v": true
+      },
+      {
+        "k": "fsGuardLimit",
+        "type": "slider",
+        "min": 1,
+        "max": 500,
+        "v": 100,
+        "unit": "M"
+      }
+    ],
+    "fleaMarket": [
+      {
+        "k": "flHold",
+        "type": "btn"
+      },
+      {
+        "k": "flBuyFir",
+        "type": "sw",
+        "v": false
+      }
+    ],
+    "fleaMarketLive": [
+      {
+        "k": "flLiveMode",
+        "type": "combo",
+        "opts": [
+          "PVE",
+          "PVP"
+        ],
+        "i": 0
+      },
+      {
+        "k": "flLiveSync",
+        "type": "btn"
+      },
+      {
+        "k": "flLiveStatus",
+        "type": "btn"
+      }
+    ],
+    "raidValue": [
+      {
+        "k": "rvPos",
+        "type": "combo",
+        "opts": [
+          "Top Center",
+          "Custom"
+        ],
+        "i": 0
       }
     ]
   },
@@ -3390,7 +4600,7 @@
     "eArmor": "显示目标穿的护甲等级",
     "eArrows": "目标出屏时给指向箭头",
     "eBoxStyle": "透视框的画法",
-    "eFaction": "只画指定阵营的目标",
+    "eFaction": "勾选要显示的阵营，可多选；选中“全部”显示所有阵营",
     "eFill": "在框内填一层颜色",
     "eFillOpacity": "填充色的深浅",
     "eFontSize": "屏幕文字的字号",
@@ -3554,9 +4764,46 @@
     "cbResume": "被中断、只搜了一半的抽屉下次打开时接着搜完",
     "cbNear": "把紧挨着的相邻文件柜也算进来（最多 4 个）",
     "snExfilIconSize": "撤离点图标的基准大小（远处会按距离小幅放大）",
-    "flBuyFir": "打开后从跳蚤市场买到的物品会带上「战局中发现」对勾（用 SPT 自带的 purchasesAreFoundInRaid，即时生效；关闭后还原服务器原值）",
+    "flOn": "总开关；关闭后不拦截右键菜单，也不会显示快捷出售选项",
     "flHold": "右键菜单打开时按住这个键，「新增报价」按钮会显示计算出的价格，点击即按该价格直接上架",
-    "flOn": "总开关；关闭后不拦截右键菜单，也不会显示快捷出售选项"
+    "flBuyFir": "打开后从跳蚤市场买到的物品会带上「战局中发现」对勾（用 SPT 自带的 purchasesAreFoundInRaid，即时生效；关闭后还原服务器原值）",
+    "foOn": "开关；关掉就恢复游戏原本的视野",
+    "foVal": "垂直视野角度，原版 50–75，这里放到 40–120",
+    "foReset": "把视野拉回原版上限 75",
+    "tpOn": "相机拉到身后，能看到自己的角色",
+    "tpDist": "相机离角色多远，越大看得越广、越容易穿墙",
+    "tpHeight": "相机高度偏移，负数往下、正数往上",
+    "fsOn": "总开关：关掉即全部恢复原版；改动推到服务端即时生效，部分客户端界面需重启游戏",
+    "fsMarket": "跳蚤市场不再需要 15 级，1 级即可使用（重启游戏后界面里的等级校验才刷新）",
+    "fsBlacklist": "解除 SPT 自带的跳蚤黑名单，绝大多数原本不能上架的物品都能买卖（货币、狗牌、剧情物品保留锁定）",
+    "fsLevels": "物品不再有购买/出售等级门槛（模板与类别的等级限制清零）",
+    "fsAmmo": "正式版把部分弹药设为 -1 级（永久锁定）并禁止 AI 挂单；开启后解除这两道限制",
+    "fsSlots": "跳蚤市场同时挂单数量直接拉满到满级档（含珍藏版名额）",
+    "fsGuard": "拦截超过上限的商人/NPC 天价挂单，防止搜索加载失败；只影响商人挂单，玩家挂单不受影响",
+    "fsGuardLimit": "价格护栏阈值，单位百万卢布：100 = 1 亿卢布，超过即剔除",
+    "fpsOn": "开关：开后在屏幕角落显示当前帧率",
+    "fpsPos": "帧率文字贴在屏幕哪个角",
+    "fpsSize": "帧率文字字号（10–30）",
+    "bushOn": "穿过灌木 / 水面不再被减速、不再打断奔跑；只影响你自己，人机不生效",
+    "ibOn": "物品底色按价值分档：普通物品按每格跳蚤价，子弹/弹药盒按穿透力；货币不染；不可上架跳蚤市场的物品优先按禁售档位色染色",
+    "ibAlpha": "档位颜色的不透明度（0 = 不染色，100 = 实色）",
+    "trOn": "商人界面的商品卡片改成一行横向排列，可以用滚轮左右翻（原版是一排固定卡片）",
+    "trSpeed": "滚轮滚动速度（10–120）",
+    "srCorpse": "打开尸体 / 容器背包时，按顺序自动逐个搜索身上还没搜过的弹挂、口袋、背包",
+    "srOrder": "自动搜索的部位顺序",
+    "srCtx": "正在搜索物品时也能弹出物品右键菜单（原版搜索中禁用了右键菜单）",
+    "ibP1": "低于此档线归为灰白档（单位：千卢布，按每格跳蚤价）",
+    "ibN1": "穿透力低于此档线归为灰白档",
+    "ibP2": "低于此档线归为绿色档（单位：千卢布）",
+    "ibN2": "穿透力低于此档线归为绿色档",
+    "ibP3": "低于此档线归为蓝色档（单位：千卢布）",
+    "ibN3": "穿透力低于此档线归为蓝色档",
+    "ibP4": "低于此档线归为紫色档（单位：千卢布）",
+    "ibN4": "穿透力低于此档线归为紫色档",
+    "ibP5": "达到或超过此档线归为红色档（单位：千卢布）",
+    "ibN5": "穿透力达到或超过此档线归为红色档",
+    "ibBan": "不可上架跳蚤市场的物品整体染「禁售档位色」警示色，优先于价值档/穿透档",
+    "ibBanCol": "禁售物品（不可上架跳蚤市场）的警示色，由「跳蚤黑名单物品背景」启用，优先于价值档（默认暗红 #660415）"
   },
   "tips_en": {
     "rSilent": "Hits without snapping your view — the crosshair never moves",
@@ -3715,7 +4962,7 @@
     "eArmor": "Shows the target armor tier",
     "eArrows": "Arrows pointing to off-screen targets",
     "eBoxStyle": "Shape of the ESP box",
-    "eFaction": "Only draw the selected faction",
+    "eFaction": "Pick one or more factions to show; select All to show every faction",
     "eFill": "Fills the box with color",
     "eFillOpacity": "How strong the fill is",
     "eFontSize": "Size of on-screen text",
@@ -3879,8 +5126,45 @@
     "cbResume": "Resume drawers whose search was interrupted",
     "cbNear": "Also include adjacent file cabinets (up to 4)",
     "snExfilIconSize": "Base size of extract icons (slightly enlarged with distance)",
-    "flBuyFir": "Items bought on the flea market are marked Found in Raid (uses SPT built-in purchasesAreFoundInRaid, effective immediately; turning it off restores the server value)",
+    "flOn": "Master switch; when off, ignores the right-click menu and shows no quick-sell entries",
     "flHold": "Hold this key while the context menu is open to show the computed price on the Add offer button and list it at that price directly",
-    "flOn": "Master switch; when off, ignores the right-click menu and shows no quick-sell entries"
+    "flBuyFir": "Items bought on the flea market are marked Found in Raid (uses SPT built-in purchasesAreFoundInRaid, effective immediately; turning it off restores the server value)",
+    "foOn": "Toggle the override; off restores the game's own field of view",
+    "foVal": "Vertical FOV. Vanilla is 50-75; this goes 40-120",
+    "foReset": "Snap the field of view back to the vanilla ceiling of 75",
+    "tpOn": "Pull the camera behind the player so you can see your own body",
+    "tpDist": "How far back the camera sits; larger sees more but clips walls sooner",
+    "tpHeight": "Vertical offset; negative looks down, positive looks up",
+    "fsOn": "Master switch: off restores everything to vanilla. Applied on the server right away; some UI parts need a game restart",
+    "fsMarket": "Flea market no longer requires level 15 — usable at level 1 (restart the game to refresh the UI level check)",
+    "fsBlacklist": "Turns off the built-in flea blacklist so almost every item can be traded (currency, dog tags and story items stay locked)",
+    "fsLevels": "Removes the flea buy/sell level requirement from all items and handbook categories",
+    "fsAmmo": "Lifts the -1 (permanent lock) level on ammo and the AI category gate",
+    "fsSlots": "Sets the active offer slot count to the max tier for every level (includes special edition slots)",
+    "fsGuard": "Drops trader/NPC offers above the ceiling so they cannot break flea search; player offers are never touched",
+    "fsGuardLimit": "Price ceiling in millions of roubles: 100 = 100M RUB; offers above it are filtered out",
+    "fpsOn": "Toggle the frame-rate counter in a screen corner",
+    "fpsPos": "Which corner of the screen the FPS text sticks to",
+    "fpsSize": "Font size of the FPS text (10-30)",
+    "bushOn": "Bushes and water no longer slow you down or interrupt sprint. Only affects you, not bots.",
+    "ibOn": "Tints item slots by value tier: normal items by flea price per cell, ammo/ammo boxes by penetration; money is not tinted; flea-banned items use the banned color first",
+    "ibAlpha": "Opacity of tier colors (0 = no tint, 100 = solid)",
+    "trOn": "Lays out trader offer cards in a single horizontal scrollable row (mouse wheel scrolls sideways).",
+    "trSpeed": "Mouse wheel scroll speed (10-120)",
+    "srCorpse": "When you open a corpse or loot container, automatically searches its vest, pockets and backpack one by one.",
+    "srOrder": "Order of equipment slots to auto-search",
+    "srCtx": "Allows the item right-click context menu to open while a search is in progress.",
+    "ibP1": "Below this line = gray-white tier (thousand roubles, flea price per slot)",
+    "ibN1": "Penetration below this line = gray-white tier",
+    "ibP2": "Below this line = green tier (thousand roubles)",
+    "ibN2": "Penetration below this line = green tier",
+    "ibP3": "Below this line = blue tier (thousand roubles)",
+    "ibN3": "Penetration below this line = blue tier",
+    "ibP4": "Below this line = purple tier (thousand roubles)",
+    "ibN4": "Penetration below this line = purple tier",
+    "ibP5": "At or above this line = red tier (thousand roubles)",
+    "ibN5": "Penetration at or above this line = red tier",
+    "ibBan": "Items that cannot be listed on the Flea Market are tinted with the banned color, taking priority over value/penetration tiers",
+    "ibBanCol": "Warning color for items that cannot be listed on the Flea Market (default dark red #660415), enabled by Flag Flea-Banned Items and prioritized over value tiers"
   }
 }

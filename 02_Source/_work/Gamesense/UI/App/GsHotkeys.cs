@@ -4,6 +4,7 @@
 //   hold  ：按住写目标值，松开还原
 using System;
 using System.Collections.Generic;
+using TMPro;
 using UnityEngine;
 
 namespace Gamesense.UI
@@ -14,6 +15,7 @@ namespace Gamesense.UI
         {
             public RowKind Kind;
             public GsSwitch Sw;
+            public TMP_Text Label;  // 开关行标签：程序回填时同步灰/白字
             public GsSlider Sl;
             public GsCombo Cb;
             public Action OnTab;
@@ -52,6 +54,20 @@ namespace Gamesense.UI
             Map[key] = e;
         }
 
+        /// <summary>程序回填开关：row + 开关 + 标签颜色一起同步，别让文字还停在旧态。</summary>
+        public static void SyncSwitch(string key, bool v)
+        {
+            var row = GsVars.Get(key);
+            if (row != null) { row.On = v; row.Value = v; }
+            var e = Find(key);
+            if (e == null) return;
+            if (e.Sw != null) {
+                e.Sw.SetSilent(v);
+                if (e.Row != null) { e.Row.On = v; e.Row.Value = v; }
+            }
+            if (e.Label != null) e.Label.color = v ? GsTheme.Text : GsTheme.TextDisabled;
+        }
+
         public static Entry Find(string key)
         {
             if (string.IsNullOrEmpty(key)) return null;
@@ -84,7 +100,7 @@ namespace Gamesense.UI
         void Update()
         {
             // 正在绑键 / 列表开着的时候不要触发功能
-            if (GsCtxMenu.IsCapturing || GsCtxMenu.IsOpen || GsKeybinds.IsOpen) return;
+            if (GsCtxMenu.IsCapturing || GsCtxMenu.IsOpen || GsKeybinds.IsOpen || GsKeyCap.IsCapturing) return;
             if (GsKeybinds.Binds.Count == 0) return;
 
             var list = GsKeybinds.Binds;
@@ -177,6 +193,7 @@ namespace Gamesense.UI
                 {
                     e.Sw.Set(Convert.ToBoolean(v), true);
                     if (e.Row != null) { e.Row.On = e.Sw.Value; e.Row.Value = e.Sw.Value; }
+                    if (e.Label != null) e.Label.color = e.Sw.Value ? GsTheme.Text : GsTheme.TextDisabled;
                 }
                 else if (e.Sl != null)
                 {

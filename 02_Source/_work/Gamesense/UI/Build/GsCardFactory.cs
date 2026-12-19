@@ -18,12 +18,14 @@ namespace Gamesense.UI
 
             // 先算 body 高度
             float bodyH = padT + padB;
-            float stageH = card.Stage == "crosshair" ? GsXhStage.Total : 0f;
+            float stageH = 0f;
+            if (card.Stage == "crosshair") stageH = GsXhStage.Total;
             bodyH += stageH;
             int n = card.Rows.Count;
             for (int i = 0; i < n; i++)
             {
                 var rr = card.Rows[i];
+                if (rr.Hidden) continue;
                 if (rr.Kind == RowKind.Note)
                 {
                     // CSS: .card .lock-note{display:none}，只有 .card.locked 才露出来。
@@ -35,9 +37,8 @@ namespace Gamesense.UI
                     bodyH += compact ? GsTheme.WrH : GsTheme.RowH;
                 }
             }
-            for (int i = 0; i < card.Desc.Count; i++)
-                bodyH += GsUI.DescH(GsI18n.T(card.Desc[i].Key, card.Desc[i].Text), w - padH * 2f);
 
+            // 卡片底部说明不再显示：各行已有悬停提示，重复说明占空间
             float headH = GsTheme.CardHeadH;
             float totalH = headH + bodyH;
 
@@ -79,10 +80,14 @@ namespace Gamesense.UI
             bool firstRow = true;      // 非锁卡的第一行 Note 会被跳过，分隔线要跟着跳过，否则顶上多一条
 
             // 预览台要跟着同行控件的改动重画，所以在 onChanged 外面包一层
-            GsXhStage stage = null;
+            MonoBehaviour stage = null;
             Action<RowDef> chg = onChanged;
             if (stageH > 0f)
-                chg = r2 => { if (onChanged != null) onChanged(r2); if (stage != null) stage.Refresh(); };
+                chg = r2 =>
+                {
+                    if (onChanged != null) onChanged(r2);
+                    if (stage is GsXhStage xs) xs.Refresh();
+                };
 
             for (int i = 0; i < n; i++)
             {
@@ -93,6 +98,7 @@ namespace Gamesense.UI
                 }
 
                 var rr = card.Rows[i];
+                if (rr.Hidden) continue;
                 bool isNote = rr.Kind == RowKind.Note;
                 // 非锁卡不建提示条；开发期灰度锁也不建，否则每张卡都冒出一条无关说明
                 if (isNote && (!locked || GsDev.TodoMode)) continue;
@@ -123,27 +129,30 @@ namespace Gamesense.UI
                 y += stageH;
             }
 
-            for (int i = 0; i < card.Desc.Count; i++)
-            {
-                string dt = GsI18n.T(card.Desc[i].Key, card.Desc[i].Text);
-                float dh = GsUI.DescH(dt, w - padH * 2f);
-                var desc = GsUI.TxtIn(inner, "desc" + i, dt, GsTheme.FsDesc, GsTheme.TextSoft,
-                                      TextAlignmentOptions.TopLeft, 0f, y + 2f, 0f, 0f);
-                desc.enableWordWrapping = true;
-                desc.overflowMode = TextOverflowModes.Overflow;
-                desc.lineSpacing = GsTheme.FsDesc * 0.37f;
-                var drt = desc.rectTransform;
-                drt.anchorMin = new Vector2(0f, 1f);
-                drt.anchorMax = new Vector2(1f, 1f);
-                drt.pivot = new Vector2(0.5f, 1f);
-                drt.offsetMin = new Vector2(0f, -(y + 2f + dh));
-                drt.offsetMax = new Vector2(0f, -(y + 2f));
-                y += dh;
-            }
+            // 卡片说明已取消，仅在行上悬停提示
 
             return totalH;
         }
 
+
+        /// 只按同一套规则算高度、不建节点，给自动排版分列用
+        public static float EstimateHeight(CardDef card, float w, bool compact, bool locked)
+        {
+            float padH = GsTheme.CardPadH;
+            float bodyH = GsTheme.CardPadTop + GsTheme.CardPadBottom;
+            bodyH += card.Stage == "crosshair" ? GsXhStage.Total : 0f;
+            for (int i = 0; i < card.Rows.Count; i++)
+            {
+                var rr = card.Rows[i];
+                if (rr.Hidden) continue;
+                if (rr.Kind == RowKind.Note)
+                {
+                    if (locked && !GsDev.TodoMode) bodyH += GsUI.NoteH(GsI18n.T(rr.Key, rr.Text), w - padH * 2f);
+                }
+                else bodyH += compact ? GsTheme.WrH : GsTheme.RowH;
+            }
+            return GsTheme.CardHeadH + bodyH;
+        }
 
         /// 锁卡里禁止一切交互（CSS pointer-events:none）
         public static void NoInput(GameObject go)

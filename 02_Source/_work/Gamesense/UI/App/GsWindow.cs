@@ -30,6 +30,21 @@ namespace Gamesense.UI
         float PageW => GsTheme.WinW - GsTheme.SideW - GsTheme.MainPadH * 2f;
         float PageH => GsTheme.WinH - GsTheme.TopbarH - 10f - GsTheme.MainPadH;
 
+        /// 当前打开的页 id（供准星预览等功能判断是否停在某一页上）
+        public string CurrentPageId => _current;
+
+        /// 当前页的子页签下标（没有子页签 / 没建好都当 0）
+        public int CurrentSubActive
+        {
+            get
+            {
+                if (string.IsNullOrEmpty(_current)) return 0;
+                GsPageView v;
+                if (_pages != null && _pages.TryGetValue(_current, out v) && v != null) return v.Active;
+                return 0;
+            }
+        }
+
         public static GsWindow Create(UiSchema s, Transform parent = null)
         {
             if (Instance != null)
@@ -210,7 +225,7 @@ namespace Gamesense.UI
             _current = id;
             _sidebar.SetActive(id);
             GsEspPreview.SetPage(id);              // 只有 players 页才显示 ESP 预览侧窗
-            if (id == "misc") GsFleaLive.RefreshFromServer();
+            if (id == "misc") { GsFleaLive.RefreshFromServer(); GsFleaSettings.RefreshFromServer(); }
         }
 
         void OnSave()
@@ -242,7 +257,9 @@ namespace Gamesense.UI
         void OnRowChanged(RowDef r)
         {
             // 预览稿只维护状态，真实功能在插件侧
+            GsFleaSettings.OnRowChanged(r);
             GsFleaLive.OnRowChanged(r);
+            GsItemTint.OnRowChanged(r);
         }
 
         void OnRowGear(RowDef r)
@@ -356,6 +373,7 @@ namespace Gamesense.UI
             if (GsCtxMenu.IsOpen) GsCtxMenu.Hide();
             if (GsKeybinds.IsOpen) GsKeybinds.Hide();
             if (GsSettings.IsOpen) GsSettings.Hide();
+            if (GsColorPop.IsOpen) GsColorPop.Hide();
             if (GsGearPop.IsOpen) GsGearPop.Hide();
             if (GsAxisPop.IsOpen) GsAxisPop.Hide();
             GsEspPreview.CloseTopLayer();

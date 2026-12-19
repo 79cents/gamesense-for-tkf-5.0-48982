@@ -384,6 +384,8 @@ namespace Gamesense.UI
                     return r.Val.ToString("R", Inv);
                 case RowKind.Dot:
                     return r.Col ?? "";
+                case RowKind.Audio:
+                    return r.File ?? "";
                 case RowKind.Combo:
                     if (r.Multi)
                     {
@@ -511,6 +513,10 @@ namespace Gamesense.UI
 
                 case RowKind.Dot:
                     r.Col = v;
+                    return true;
+
+                case RowKind.Audio:
+                    r.File = v ?? "";
                     return true;
 
                 case RowKind.Combo:

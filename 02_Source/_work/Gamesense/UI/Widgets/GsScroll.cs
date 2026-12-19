@@ -12,6 +12,8 @@ namespace Gamesense.UI
         public ScrollRect Rect { get; private set; }
         public RectTransform Content { get; private set; }
         public RectTransform Viewport { get; private set; }
+        /// 内容滚动位置变化回调（虚拟列表按可视区刷新行用）
+        public Action Moved;
 
         /// 一格滚轮滚多少。按行高算而不是写死像素 —— 不同字号、不同列表密度下手感才一致。
         const float RowUnit = 44f;
@@ -113,6 +115,7 @@ namespace Gamesense.UI
             Content.sizeDelta = new Vector2(0f, h);
             Content.anchoredPosition = Vector2.zero;
             UpdateHandle();
+            try { Moved?.Invoke(); } catch { }
         }
 
         public void ScrollToTop()
@@ -121,6 +124,7 @@ namespace Gamesense.UI
             _wheelTarget = 0f;
             _wheelInit = true;
             UpdateHandle();
+            try { Moved?.Invoke(); } catch { }
         }
 
         /// <summary>
@@ -164,6 +168,7 @@ namespace Gamesense.UI
                 {
                     Content.anchoredPosition = new Vector2(Content.anchoredPosition.x, _wheelTarget);
                     UpdateHandle();
+                    try { Moved?.Invoke(); } catch { }
                 }
                 return;
             }
@@ -173,6 +178,7 @@ namespace Gamesense.UI
             float nx = Mathf.MoveTowards(cur, _wheelTarget, speed * Time.unscaledDeltaTime);
             Content.anchoredPosition = new Vector2(Content.anchoredPosition.x, nx);
             UpdateHandle();
+            try { Moved?.Invoke(); } catch { }
         }
 
         void UpdateHandle()
@@ -222,6 +228,7 @@ namespace Gamesense.UI
             _wheelTarget = next;     // 拖完把目标对齐，否则松手后内容会自己往旧目标跑
             _wheelInit = true;
             UpdateHandle();
+            try { Moved?.Invoke(); } catch { }
         }
     }
 }

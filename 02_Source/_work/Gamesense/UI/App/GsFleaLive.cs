@@ -53,10 +53,7 @@ namespace Gamesense.UI
         /// <summary>把某个开关的界面状态和 schema 值一起改掉（失败回滚用）。</summary>
         static void SetSwitch(string key, bool v)
         {
-            var row = GsVars.Get(key);
-            if (row != null) { row.On = v; row.Value = v; }
-            var e = GsHotkeys.Find(key);
-            if (e != null && e.Sw != null) e.Sw.SetSilent(v);
+            GsHotkeys.SyncSwitch(key, v);
         }
 
         /// <summary>跳蚤购买物标 FiR：推给服务端；失败就把开关拨回去，不留下假状态。</summary>
@@ -159,10 +156,7 @@ namespace Gamesense.UI
                 bool enabled = GsJson.Bool(d, "enabled", false);
                 int idx = GsJson.Str(d, "mode", "pve") == "regular" ? 1 : 0;
 
-                var swRow = GsVars.Get("flLiveOn");
-                if (swRow != null) { swRow.On = enabled; swRow.Value = enabled; }
-                var swEntry = GsHotkeys.Find("flLiveOn");
-                if (swEntry != null && swEntry.Sw != null) swEntry.Sw.SetSilent(enabled);
+                GsHotkeys.SyncSwitch("flLiveOn", enabled);
 
                 var cbRow = GsVars.Get("flLiveMode");
                 if (cbRow != null) cbRow.Idx = idx;

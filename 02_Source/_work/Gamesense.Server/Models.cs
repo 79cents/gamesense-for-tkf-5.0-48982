@@ -21,7 +21,15 @@ public class HealthResponse
     [JsonPropertyName("version")] public string Version { get; set; } = ServerInfo.Version;
     [JsonPropertyName("api")] public int Api { get; set; } = ServerInfo.ApiVersion;
     [JsonPropertyName("spt")] public string Spt { get; set; } = "5.0.0";
-    [JsonPropertyName("features")] public string[] Features { get; set; } = { "give", "flea_live" };
+    [JsonPropertyName("features")] public string[] Features { get; set; } = { "give", "flea_live", "purchase_fir", "flea_settings", "flea_prices" };
+}
+
+public class FleaPricesResponse
+{
+    [JsonPropertyName("ok")] public bool Ok { get; set; } = true;
+    [JsonPropertyName("message")] public string Message { get; set; } = string.Empty;
+    [JsonPropertyName("count")] public int Count { get; set; }
+    [JsonPropertyName("prices")] public Dictionary<string, double> Prices { get; set; } = new();
 }
 
 public class GiveRequest : IRequestData
@@ -116,6 +124,40 @@ public class FleaLiveView
     [JsonPropertyName("buyFir")] public bool BuyFir { get; set; }
     [JsonPropertyName("buyFirActive")] public bool BuyFirActive { get; set; }
     [JsonPropertyName("buyFirVanilla")] public bool BuyFirVanilla { get; set; }
+    [JsonPropertyName("fleaSettings")] public FleaSettingsView? FleaSettings { get; set; }
+}
+
+public class FleaSettingsView
+{
+    [JsonPropertyName("enabled")] public bool Enabled { get; set; }
+    [JsonPropertyName("unlockMarket")] public bool UnlockMarket { get; set; }
+    [JsonPropertyName("unlockBlacklist")] public bool UnlockBlacklist { get; set; }
+    [JsonPropertyName("unlockLevels")] public bool UnlockLevels { get; set; }
+    [JsonPropertyName("unlockAmmo")] public bool UnlockAmmo { get; set; }
+    [JsonPropertyName("offerSlots")] public bool OfferSlots { get; set; }
+    [JsonPropertyName("priceGuard")] public bool PriceGuard { get; set; }
+    [JsonPropertyName("priceGuardLimit")] public int PriceGuardLimit { get; set; }
+}
+
+public class FleaSettingsPayload : IRequestData
+{
+    [JsonPropertyName("enabled")] public bool? Enabled { get; set; }
+    [JsonPropertyName("unlockMarket")] public bool? UnlockMarket { get; set; }
+    [JsonPropertyName("unlockBlacklist")] public bool? UnlockBlacklist { get; set; }
+    [JsonPropertyName("unlockLevels")] public bool? UnlockLevels { get; set; }
+    [JsonPropertyName("unlockAmmo")] public bool? UnlockAmmo { get; set; }
+    [JsonPropertyName("offerSlots")] public bool? OfferSlots { get; set; }
+    [JsonPropertyName("priceGuard")] public bool? PriceGuard { get; set; }
+    [JsonPropertyName("priceGuardLimit")] public int? PriceGuardLimit { get; set; }
+    [JsonPropertyName("lang")] public string? Lang { get; set; }
+}
+
+public class FleaSettingsResponse
+{
+    [JsonPropertyName("ok")] public bool Ok { get; set; } = true;
+    [JsonPropertyName("saved")] public bool Saved { get; set; }
+    [JsonPropertyName("message")] public string Message { get; set; } = string.Empty;
+    [JsonPropertyName("settings")] public FleaSettingsView? Settings { get; set; }
 }
 
 public class PurchaseFirPayload : IRequestData

@@ -21,7 +21,7 @@ namespace Gamesense
     {
         public const string Guid = "com.gamesense.tarkov";
         public const string Author = "79c1nt";
-        public const string Version = "0.4.7";
+        public const string Version = "0.4.8";
 
         public static ManualLogSource LogSource;
 
@@ -134,6 +134,34 @@ namespace Gamesense
             // 跳蚤市场快捷上架 / 快捷出售（移植 SPT-FastInFleaSell + LostMod 的出售选项）
             try { Gamesense.UI.GsFlea.Install(_harmony); }
             catch (System.Exception e) { LogSource.LogWarning("[Gamesense] 跳蚤快捷上架挂载异常：" + e.Message); }
+
+            // 视觉：FOV 覆盖 + 第三人称（第三人称不需要补丁，走相机组件）
+            try { Gamesense.UI.GsVisual.Install(_harmony); }
+            catch (System.Exception e) { LogSource.LogWarning("[Gamesense] 视觉 FOV 挂载异常：" + e.Message); }
+
+            // 搜索增强：尸体自动搜索 + 搜索时右键菜单
+            try { Gamesense.UI.GsSearchEnh.Install(_harmony); }
+            catch (System.Exception e) { LogSource.LogWarning("[Gamesense] 搜索增强挂载异常：" + e.Message); }
+
+            // 物品背景：按基准价分档着色物品格
+            try { Gamesense.UI.GsItemTint.Install(_harmony); }
+            catch (System.Exception e) { LogSource.LogWarning("[Gamesense] 物品背景挂载异常：" + e.Message); }
+
+            // 杂项·微调：移除灌木减速
+            try { Gamesense.UI.GsTweaks.Install(_harmony); }
+            catch (System.Exception e) { LogSource.LogWarning("[Gamesense] 移除灌木减速挂载异常：" + e.Message); }
+
+            // 修理增强：右键列出全部修理方式 / 局内修理包修理
+            try { Gamesense.UI.GsRepairEnh.Install(_harmony); }
+            catch (System.Exception e) { LogSource.LogWarning("[Gamesense] 修理增强挂载异常：" + e.Message); }
+
+            // 快速归仓：仓库容器面板加「归仓 / 转移」按钮
+            try { Gamesense.UI.GsQuickDeposit.Install(_harmony); }
+            catch (System.Exception e) { LogSource.LogWarning("[Gamesense] 快速归仓挂载异常：" + e.Message); }
+
+            // 战局收益：战局内常驻 HUD + 结算界面显示本局最终收益
+            try { Gamesense.UI.GsRaidValue.Install(_harmony); }
+            catch (System.Exception e) { LogSource.LogWarning("[Gamesense] 战局收益挂载异常：" + e.Message); }
 
             // 崩溃兜底：managed 异常抛出来的那一刻先同步刷一次盘。
             // 异步队列在崩溃路径上大概率来不及跑完，native crash 更是拦不住 —— 那种只能靠 0.5 秒防抖窗口。

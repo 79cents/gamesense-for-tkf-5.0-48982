@@ -4,7 +4,7 @@ using UnityEngine;
 
 namespace Gamesense.UI
 {
-    public enum RowKind { Switch, Slider, Combo, Act, Dot, Plain, Note }
+    public enum RowKind { Switch, Slider, Combo, Act, Dot, Plain, Note, Audio }
 
     public class DotSpec { public string Col, Bg; }
 
@@ -24,14 +24,21 @@ namespace Gamesense.UI
         public string Empty, Preview, Width;
 
         public string Act = "", ActKey = "", ActText = "";
+        public bool Oval;          // act 行用开关同款椭圆按钮（带圆钮、无文字）
 
         public string Col = "", Bg = "";
+        /// audio 行用：选中的 sounds 目录下的文件名（空串=用 schema 默认值）
+        public string File = "";
+        /// audio 行用：试听时读哪条音量滑条的 key
+        public string VolK = "";
 
         public string Gear = "", GearText = "";
         public string Axis = "";
         public bool Chev, Submenu;
         public string Lock, Tip;
         public DotSpec Dot;
+        /// "hidden": true 的行不进界面，但 key 仍参与 GsVars / cfg 读写（齿轮弹层等复用）
+        public bool Hidden;
 
         /// schema 里标了 "ready": true 表示这个功能已经真正接进游戏。
         /// 没标的一律按「未实现」处理，渲染时调暗且不可交互（见 GsDev.TodoMode）
@@ -104,6 +111,8 @@ namespace Gamesense.UI
         public float N;              // slider 用
         public float Min, Max;
         public string Unit = "";
+        public string VolK = "";     // audio 用：试听时读哪一条音量滑条
+        public string Func = "";     // key 用：GsKeybinds.Binds 里的 FuncKey
         public List<string> Opts = new List<string>();
         public List<bool> Checked = new List<bool>();   // multi 用：初始勾选
         public int I;
@@ -117,6 +126,8 @@ namespace Gamesense.UI
                     case "sw": return RowKind.Switch;
                     case "combo": return RowKind.Combo;
                     case "slider": return RowKind.Slider;
+                    case "audio": return RowKind.Audio;
+                    case "btn": return RowKind.Act;
                     default: return RowKind.Plain;
                 }
             }
@@ -255,6 +266,7 @@ namespace Gamesense.UI
                                 Min = GsJson.Num(idd, "min", 0f),
                                 Max = GsJson.Num(idd, "max", 100f),
                                 Unit = GsJson.Str(idd, "unit", ""),
+                                VolK = GsJson.Str(idd, "volk", ""),
                                 I = GsJson.Int(idd, "i", 0)
                             };
                             var vv = idd.ContainsKey("v") ? idd["v"] : null;
@@ -262,6 +274,7 @@ namespace Gamesense.UI
                             else if (vv is bool bb) g.B = bb;
                             else if (vv is double nn) g.N = (float)nn;
                             // 网页 gearRow 的 col 分支还会读 v2 / sw / on，漏掉的话色点只剩一个、开关整个不画
+                            g.Func = GsJson.Str(idd, "func", "");
                             g.V2 = GsJson.Str(idd, "v2", "");
                             g.Sw = GsJson.Bool(idd, "sw");
                             g.On = GsJson.Bool(idd, "on");
@@ -339,6 +352,7 @@ namespace Gamesense.UI
                 case "act": r.Kind = RowKind.Act; break;
                 case "dot": r.Kind = RowKind.Dot; break;
                 case "note": r.Kind = RowKind.Note; break;
+                case "audio": r.Kind = RowKind.Audio; break;
                 default: r.Kind = RowKind.Plain; break;
             }
 
@@ -357,7 +371,10 @@ namespace Gamesense.UI
             r.Act = GsJson.Str(d, "act", "");
             r.ActKey = GsJson.Str(d, "akey", "");
             r.ActText = GsJson.Str(d, "atext", "");
+            r.Oval = GsJson.Bool(d, "oval");
             r.Col = GsJson.Str(d, "col", "");
+            r.File = GsJson.Str(d, "file", "");
+            r.VolK = GsJson.Str(d, "volk", "");
             r.Bg = GsJson.Str(d, "bg", "");
             r.Gear = GsJson.Str(d, "gear", "");
             r.Axis = GsJson.Str(d, "axis", "");
@@ -367,6 +384,7 @@ namespace Gamesense.UI
             r.Lock = GsJson.Str(d, "lock");
             r.Tip = GsJson.Str(d, "tip");
             r.Ready = GsJson.Bool(d, "ready");
+            r.Hidden = GsJson.Bool(d, "hidden");
 
             var opts = GsJson.ListOf(d, "opts");
             if (opts != null) foreach (var o in opts) r.Opts.Add(o as string ?? o.ToString());

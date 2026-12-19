@@ -8,49 +8,117 @@ namespace Gamesense.UI
 {
     public static class GsMisc
     {
-        /// .act —— 高 24，两侧 11px 内边距，accent 16% 底 + 44% 描边
+        /// 动作按钮：真·按钮，不是按键框——实心强调色椭圆/胶囊形，白字，
+        /// 悬停变亮、按下文字下沉 1px；和开关/改键胶囊保持明显区分。
         public static TextMeshProUGUI Act(Transform p, float rightX, float centerY, string label, Action onClick)
         {
-            var probe = GsUI.Txt(p, "actProbe", label, GsTheme.FsAct, GsTheme.AccentHi);
+            var probe = GsUI.Txt(p, "actProbe", label, GsTheme.FsAct, Color.white);
             float tw = probe.GetPreferredValues(label, 0f, 0f).x;
-            float w = Mathf.Ceil(tw + 22f);
+            const float padX = 15f;
+            float w = Mathf.Ceil(tw + padX * 2f);
             probe.gameObject.SetActive(false);          // Destroy 要到帧末，先关掉，否则测宽文字会闪一帧
             UnityEngine.Object.Destroy(probe.gameObject);
 
-            var rt = GsUI.Place(p, "act", rightX - w, centerY - GsTheme.ActH * 0.5f, w, GsTheme.ActH);
+            float h = GsTheme.ActH;
+            int rad = Mathf.RoundToInt(h * 0.5f);
+            var rt = GsUI.Place(p, "act", rightX - w, centerY - h * 0.5f, w, h);
 
-            var bd = GsUI.Img(rt, "bd", GsTheme.AccentA(0.44f));
+            // 外沿高光描边 + 实心填充，圆角 = 高度一半 → 标准椭圆形胶囊
+            var bd = GsUI.Img(rt, "bd", new Color(1f, 1f, 1f, 0.35f));
             var brt = bd.rectTransform;
             brt.anchorMin = Vector2.zero; brt.anchorMax = Vector2.one;
             brt.offsetMin = Vector2.zero; brt.offsetMax = Vector2.zero;
-            bd.sprite = GsSprites.RoundRect(4); bd.type = Image.Type.Sliced;
+            brt.sizeDelta = new Vector2(2f, 2f);
+            bd.sprite = GsSprites.RoundRect(rad); bd.type = Image.Type.Sliced;
+            bd.raycastTarget = false;
 
-            var bg = GsUI.Img(rt, "bg", GsTheme.AccentA(0.16f));
-            var grt = bg.rectTransform;
-            grt.anchorMin = Vector2.zero; grt.anchorMax = Vector2.one;
-            grt.offsetMin = new Vector2(1, 1); grt.offsetMax = new Vector2(-1, -1);
-            bg.sprite = GsSprites.RoundRect(3); bg.type = Image.Type.Sliced;
+            Color fillRest = Color.Lerp(GsTheme.Accent, Color.white, 0.08f);
+            Color fillHover = Color.Lerp(GsTheme.Accent, Color.white, 0.28f);
+            var bg = GsUI.Panel(rt, "bg", 1f, 1f, w - 2f, h - 2f, fillRest, rad - 1, null, 0f);
             bg.raycastTarget = true;
 
-            var txt = GsUI.TxtIn(rt, "t", label, GsTheme.FsAct, GsTheme.AccentHi, TextAlignmentOptions.Center);
+            var txt = GsUI.TxtIn(rt, "t", label, GsTheme.FsAct, Color.white, TextAlignmentOptions.Center);
+            txt.fontStyle = FontStyles.Bold;
             var txtRt = txt.rectTransform;
 
             var ptr = GsUI.Pointer(bg);
             ptr.Enter = () =>
             {
-                bg.color = GsTheme.AccentA(0.42f);
+                bg.color = fillHover;
                 txt.color = Color.white;
             };
             ptr.Exit = () =>
             {
-                bg.color = GsTheme.AccentA(0.16f);
-                txt.color = GsTheme.AccentHi;
+                bg.color = fillRest;
+                txt.color = Color.white;
                 txtRt.anchoredPosition = Vector2.zero;
             };
             ptr.DownE = _ => { txtRt.anchoredPosition = new Vector2(0f, -1f); };
             ptr.UpE = _ => { txtRt.anchoredPosition = Vector2.zero; };
             ptr.ClickE = _ => onClick?.Invoke();
             return txt;
+        }
+
+        static int _ovalUid;
+
+        /// 开关同款椭圆按钮：30×17 轨道 + 圆钮，无文字；默认是「关」的灰钮态（不是开启状态），
+        /// 点击触发动作，圆钮向右轻压再回弹，不保持开关状态。
+        public static void OvalBtn(Transform p, float rightX, float centerY, Action onClick)
+        {
+            float w = GsTheme.SwitchW, h = GsTheme.SwitchH;
+            var rt = GsUI.Place(p, "ovalbtn", rightX - w, centerY - h * 0.5f, w, h);
+            int uid = ++_ovalUid;
+
+            var ring = GsUI.Img(rt, "ring", new Color(1f, 1f, 1f, 0.07f));
+            var rrt = ring.rectTransform;
+            rrt.anchorMin = Vector2.zero; rrt.anchorMax = Vector2.one;
+            rrt.offsetMin = Vector2.zero; rrt.offsetMax = Vector2.zero;
+            ring.sprite = GsSprites.RoundRect(10); ring.type = Image.Type.Sliced;
+            ring.raycastTarget = false;
+
+            Color restTrack = GsTheme.SwitchOff;
+            Color restKnob = GsTheme.KnobOff;
+            Color hoverTrack = Color.Lerp(GsTheme.SwitchOff, GsTheme.Accent, 0.22f);
+            Color hoverKnob = Color.Lerp(GsTheme.KnobOff, Color.white, 0.18f);
+
+            var track = GsUI.Img(rt, "track", restTrack);
+            var trt = track.rectTransform;
+            trt.anchorMin = Vector2.zero; trt.anchorMax = Vector2.one;
+            trt.offsetMin = new Vector2(1f, 1f); trt.offsetMax = new Vector2(-1f, -1f);
+            track.sprite = GsSprites.RoundRect(9); track.type = Image.Type.Sliced;
+            track.raycastTarget = true;
+
+            var knob = GsUI.Img(rt, "knob", restKnob);
+            var krt = knob.rectTransform;
+            krt.anchorMin = krt.anchorMax = new Vector2(0f, 1f);
+            krt.pivot = new Vector2(0f, 1f);
+            krt.sizeDelta = new Vector2(GsTheme.KnobD, GsTheme.KnobD);
+            krt.anchoredPosition = new Vector2(1.5f, -1.5f);
+            knob.sprite = GsSprites.Circle((int)GsTheme.KnobD);
+            knob.type = Image.Type.Simple;
+            knob.raycastTarget = false;
+
+            var ptr = GsUI.Pointer(track);
+            ptr.Enter = () => { if (track != null) track.color = hoverTrack; if (knob != null) knob.color = hoverKnob; };
+            ptr.Exit = () => { if (track != null) track.color = restTrack; if (knob != null) knob.color = restKnob; krt.anchoredPosition = new Vector2(1.5f, -1.5f); };
+            ptr.ClickE = _ =>
+            {
+                // 按下反馈：圆钮从左侧滑到右侧再回弹，轨道短暂亮蓝，随后恢复默认灰态
+                GsTween.Run("ovalbtn_" + uid, 0f, 1f, 0.28f, t =>
+                {
+                    if (krt == null || track == null || knob == null) return;
+                    float k = Mathf.Sin(t * Mathf.PI);
+                    krt.anchoredPosition = new Vector2(Mathf.Lerp(1.5f, 14.5f, k), -1.5f);
+                    track.color = Color.Lerp(restTrack, GsTheme.SwitchOn, k);
+                    knob.color = Color.Lerp(restKnob, GsTheme.Accent, k);
+                }, () =>
+                {
+                    if (krt != null) krt.anchoredPosition = new Vector2(1.5f, -1.5f);
+                    if (track != null) track.color = restTrack;
+                    if (knob != null) knob.color = restKnob;
+                });
+                onClick?.Invoke();
+            };
         }
 
         /// .gear —— 18×18，圆角 3

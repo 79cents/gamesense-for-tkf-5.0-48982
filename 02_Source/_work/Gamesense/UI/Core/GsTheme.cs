@@ -81,7 +81,7 @@ namespace Gamesense.UI
         public const float LockNoteBgA  = 0.08f; // accent 底透明度
         public const float LockNoteBdA  = 0.35f; // accent 边框透明度
         public const float ComboH = 24f, ComboMinW = 138f;
-        public const float ActH = 24f;
+        public const float ActH = 26f;
         public const float GearSize = 18f;
         public const float DotSize = 12f;
         public const float SubTabH = 28f;

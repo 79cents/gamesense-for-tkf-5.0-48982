@@ -54,6 +54,8 @@ namespace Gamesense.UI
             public Image Sk0, Sk1, Sk2, Sk3, Sk4;
             // 头圈：一个小的空心方框
             public Image HR0, HR1, HR2, HR3;
+            // 人物轮廓：外圈加粗描边
+            public Image OutTop, OutBottom, OutLeft, OutRight;
             public string LastText;
             public bool On;
         }
@@ -182,6 +184,14 @@ namespace Gamesense.UI
             b.HR1 = MakeImage(root, "hr1");
             b.HR2 = MakeImage(root, "hr2");
             b.HR3 = MakeImage(root, "hr3");
+            b.OutTop = MakeImage(root, "otop");
+            b.OutBottom = MakeImage(root, "obot");
+            b.OutLeft = MakeImage(root, "oleft");
+            b.OutRight = MakeImage(root, "oright");
+            b.OutTop.gameObject.SetActive(false);
+            b.OutBottom.gameObject.SetActive(false);
+            b.OutLeft.gameObject.SetActive(false);
+            b.OutRight.gameObject.SetActive(false);
 
             return b;
         }
@@ -237,14 +247,25 @@ namespace Gamesense.UI
             }
         }
 
-        /// 阵营筛选。Boss 这一档目前没有单独的枚举值，先按 Other 处理。
-        static bool Pass(string filter, EspKind k)
+        /// 阵营筛选（多选）：Boss 这一档目前没有单独的枚举值，先按 Other 处理。
+        static bool Pass(EspKind k)
         {
-            if (string.IsNullOrEmpty(filter) || filter == "All") return true;
-            if (filter == "PMC") return k == EspKind.PmcBear || k == EspKind.PmcUsec;
-            if (filter == "Scav") return k == EspKind.Scav || k == EspKind.Gifter;
-            if (filter == "Boss") return k == EspKind.Other;
-            return true;
+            var r = GsVars.Get("eFaction");
+            if (r == null || r.Opts == null || r.Opts.Count == 0) return true;
+            if (r.Checked == null || r.Checked.Count == 0) return true;
+            if (r.Checked.Count > 0 && r.Checked[0]) return true;      // 全部
+            bool hit = false;
+            for (int i = 1; i < r.Opts.Count && i < r.Checked.Count; i++)
+            {
+                if (!r.Checked[i]) continue;
+                string o = r.Opts[i];
+                if (string.Equals(o, "PMC", StringComparison.OrdinalIgnoreCase) &&
+                    (k == EspKind.PmcBear || k == EspKind.PmcUsec)) hit = true;
+                else if (string.Equals(o, "Scav", StringComparison.OrdinalIgnoreCase) &&
+                    (k == EspKind.Scav || k == EspKind.Gifter)) hit = true;
+                else if (string.Equals(o, "Boss", StringComparison.OrdinalIgnoreCase) && k == EspKind.Other) hit = true;
+            }
+            return hit;
         }
 
         public static void Draw()
@@ -292,8 +313,8 @@ namespace Gamesense.UI
             bool skelOn = GsVars.B("pSkeleton", false);
             bool headOn = GsVars.B("eHead", false);
             bool lootOn = GsVars.B("lEsp", true);
+            bool outlineOn = GsVars.B("pOutline", false);
             float distMax = GsVars.F("pRender", 200f);
-            string filter = GsVars.Opt("eFaction", "All");
             float font = Mathf.Clamp(GsVars.F("eFontSize", 12f), 8f, 20f);
 
             Color baseCol = Pick(GsVars.Opt("pColor", "Blue"));
@@ -304,9 +325,10 @@ namespace Gamesense.UI
             {
                 var e = list[i];
                 if (e.Kind == EspKind.Me) continue;      // 不给自己画框
-                if (!e.Alive) continue;
+                bool alive = e.Alive;
+                if (!alive && !outlineOn) continue;   // 尸体轮廓只在开启轮廓时绘制
                 if (e.Dist <= 0f || e.Dist > distMax) continue;
-                if (!Pass(filter, e.Kind)) continue;
+                if (!Pass(e.Kind)) continue;
 
                 Vector3 hs, fs;
                 try
@@ -335,11 +357,24 @@ namespace Gamesense.UI
                 b.Root.anchoredPosition = new Vector2(left, -top);
                 b.Root.sizeDelta = new Vector2(boxW, boxH);
 
-                DrawEdges(b, boxOn, corner, boxW, boxH, thick, baseCol);
-                DrawFill(b, fillOn, fillA, baseCol);
-                DrawText(b, e, nameOn, distOn, baseCol, font);
-                DrawHp(b, e, hpOn, boxH);
-                DrawBones(b, e, cam, camW, camH, canvasW, canvasH, skelOn, headOn, thick, baseCol);
+                if (alive)
+                {
+                    DrawEdges(b, boxOn, corner, boxW, boxH, thick, baseCol);
+                    DrawFill(b, fillOn, fillA, baseCol);
+                    DrawText(b, e, nameOn, distOn, baseCol, font);
+                    DrawHp(b, e, hpOn, boxH);
+                    DrawBones(b, e, cam, camW, camH, canvasW, canvasH, skelOn, headOn, thick, baseCol);
+                    DrawOuter(b, outlineOn, boxW, boxH, Mathf.Max(2f, thick + 1.5f), new Color(1f, 0.90f, 0.35f, 0.95f));
+                }
+                else
+                {
+                    DrawEdges(b, false, false, boxW, boxH, thick, baseCol);
+                    DrawFill(b, false, 0f, baseCol);
+                    DrawText(b, e, false, false, baseCol, font);
+                    DrawHp(b, e, false, boxH);
+                    DrawBones(b, e, cam, camW, camH, canvasW, canvasH, false, false, thick, baseCol);
+                    DrawOuter(b, true, boxW, boxH, 2f, new Color(1f, 0.32f, 0.32f, 0.70f));
+                }
             }
 
             for (int i = used; i < _pool.Count; i++) Hide(_pool[i]);
@@ -538,6 +573,38 @@ namespace Gamesense.UI
             b.Right.color = c;
             b.Right.rectTransform.anchoredPosition = new Vector2(w - t, corner ? -(h - segH) : 0f);
             b.Right.rectTransform.sizeDelta = new Vector2(t, segH);
+        }
+
+        static void DrawOuter(Box b, bool on, float w, float h, float t, Color c)
+        {
+            if (b == null) return;
+            if (b.OutTop == null) return;
+            if (!on)
+            {
+                if (b.OutTop.gameObject.activeSelf) b.OutTop.gameObject.SetActive(false);
+                if (b.OutBottom.gameObject.activeSelf) b.OutBottom.gameObject.SetActive(false);
+                if (b.OutLeft.gameObject.activeSelf) b.OutLeft.gameObject.SetActive(false);
+                if (b.OutRight.gameObject.activeSelf) b.OutRight.gameObject.SetActive(false);
+                return;
+            }
+            float o = 3f + t;
+            if (!b.OutTop.gameObject.activeSelf) b.OutTop.gameObject.SetActive(true);
+            if (!b.OutBottom.gameObject.activeSelf) b.OutBottom.gameObject.SetActive(true);
+            if (!b.OutLeft.gameObject.activeSelf) b.OutLeft.gameObject.SetActive(true);
+            if (!b.OutRight.gameObject.activeSelf) b.OutRight.gameObject.SetActive(true);
+            b.OutTop.color = c; b.OutBottom.color = c; b.OutLeft.color = c; b.OutRight.color = c;
+            var rt = b.OutTop.rectTransform;
+            rt.anchoredPosition = new Vector2(-o, o);
+            rt.sizeDelta = new Vector2(w + o * 2f, t);
+            rt = b.OutBottom.rectTransform;
+            rt.anchoredPosition = new Vector2(-o, -(h + o));
+            rt.sizeDelta = new Vector2(w + o * 2f, t);
+            rt = b.OutLeft.rectTransform;
+            rt.anchoredPosition = new Vector2(-o, o);
+            rt.sizeDelta = new Vector2(t, h + o * 2f);
+            rt = b.OutRight.rectTransform;
+            rt.anchoredPosition = new Vector2(w + o - t, o);
+            rt.sizeDelta = new Vector2(t, h + o * 2f);
         }
 
         static void DrawFill(Box b, bool on, float a, Color c)
