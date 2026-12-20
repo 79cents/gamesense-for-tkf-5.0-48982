@@ -21,6 +21,7 @@ namespace Gamesense.UI
         RectTransform _win;       // 830×580
         RectTransform _pageHost;
         GameObject _cfgPage;
+        GameObject _scriptPage;
         GsSidebar _sidebar;
         readonly Dictionary<string, GsPageView> _pages = new Dictionary<string, GsPageView>();
         string _current;
@@ -65,10 +66,11 @@ namespace Gamesense.UI
             UnityEngine.Object.DontDestroyOnLoad(go);
             var w = go.AddComponent<GsWindow>();
             w.Schema = s;
-            w.Build();
+            // 先挂 Instance 再 Build：构建期间 GsVars.B / ApplyRageLock 等要能读到本轮 schema，
+            // 否则启动时有存档的暴力开关会被读成 false，自瞄页锁定状态要手动切换一次才生效。
             Instance = w;
-            // 新窗口意味着 schema 里那批 RowDef 是新的，功能侧缓存的旧引用必须作废
             GsVars.Invalidate();
+            w.Build();
             return w;
         }
 
@@ -192,19 +194,35 @@ namespace Gamesense.UI
         public void SwitchPage(string id)
         {
             if (string.IsNullOrEmpty(id) || id == _current) return;
+            if (GsPrompt.IsOpen) GsPrompt.Close();      // 切页时把输入弹窗一起收掉，免得残留
             var page = Schema.FindPage(id);
 
-            // configs 页不是 schema 驱动的：HTML 里它只有一个空的 #cfgList，
-            // 内容全由 JS 现算，所以提取器抓不到任何 card，必须单独建。
+            // configs / scripts 页不是 schema 驱动的：内容由 C# 单独建。
             if (page == null)
             {
-                if (id != "configs") return;
+                if (id != "configs" && id != "scripts") return;
                 for (int i = 0; i < _pageHost.childCount; i++)
                     _pageHost.GetChild(i).gameObject.SetActive(false);
-                if (_cfgPage == null)
-                    _cfgPage = GsConfigs.Build(_pageHost, PageW, PageH);
-                _cfgPage.SetActive(true);
-                _cfgPage.transform.SetAsLastSibling();
+                GameObject target;
+                if (id == "configs")
+                {
+                    if (_cfgPage == null)
+                        _cfgPage = GsConfigs.Build(_pageHost, PageW, PageH);
+                    target = _cfgPage;
+                    var cp = target != null ? target.GetComponent<GsConfigs>() : null;
+                    if (cp != null) cp.RefreshFromDisk();   // 回到配置页时刷新创建者/最后修改时间/磁盘新增
+                }
+                else
+                {
+                    if (_scriptPage == null)
+                        _scriptPage = GsScripts.Build(_pageHost, PageW, PageH);
+                    target = _scriptPage;
+                    var sp = target != null ? target.GetComponent<GsScripts>() : null;
+                    if (sp != null) sp.RefreshFromDisk();
+                }
+                if (target == null) return;
+                target.SetActive(true);
+                target.transform.SetAsLastSibling();
                 _current = id;
                 _sidebar.SetActive(id);
                 GsEspPreview.SetPage(id);      // 只有 players 页才显示 ESP 预览侧窗
@@ -235,7 +253,15 @@ namespace Gamesense.UI
             // 回来点顶栏保存会全部落进 default.cfg，my_esp 一个字节没动。
             bool ok = GsConfigIO.Save(GsConfigs.Cur);
             // 存过哪份就记住哪份，下次启动 GsBootstrap 直接读它
-            if (ok) { PlayerPrefs.SetString("gs_last_cfg", GsConfigs.Cur); PlayerPrefs.Save(); }
+            if (ok)
+            {
+                PlayerPrefs.SetString("gs_last_cfg", GsConfigs.Cur); PlayerPrefs.Save();
+                if (_cfgPage != null && _current == "configs")
+                {
+                    var cp = _cfgPage.GetComponent<GsConfigs>();
+                    if (cp != null) cp.RefreshFromDisk();     // 保存后马上刷新行里的最后修改时间
+                }
+            }
             GsNotify.Notify(
                 GsI18n.T("cfgTitle", "Configs"),
                 ok ? GsI18n.T("cfgSavedMsg", "Config successfully saved.")
@@ -301,7 +327,9 @@ namespace Gamesense.UI
             foreach (var kv in _pages)
                 if (kv.Value != null) UnityEngine.Object.Destroy(kv.Value.gameObject);
             _pages.Clear();
+            if (GsPrompt.IsOpen) GsPrompt.Close();
             _cfgPage = null;      // 配置页挂在 main 下面，会一起被销毁，这里不清就会指向已销毁对象
+            _scriptPage = null;   // JS 加载器页同理
 
             var pos = _win.anchoredPosition;
             string cur = _current;
@@ -368,6 +396,7 @@ namespace Gamesense.UI
         static void CloseFloatingLayers()
         {
             GsTip.Hide();                       // 功能简介挂在常驻节点上，不跟着窗口一起隐藏
+            if (GsPrompt.IsOpen) GsPrompt.Close();
             if (GsItemBrowser.IsOpen) GsItemBrowser.Hide();
             if (GsPopup.IsOpen) GsPopup.Hide();
             if (GsCtxMenu.IsOpen) GsCtxMenu.Hide();

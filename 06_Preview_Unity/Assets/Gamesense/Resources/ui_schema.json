@@ -21,32 +21,33 @@
       "tabInventory": "Inventory",
       "tabMisc": "Misc",
       "groupMisc": "MISC",
+      "groupScripts": "SCRIPTS",
       "groupConfig": "CONFIG",
       "tabSettings": "Settings",
       "cardPlayers": "PLAYERS",
       "pEsp": "Enable ESP",
-      "pOutline": "Character Outline",
+      "pOutline": "Box Outer Outline",
       "pSkeleton": "Bone Skeleton",
-      "pHealth": "Health Bar",
-      "pDist": "Distance Label",
-      "pName": "Name / Role Tag",
+      "pHealth": "Status",
+      "pDist": "Distance",
+      "pName": "Info",
       "pColor": "Box Color",
       "pRender": "Render Distance",
-      "cardEspMain": "ESP · MAIN",
-      "cardEspBox": "ESP · BOX",
-      "cardEspSkel": "ESP · SKELETON & CHAMS",
-      "cardEspInfo": "ESP · INFO",
-      "cardEspChams": "ESP · CHAMS",
+      "cardEspMain": "ESP",
+      "cardEspBox": "ESP · Box",
+      "cardEspSkel": "ESP · Skeleton & HP",
+      "cardEspInfo": "ESP · Info",
+      "cardEspChams": "MODEL",
       "eVisible": "Visible Only",
       "eFaction": "Faction Filter",
       "eBoxStyle": "Box Style",
       "eFill": "Filled Box",
       "eFillOpacity": "Fill Opacity",
-      "eThick": "Thickness",
+      "eThick": "Outline Thickness",
       "eHead": "Head Circle",
       "eSnapline": "Snapline",
-      "eWeapon": "Weapon / Holding",
-      "eArmor": "Armor / Gear",
+      "eWeapon": "Weapon",
+      "eArmor": "Armor Info",
       "eFontSize": "Text Size",
       "eGlow": "Outline Glow",
       "eArrows": "Off-screen Arrows",
@@ -250,7 +251,7 @@
       "wMortar": "Mortar Strike",
       "wTrain": "Call Train",
       "actCall": "Call",
-      "wCallDesc": "One press each. Airdrop and mortar both land on your own position. Train only works on maps that have one.",
+      "wCallDesc": "Airdrop, mortar and train trigger once per press. Airdrop and mortar land on your own position; train only works on maps that have one.",
       "exDura": "No Wear",
       "exExamine": "Instant Search",
       "svGhost": "Ghost Mode",
@@ -293,7 +294,7 @@
       "subThrow": "Grenade",
       "subInput": "Handling",
       "cardWeaponFire": "WEAPON · FIREPOWER",
-      "subMiscSearch": "Search",
+      "subMiscSearch": "Cabinets",
       "subMiscPerf": "Performance",
       "cardSearch": "SEARCH · QUICK",
       "cardUiSmall": "UI · WINDOW",
@@ -317,10 +318,10 @@
       "subRage": "Rage",
       "subMisc": "Misc",
       "subMiscMain": "Main",
-      "subMiscSave": "Profile",
+      "subMiscSave": "Save",
       "cardCombatLight": "COMBAT · LIGHT",
       "cardCombatRage": "COMBAT · RAGE",
-      "lockHint": "Rage is enabled — Light settings are locked. Turn Rage options off to edit them.",
+      "lockHint": "Rage is enabled — Legitbot (aim assist) settings are locked. Turn Rage off to edit them.",
       "cardLightAim": "AIMBOT · LEGIT",
       "cardRageAim": "AIMBOT · RAGE",
       "lAim": "Legit Aim",
@@ -531,7 +532,7 @@
       "wHit": "HITS & BALLISTICS",
       "wEnv": "Environment",
       "wEsp": "World ESP",
-      "wOther": "EVENTS",
+      "wOther": "QUICK ACTIONS",
       "cardWorldNade": "GRENADE",
       "wFov": "Field of view",
       "wZoom": "Override zoom",
@@ -604,7 +605,7 @@
       "pcT4": "Price Tier 4",
       "pcT5": "Price Tier 5",
       "gFragMark": "Frag marker",
-      "cardEspLoot": "ESP · LOOT",
+      "cardEspLoot": "ESP · Loot",
       "cardSenseMain": "SENSE",
       "cardSenseRange": "SENSE · RANGE",
       "cardSenseDisplay": "SENSE · DISPLAY",
@@ -689,8 +690,14 @@
       "fpsPos": "Position",
       "fpsSize": "Font Size",
       "fpsDesc": "Shows only the current frame rate in a chosen screen corner.",
-      "cardMiscTweak": "Misc Tweaks",
+      "cardMiscTweak": "TWEAKS",
       "bushOn": "Remove Bush Slowdown",
+      "aiOn": "Enabled",
+      "aiKey": "Keybind",
+      "aiPart": "Target Bone",
+      "aiFov": "Field of view",
+      "aiAutoFire": "Auto fire",
+      "aiDrawFov": "Show FOV",
       "cardItemTint": "ITEM BACKGROUND",
       "ibOn": "Tint Item Background",
       "ibAlpha": "Opacity",
@@ -712,7 +719,7 @@
       "snRareVol": "Volume",
       "snRareAudio": "Sound File",
       "audioOpenFolder": "Open sounds folder",
-      "eChams": "Character Highlight",
+      "eChams": "Model",
       "eChamsColor": "Highlight Color",
       "eChamsPow": "Glow Power",
       "chamsDesc": "Highlight replaces enemy character materials with the in-game emissive shader; opacity/glow works at night and through shadows. Character outline draws a bold outer frame for alive players and a dim ring for corpses.",
@@ -755,7 +762,74 @@
       "ibN5": "Pen Line 5",
       "rvPos": "Position",
       "ibBan": "Flag Flea-Banned Items",
-      "ibBanCol": "Banned Item Color"
+      "ibBanCol": "Banned Item Color",
+      "pRoleTag": "Faction Tag",
+      "pHealthNum": "Health Number",
+      "eCorpse": "Corpse Marker",
+      "eFactionCol": "Faction Colors",
+      "lLootDist": "Loot Distance",
+      "lLootMax": "Max Loot Markers",
+      "lLootLabelDist": "Label Distance",
+      "lLootValuable": "Min Value",
+      "lLootNames": "Item Names",
+      "lLootPrice": "Item Price",
+      "lLootTierColor": "Value Tier Colors",
+      "eVisibleOnly": "Visible Only",
+      "pOcclColor": "Occluded Color",
+      "eBox": "Box",
+      "eAmmoBar": "Ammo Bar",
+      "eHelmet": "Helmet Info",
+      "eMarkAim": "Marker: Aiming",
+      "eMarkSearch": "Marker: Looting",
+      "eMarkCrouch": "Marker: Crouch",
+      "eMarkProne": "Marker: Prone",
+      "eMarkSprint": "Marker: Sprint",
+      "eMarkOccl": "Marker: Occluded",
+      "chStyle": "Style",
+      "chShowVis": "Visible Chams",
+      "chShowHid": "Hidden Chams",
+      "chVisColor": "Visible",
+      "chHidColor": "Hidden",
+      "chBright": "Brightness",
+      "chFill": "Fill",
+      "chOutline": "Outline",
+      "chPulse": "Pulse Speed",
+      "eCorpseColor": "Corpse Marker Color",
+      "eCorpseChams": "Corpse",
+      "crShowVis": "Visible Chams",
+      "crShowHid": "Hidden Chams",
+      "crVisColor": "Visible",
+      "crHidColor": "Hidden",
+      "vNight": "Night Mode",
+      "vNightPow": "Tint Strength",
+      "vPostOn": "Post-Processing Override",
+      "vBright": "Brightness",
+      "vContrast": "Contrast",
+      "vSat": "Saturation",
+      "vLift": "Shadow Lift",
+      "vTimeOn": "Client Time Override",
+      "vTime": "Time of Day",
+      "vFogOn": "Fog Override",
+      "vFog": "Fog Density",
+      "vCloudOn": "Cloud Override",
+      "vCloud": "Cloud Density",
+      "vRainOn": "Rain Override",
+      "vRain": "Rain Intensity",
+      "vLightOn": "Static Object Tint",
+      "vLightPow": "Tint Strength",
+      "vAmbOn": "Ambient Boost",
+      "vAmbPow": "Ambient Intensity",
+      "chNoOccl": "No Occlusion",
+      "crStyle": "Style",
+      "crNoOccl": "No Occlusion",
+      "crBright": "Brightness",
+      "crFill": "Fill",
+      "crOutline": "Outline",
+      "crPulse": "Pulse Speed",
+      "cardVisEnv": "ENVIRONMENT",
+      "vLightColor": "Tint Color",
+      "vNightColor": "Night Color",
+      "aiPrio": "Hitbox priority"
     },
     "zh": {
       "lAimCircle": "显示 FOV 圈",
@@ -773,37 +847,38 @@
       "tabInventory": "库存",
       "tabMisc": "杂项",
       "groupMisc": "杂项",
+      "groupScripts": "脚本",
       "groupConfig": "配置",
       "tabSettings": "设置",
       "cardPlayers": "透视绘制",
-      "pEsp": "启用透视绘制",
-      "pOutline": "角色轮廓",
-      "pSkeleton": "骨骼",
-      "pHealth": "血条",
-      "pDist": "距离标签",
-      "pName": "名称 / 身份标签",
+      "pEsp": "启用 ESP",
+      "pOutline": "方框外描边",
+      "pSkeleton": "骨骼显示",
+      "pHealth": "状态",
+      "pDist": "距离",
+      "pName": "信息",
       "pColor": "方框颜色",
       "pRender": "渲染距离",
-      "cardEspMain": "透视绘制 · 主控",
-      "cardEspBox": "透视绘制 · 方框",
-      "cardEspSkel": "透视绘制 · 骨骼与轮廓",
-      "cardEspInfo": "透视绘制 · 信息",
-      "cardEspChams": "透视绘制 · 轮廓",
+      "cardEspMain": "ESP",
+      "cardEspBox": "ESP · 方框",
+      "cardEspSkel": "ESP · 骨骼与血量",
+      "cardEspInfo": "ESP · 信息",
+      "cardEspChams": "模型透视",
       "eVisible": "仅可见目标",
       "eFaction": "阵营过滤",
       "eBoxStyle": "方框样式",
-      "eFill": "填充方框",
-      "eFillOpacity": "填充透明度",
-      "eThick": "描边粗细",
+      "eFill": "方框填充",
+      "eFillOpacity": "填充不透明度",
+      "eThick": "线条粗细",
       "eHead": "头部圆圈",
       "eSnapline": "指向连线",
-      "eWeapon": "手持武器",
-      "eArmor": "护甲 / 装备",
+      "eWeapon": "武器",
+      "eArmor": "护甲信息",
       "eFontSize": "文字大小",
       "eGlow": "轮廓发光",
       "eArrows": "屏幕外箭头",
       "cardLoot": "物资",
-      "lEsp": "物资透视",
+      "lEsp": "战利品透视",
       "lTint": "物品价值着色",
       "lStash": "隐藏储物点标记",
       "lBackpack": "背包标记",
@@ -1002,7 +1077,7 @@
       "wMortar": "迫击炮",
       "wTrain": "召唤火车",
       "actCall": "呼叫",
-      "wCallDesc": "这三项点一次触发一次：空投砸在你脚下，迫击炮也砸你自己站的位置，火车只对有火车的图有效。",
+      "wCallDesc": "空投 / 迫击炮 / 召唤火车点一次触发一次：空投砸在你脚下，迫击炮也砸你自己站的位置，火车只对有火车的图有效。",
       "exDura": "无磨损",
       "exExamine": "快速搜索",
       "svGhost": "幽灵模式",
@@ -1045,7 +1120,7 @@
       "subThrow": "投掷",
       "subInput": "操作",
       "cardWeaponFire": "武器 · 火力",
-      "subMiscSearch": "搜索",
+      "subMiscSearch": "连锁开抽屉",
       "subMiscPerf": "性能",
       "cardSearch": "搜索 · 快速",
       "cardUiSmall": "界面 · 窗口",
@@ -1072,7 +1147,7 @@
       "subMiscSave": "存档",
       "cardCombatLight": "战斗 · 演练",
       "cardCombatRage": "战斗 · 暴力",
-      "lockHint": "暴力已启用 — 演练设置当前锁定，关闭暴力选项后才能修改。",
+      "lockHint": "暴力已启用 — 自瞄（演技）设置已锁定，关闭暴力后才能修改。",
       "cardLightAim": "自瞄 · 演练",
       "cardRageAim": "自瞄 · 暴力",
       "lAim": "演练自瞄",
@@ -1283,7 +1358,7 @@
       "wHit": "命中与弹道",
       "wEnv": "环境",
       "wEsp": "世界 ESP",
-      "wOther": "呼叫",
+      "wOther": "快捷行动",
       "cardWorldNade": "手雷",
       "wFov": "视野范围",
       "wZoom": "覆盖缩放",
@@ -1356,7 +1431,7 @@
       "pcT4": "价格档位 4",
       "pcT5": "价格档位 5",
       "gFragMark": "破片标记",
-      "cardEspLoot": "透视绘制 · 物资",
+      "cardEspLoot": "ESP · 物资",
       "cardSenseMain": "感知",
       "cardSenseRange": "感知 · 范围",
       "cardSenseDisplay": "感知 · 显示",
@@ -1441,8 +1516,14 @@
       "fpsPos": "显示位置",
       "fpsSize": "字号",
       "fpsDesc": "只在屏幕角落显示当前帧率。",
-      "cardMiscTweak": "杂项微调",
+      "cardMiscTweak": "杂项",
       "bushOn": "移除灌木减速",
+      "aiOn": "启用",
+      "aiKey": "快捷键",
+      "aiPart": "瞄准部位",
+      "aiFov": "视野范围",
+      "aiAutoFire": "自动开火",
+      "aiDrawFov": "显示 FOV",
       "cardItemTint": "物品背景",
       "ibOn": "物品背景分档着色",
       "ibAlpha": "不透明度",
@@ -1464,7 +1545,7 @@
       "snRareVol": "音量",
       "snRareAudio": "音效文件",
       "audioOpenFolder": "打开音效文件夹",
-      "eChams": "人物高亮",
+      "eChams": "模型",
       "eChamsColor": "高亮颜色",
       "eChamsPow": "发光强度",
       "chamsDesc": "人物高亮给敌方角色套上游戏自带的自发光 shader；轮廓给存活目标画加粗外框，尸体画淡红轮廓圈。",
@@ -1507,24 +1588,91 @@
       "ibN5": "穿深档线 5",
       "rvPos": "显示位置",
       "ibBan": "跳蚤黑名单物品背景",
-      "ibBanCol": "禁售档位色"
+      "ibBanCol": "禁售档位色",
+      "pRoleTag": "阵营标签",
+      "pHealthNum": "生命值数字",
+      "eCorpse": "尸体标记",
+      "eFactionCol": "阵营配色",
+      "lLootDist": "物资距离",
+      "lLootMax": "最大标记数",
+      "lLootLabelDist": "名称显示距离",
+      "lLootValuable": "最低价值",
+      "lLootNames": "物品名称",
+      "lLootPrice": "物品价格",
+      "lLootTierColor": "价值档位配色",
+      "eVisibleOnly": "仅显示可见目标",
+      "pOcclColor": "遮挡颜色",
+      "eBox": "方框",
+      "eAmmoBar": "弹药条",
+      "eHelmet": "头盔信息",
+      "eMarkAim": "标记：瞄准",
+      "eMarkSearch": "标记：搜刮",
+      "eMarkCrouch": "标记：蹲伏",
+      "eMarkProne": "标记：趴下",
+      "eMarkSprint": "标记：冲刺",
+      "eMarkOccl": "标记：遮挡",
+      "chStyle": "样式",
+      "chShowVis": "可见上色",
+      "chShowHid": "不可见上色",
+      "chVisColor": "可见",
+      "chHidColor": "不可见",
+      "chBright": "亮度",
+      "chFill": "填充",
+      "chOutline": "描边",
+      "chPulse": "脉冲速度",
+      "eCorpseColor": "尸体标记颜色",
+      "eCorpseChams": "尸体",
+      "crShowVis": "可见上色",
+      "crShowHid": "不可见上色",
+      "crVisColor": "可见",
+      "crHidColor": "不可见",
+      "vNight": "夜间模式",
+      "vNightPow": "上色浓度",
+      "vPostOn": "后处理调节",
+      "vBright": "亮度",
+      "vContrast": "对比度",
+      "vSat": "饱和度",
+      "vLift": "暗部提亮",
+      "vTimeOn": "客户端时间",
+      "vTime": "时间（小时）",
+      "vFogOn": "雾效覆盖",
+      "vFog": "雾浓度",
+      "vCloudOn": "云量覆盖",
+      "vCloud": "云量",
+      "vRainOn": "降雨覆盖",
+      "vRain": "雨量",
+      "vLightOn": "静态物体上色",
+      "vLightPow": "上色浓度",
+      "vAmbOn": "环境光增强",
+      "vAmbPow": "环境光强度",
+      "chNoOccl": "无遮挡",
+      "crStyle": "样式",
+      "crNoOccl": "无遮挡",
+      "crBright": "亮度",
+      "crFill": "填充",
+      "crOutline": "描边",
+      "crPulse": "脉冲速度",
+      "cardVisEnv": "环境调节",
+      "vLightColor": "上色颜色",
+      "vNightColor": "上色颜色",
+      "aiPrio": "命中优先级"
     }
   },
   "opt_zh": {
-    "Red": "红",
-    "Blue": "蓝",
-    "Green": "绿",
-    "Purple": "紫",
-    "Orange": "橙",
+    "Red": "红色",
+    "Blue": "蓝色",
+    "Green": "绿色",
+    "Purple": "紫色",
+    "Orange": "橙色",
     "Keys": "钥匙",
     "Valuables": "贵重品",
     "Medical": "医疗",
     "Ammo": "弹药",
     "Gear": "装备",
-    "Off": "关",
-    "2D Box": "2D 框",
-    "3D Box": "3D 框",
-    "Corner": "角标",
+    "Off": "关闭",
+    "2D Box": "2D 方框",
+    "3D Box": "3D 方框",
+    "Corner": "四角框",
     "Text": "文字",
     "Last Modified": "最近修改",
     "Name": "名称",
@@ -1538,6 +1686,8 @@
     "Chest": "胸部",
     "Stomach": "腹部",
     "Pelvis": "骨盆",
+    "Spine3": "胸部",
+    "Thigh": "大腿",
     "Legs": "腿部",
     "Arms": "手臂",
     "Feet": "脚部",
@@ -1554,7 +1704,7 @@
     "All": "全部",
     "Head And Thorax": "头 + 胸",
     "PMC": "PMC",
-    "Scav": "Scav",
+    "Scav": "SCAV",
     "Boss": "Boss",
     "Disabled": "关闭",
     "Remove All": "全部移除",
@@ -1571,7 +1721,7 @@
     "Multiply": "叠加",
     "Clouds": "云层",
     "Clear": "晴朗",
-    "Custom": "自定义",
+    "Custom": "独立模式",
     "Day": "白天",
     "Night": "夜晚",
     "Noon": "中午",
@@ -1673,7 +1823,7 @@
     "Toggle": "切换",
     "Left": "左",
     "Right": "右",
-    "Auto": "自动",
+    "Auto": "自动瞄准",
     "Icons + Text": "图标 + 文字",
     "Icons Only": "仅图标",
     "F": "F",
@@ -1699,7 +1849,33 @@
     "Vest / Pockets / Backpack": "弹挂 / 口袋 / 背包",
     "Backpack / Vest / Pockets": "背包 / 弹挂 / 口袋",
     "Pockets / Backpack / Vest": "口袋 / 背包 / 弹挂",
-    "Top Center": "顶部居中"
+    "Top Center": "顶部居中",
+    "Raider": "Raider",
+    "Rogue": "Rogue",
+    "Edge": "边缘光",
+    "Edge Highlight": "发光",
+    "Edge Pulse": "边缘脉冲",
+    "Key": "快捷键",
+    "Flashed": "被闪光",
+    "In smoke": "敌人在烟中",
+    "Airborne": "空中",
+    "Sprinting": "正在冲刺",
+    "Prone": "趴下",
+    "Low stamina": "体力耗尽",
+    "Reloading": "换弹中",
+    "Upper chest": "上胸",
+    "Lower chest": "下胸",
+    "Abdomen": "腹部",
+    "Right arm": "右臂",
+    "Left arm": "左臂",
+    "Right thigh": "右大腿",
+    "Left thigh": "左大腿",
+    "Right foot": "右脚",
+    "Left foot": "左脚",
+    "Prefer": "优先",
+    "Force": "强制",
+    "In Hand": "手持即显示",
+    "When Primed": "拉环后显示"
   },
   "tabs": [
     {
@@ -1751,12 +1927,20 @@
       "g": 2
     },
     {
+      "page": "scripts",
+      "key": "",
+      "text": "Scripts",
+      "icon": "▥",
+      "active": false,
+      "g": 3
+    },
+    {
       "page": "configs",
       "key": "",
       "text": "Configs",
       "icon": "📁",
       "active": false,
-      "g": 3
+      "g": 4
     }
   ],
   "groups": [
@@ -1771,6 +1955,10 @@
     {
       "key": "groupMisc",
       "text": "MISC"
+    },
+    {
+      "key": "groupScripts",
+      "text": "SCRIPTS"
     },
     {
       "key": "groupConfig",
@@ -2373,12 +2561,12 @@
       "subtabs": [],
       "blocks": [
         {
-          "sub": "",
           "cols": [
             [
               {
                 "title": "cardEspMain",
-                "title_text": "ESP · 主控",
+                "title_text": "ESP",
+                "desc": [],
                 "rows": [
                   {
                     "key": "pEsp",
@@ -2386,7 +2574,8 @@
                     "t": "switch",
                     "on": true,
                     "tip": "pEsp",
-                    "ready": true
+                    "ready": true,
+                    "hidden": false
                   },
                   {
                     "key": "eFaction",
@@ -2396,11 +2585,15 @@
                       "All",
                       "PMC",
                       "Scav",
-                      "Boss"
+                      "Boss",
+                      "Raider",
+                      "Rogue"
                     ],
                     "idx": 0,
                     "multi": true,
                     "checked": [
+                      true,
+                      true,
                       true,
                       true,
                       true,
@@ -2410,7 +2603,8 @@
                     "preview": "All",
                     "width": "",
                     "tip": "eFaction",
-                    "ready": true
+                    "ready": true,
+                    "hidden": false
                   },
                   {
                     "key": "pRender",
@@ -2421,98 +2615,245 @@
                     "val": 200.0,
                     "unit": "m",
                     "tip": "pRender",
-                    "ready": true
-                  }
-                ],
-                "desc": []
-              },
-              {
-                "title": "cardEspSkel",
-                "title_text": "ESP · 骨骼与轮廓",
-                "rows": [
+                    "ready": true,
+                    "hidden": false
+                  },
                   {
-                    "key": "pSkeleton",
-                    "text": "Bone Skeleton",
+                    "key": "eVisibleOnly",
+                    "text": "Visible Only",
                     "t": "switch",
                     "on": false,
-                    "tip": "pSkeleton",
-                    "ready": true
-                  },
-                  {
-                    "key": "eHead",
-                    "text": "Head Circle",
-                    "t": "switch",
-                    "on": false,
-                    "tip": "eHead",
-                    "ready": true
-                  },
-                  {
-                    "key": "pOutline",
-                    "text": "pOutline",
-                    "t": "switch",
-                    "tip": "chamsDesc",
+                    "tip": "eVisibleOnly",
                     "ready": true,
-                    "on": false
+                    "hidden": false
                   },
-                  {
-                    "key": "eChams",
-                    "text": "eChams",
-                    "t": "switch",
-                    "tip": "chamsDesc",
-                    "ready": true,
-                    "on": false,
-                    "gear": "chams"
-                  },
-                  {
-                    "key": "eChamsColor",
-                    "text": "eChamsColor",
-                    "t": "dot",
-                    "tip": "eChamsColor",
-                    "ready": true,
-                    "col": "#FF4D8C",
-                    "hidden": true
-                  },
-                  {
-                    "key": "eChamsPow",
-                    "text": "eChamsPow",
-                    "t": "slider",
-                    "tip": "eChamsPow",
-                    "ready": true,
-                    "min": 0.2,
-                    "max": 6,
-                    "val": 2.2,
-                    "unit": "",
-                    "hidden": true
-                  }
-                ],
-                "desc": [
-                  {
-                    "key": "chamsDesc",
-                    "text": "chamsDesc"
-                  }
-                ]
-              },
-              {
-                "title": "cardEspLoot",
-                "title_text": "ESP · 物资",
-                "rows": [
                   {
                     "key": "lEsp",
                     "text": "Loot ESP",
                     "t": "switch",
                     "on": true,
                     "tip": "lEsp",
-                    "ready": true
+                    "ready": true,
+                    "gear": "loot",
+                    "hidden": false
+                  },
+                  {
+                    "key": "eCorpse",
+                    "text": "Corpse Box",
+                    "t": "switch",
+                    "on": true,
+                    "tip": "eCorpse",
+                    "ready": true,
+                    "hidden": false,
+                    "gear": "espCorpse"
+                  },
+                  {
+                    "key": "pRoleTag",
+                    "text": "Faction Tag",
+                    "t": "switch",
+                    "on": true,
+                    "tip": "pRoleTag",
+                    "ready": true,
+                    "hidden": true
+                  },
+                  {
+                    "key": "pDist",
+                    "text": "Distance",
+                    "t": "switch",
+                    "on": true,
+                    "tip": "pDist",
+                    "ready": true,
+                    "hidden": true
+                  },
+                  {
+                    "key": "eFontSize",
+                    "text": "Text Size",
+                    "t": "slider",
+                    "min": 8.0,
+                    "max": 20.0,
+                    "val": 12.0,
+                    "unit": "",
+                    "tip": "eFontSize",
+                    "ready": true,
+                    "hidden": true
                   }
-                ],
-                "desc": []
+                ]
               }
             ],
             [
               {
-                "title": "cardEspBox",
-                "title_text": "ESP · 方框",
+                "title": "cardEspChams",
+                "title_text": "模型透视",
+                "desc": [],
                 "rows": [
+                  {
+                    "key": "eChams",
+                    "text": "Player Chams",
+                    "t": "switch",
+                    "on": true,
+                    "tip": "eChams",
+                    "ready": true,
+                    "gear": "espChams",
+                    "hidden": false
+                  },
+                  {
+                    "key": "eBox",
+                    "text": "Show Box",
+                    "t": "switch",
+                    "on": true,
+                    "tip": "eBox",
+                    "ready": true,
+                    "hidden": false,
+                    "gear": "espBox"
+                  },
+                  {
+                    "key": "pName",
+                    "text": "Player Name",
+                    "t": "switch",
+                    "on": true,
+                    "tip": "pName",
+                    "ready": true,
+                    "hidden": false,
+                    "gear": "espInfo"
+                  },
+                  {
+                    "key": "pHealth",
+                    "text": "Health Bar",
+                    "t": "switch",
+                    "on": true,
+                    "tip": "pHealth",
+                    "ready": true,
+                    "hidden": false,
+                    "gear": "espStatus"
+                  },
+                  {
+                    "key": "eWeapon",
+                    "text": "Weapon Name",
+                    "t": "switch",
+                    "on": true,
+                    "tip": "eWeapon",
+                    "ready": true,
+                    "hidden": false,
+                    "gear": "espWeapon"
+                  },
+                  {
+                    "key": "eCorpseChams",
+                    "text": "Corpse Chams",
+                    "t": "switch",
+                    "on": true,
+                    "tip": "eCorpseChams",
+                    "ready": true,
+                    "gear": "espCorpseChams",
+                    "hidden": false
+                  },
+                  {
+                    "key": "pHealthNum",
+                    "text": "Health Number",
+                    "t": "switch",
+                    "on": true,
+                    "tip": "pHealthNum",
+                    "ready": true,
+                    "hidden": true
+                  },
+                  {
+                    "key": "eArmor",
+                    "text": "Armor Info",
+                    "t": "switch",
+                    "on": true,
+                    "tip": "eArmor",
+                    "ready": true,
+                    "hidden": true
+                  },
+                  {
+                    "key": "eHelmet",
+                    "text": "Helmet Info",
+                    "t": "switch",
+                    "on": true,
+                    "tip": "eHelmet",
+                    "ready": true,
+                    "hidden": true
+                  },
+                  {
+                    "key": "pSkeleton",
+                    "text": "Bone Skeleton",
+                    "t": "switch",
+                    "on": true,
+                    "tip": "pSkeleton",
+                    "ready": true,
+                    "hidden": true
+                  },
+                  {
+                    "key": "eHead",
+                    "text": "Head Circle",
+                    "t": "switch",
+                    "on": true,
+                    "tip": "eHead",
+                    "ready": true,
+                    "hidden": true
+                  },
+                  {
+                    "key": "eMarkAim",
+                    "text": "Marker: Aiming",
+                    "t": "switch",
+                    "on": true,
+                    "tip": "eMarkAim",
+                    "ready": true,
+                    "hidden": true
+                  },
+                  {
+                    "key": "eMarkSearch",
+                    "text": "Marker: Looting",
+                    "t": "switch",
+                    "on": true,
+                    "tip": "eMarkSearch",
+                    "ready": true,
+                    "hidden": true
+                  },
+                  {
+                    "key": "eMarkCrouch",
+                    "text": "Marker: Crouch",
+                    "t": "switch",
+                    "on": true,
+                    "tip": "eMarkCrouch",
+                    "ready": true,
+                    "hidden": true
+                  },
+                  {
+                    "key": "eMarkProne",
+                    "text": "Marker: Prone",
+                    "t": "switch",
+                    "on": true,
+                    "tip": "eMarkProne",
+                    "ready": true,
+                    "hidden": true
+                  },
+                  {
+                    "key": "eMarkSprint",
+                    "text": "Marker: Sprint",
+                    "t": "switch",
+                    "on": true,
+                    "tip": "eMarkSprint",
+                    "ready": true,
+                    "hidden": true
+                  },
+                  {
+                    "key": "eMarkOccl",
+                    "text": "Marker: Occluded",
+                    "t": "switch",
+                    "on": true,
+                    "tip": "eMarkOccl",
+                    "ready": true,
+                    "hidden": true
+                  },
+                  {
+                    "key": "eAmmoBar",
+                    "text": "Ammo Bar",
+                    "t": "switch",
+                    "on": true,
+                    "tip": "eAmmoBar",
+                    "ready": true,
+                    "hidden": true
+                  },
                   {
                     "key": "eBoxStyle",
                     "text": "Box Style",
@@ -2530,27 +2871,35 @@
                     "preview": "2D Box",
                     "width": "",
                     "tip": "eBoxStyle",
-                    "ready": true
+                    "ready": true,
+                    "hidden": true
                   },
                   {
                     "key": "pColor",
                     "text": "Box Color",
-                    "t": "combo",
-                    "opts": [
-                      "Red",
-                      "Blue",
-                      "Green",
-                      "Purple",
-                      "Orange"
-                    ],
-                    "idx": 1,
-                    "multi": false,
-                    "checked": [],
-                    "empty": null,
-                    "preview": "Blue",
-                    "width": "",
+                    "t": "dot",
+                    "col": "#4DA3FF",
                     "tip": "pColor",
-                    "ready": true
+                    "ready": true,
+                    "hidden": true
+                  },
+                  {
+                    "key": "pOcclColor",
+                    "text": "Occluded Color",
+                    "t": "dot",
+                    "col": "#A78BFA",
+                    "tip": "pOcclColor",
+                    "ready": true,
+                    "hidden": true
+                  },
+                  {
+                    "key": "eFactionCol",
+                    "text": "Faction Colors",
+                    "t": "switch",
+                    "on": false,
+                    "tip": "eFactionCol",
+                    "ready": true,
+                    "hidden": true
                   },
                   {
                     "key": "eFill",
@@ -2558,7 +2907,8 @@
                     "t": "switch",
                     "on": false,
                     "tip": "eFill",
-                    "ready": true
+                    "ready": true,
+                    "hidden": true
                   },
                   {
                     "key": "eFillOpacity",
@@ -2569,7 +2919,8 @@
                     "val": 18.0,
                     "unit": "%",
                     "tip": "eFillOpacity",
-                    "ready": true
+                    "ready": true,
+                    "hidden": true
                   },
                   {
                     "key": "eThick",
@@ -2580,52 +2931,329 @@
                     "val": 1.0,
                     "unit": "",
                     "tip": "eThick",
-                    "ready": true
-                  }
-                ],
-                "desc": []
-              },
-              {
-                "title": "cardEspInfo",
-                "title_text": "ESP · 信息",
-                "rows": [
+                    "ready": true,
+                    "hidden": true
+                  },
                   {
-                    "key": "pName",
-                    "text": "Name / Role Tag",
+                    "key": "pOutline",
+                    "text": "Box Outer Outline",
                     "t": "switch",
                     "on": false,
-                    "tip": "pName",
-                    "ready": true
+                    "tip": "pOutline",
+                    "ready": true,
+                    "hidden": true
                   },
                   {
-                    "key": "pDist",
-                    "text": "Distance Label",
+                    "key": "chNoOccl",
+                    "text": "chNoOccl",
                     "t": "switch",
-                    "on": true,
-                    "tip": "pDist",
-                    "ready": true
+                    "on": false,
+                    "tip": "chNoOccl",
+                    "ready": true,
+                    "hidden": true
                   },
                   {
-                    "key": "pHealth",
-                    "text": "Health Bar",
+                    "key": "chBright",
+                    "text": "Brightness",
+                    "t": "slider",
+                    "min": 0.0,
+                    "max": 300.0,
+                    "val": 120.0,
+                    "unit": "%",
+                    "tip": "chBright",
+                    "ready": true,
+                    "hidden": true
+                  },
+                  {
+                    "key": "chFill",
+                    "text": "Fill",
+                    "t": "slider",
+                    "min": 0.0,
+                    "max": 100.0,
+                    "val": 85.0,
+                    "unit": "%",
+                    "tip": "chFill",
+                    "ready": true,
+                    "hidden": true
+                  },
+                  {
+                    "key": "chOutline",
+                    "text": "Outline",
+                    "t": "slider",
+                    "min": 0.0,
+                    "max": 100.0,
+                    "val": 45.0,
+                    "unit": "%",
+                    "tip": "chOutline",
+                    "ready": true,
+                    "hidden": true
+                  },
+                  {
+                    "key": "chPulse",
+                    "text": "Pulse Speed",
+                    "t": "slider",
+                    "min": 0.5,
+                    "max": 10.0,
+                    "val": 3.0,
+                    "unit": "x",
+                    "tip": "chPulse",
+                    "ready": true,
+                    "hidden": true
+                  },
+                  {
+                    "key": "chStyle",
+                    "text": "chStyle",
+                    "t": "combo",
+                    "opts": [
+                      "Default",
+                      "Edge",
+                      "Edge Highlight",
+                      "Edge Pulse"
+                    ],
+                    "idx": 2,
+                    "multi": false,
+                    "checked": [],
+                    "empty": null,
+                    "preview": "Edge Highlight",
+                    "width": "",
+                    "tip": "chStyle",
+                    "ready": true,
+                    "hidden": true
+                  },
+                  {
+                    "key": "chVisColor",
+                    "text": "chVisColor",
+                    "t": "dot",
+                    "col": "#4DA3FF",
+                    "tip": "chVisColor",
+                    "ready": true,
+                    "hidden": true
+                  },
+                  {
+                    "key": "chHidColor",
+                    "text": "chHidColor",
+                    "t": "dot",
+                    "col": "#B14DFF",
+                    "tip": "chHidColor",
+                    "ready": true,
+                    "hidden": true
+                  },
+                  {
+                    "key": "crStyle",
+                    "text": "crStyle",
+                    "t": "combo",
+                    "opts": [
+                      "Default",
+                      "Edge",
+                      "Edge Highlight",
+                      "Edge Pulse"
+                    ],
+                    "idx": 2,
+                    "multi": false,
+                    "checked": [],
+                    "empty": null,
+                    "preview": "Edge Highlight",
+                    "width": "",
+                    "tip": "crStyle",
+                    "ready": true,
+                    "hidden": true
+                  },
+                  {
+                    "key": "crNoOccl",
+                    "text": "crNoOccl",
                     "t": "switch",
-                    "on": true,
-                    "tip": "pHealth",
-                    "ready": true
+                    "on": false,
+                    "tip": "crNoOccl",
+                    "ready": true,
+                    "hidden": true
                   },
                   {
-                    "key": "eFontSize",
-                    "text": "Text Size",
+                    "key": "crBright",
+                    "text": "crBright",
+                    "t": "slider",
+                    "min": 0.0,
+                    "max": 300.0,
+                    "val": 120.0,
+                    "unit": "%",
+                    "tip": "crBright",
+                    "ready": true,
+                    "hidden": true
+                  },
+                  {
+                    "key": "crFill",
+                    "text": "crFill",
+                    "t": "slider",
+                    "min": 0.0,
+                    "max": 100.0,
+                    "val": 78.0,
+                    "unit": "%",
+                    "tip": "crFill",
+                    "ready": true,
+                    "hidden": true
+                  },
+                  {
+                    "key": "crOutline",
+                    "text": "crOutline",
+                    "t": "slider",
+                    "min": 0.0,
+                    "max": 100.0,
+                    "val": 40.0,
+                    "unit": "%",
+                    "tip": "crOutline",
+                    "ready": true,
+                    "hidden": true
+                  },
+                  {
+                    "key": "crPulse",
+                    "text": "crPulse",
+                    "t": "slider",
+                    "min": 0.5,
+                    "max": 10.0,
+                    "val": 3.0,
+                    "unit": "x",
+                    "tip": "crPulse",
+                    "ready": true,
+                    "hidden": true
+                  },
+                  {
+                    "key": "crVisColor",
+                    "text": "crVisColor",
+                    "t": "dot",
+                    "col": "#3D8BFF",
+                    "tip": "crVisColor",
+                    "ready": true,
+                    "hidden": true
+                  },
+                  {
+                    "key": "crHidColor",
+                    "text": "crHidColor",
+                    "t": "dot",
+                    "col": "#9B5CFF",
+                    "tip": "crHidColor",
+                    "ready": true,
+                    "hidden": true
+                  },
+                  {
+                    "key": "eCorpseColor",
+                    "text": "Corpse Marker Color",
+                    "t": "dot",
+                    "col": "#FF7A45",
+                    "tip": "eCorpseColor",
+                    "ready": true,
+                    "hidden": true
+                  },
+                  {
+                    "key": "lLootDist",
+                    "text": "Loot Distance",
+                    "t": "slider",
+                    "min": 10.0,
+                    "max": 150.0,
+                    "val": 60.0,
+                    "unit": "m",
+                    "tip": "lLootDist",
+                    "ready": true,
+                    "hidden": true
+                  },
+                  {
+                    "key": "lLootMax",
+                    "text": "Max Loot Markers",
                     "t": "slider",
                     "min": 8.0,
-                    "max": 20.0,
-                    "val": 12.0,
+                    "max": 64.0,
+                    "val": 32.0,
                     "unit": "",
-                    "tip": "eFontSize",
-                    "ready": true
+                    "tip": "lLootMax",
+                    "ready": true,
+                    "hidden": true
+                  },
+                  {
+                    "key": "lLootLabelDist",
+                    "text": "Label Distance",
+                    "t": "slider",
+                    "min": 5.0,
+                    "max": 80.0,
+                    "val": 30.0,
+                    "unit": "m",
+                    "tip": "lLootLabelDist",
+                    "ready": true,
+                    "hidden": true
+                  },
+                  {
+                    "key": "lLootValuable",
+                    "text": "Min Value",
+                    "t": "slider",
+                    "min": 0.0,
+                    "max": 500.0,
+                    "val": 0.0,
+                    "unit": "k₽",
+                    "tip": "lLootValuable",
+                    "ready": true,
+                    "hidden": true
+                  },
+                  {
+                    "key": "lLootNames",
+                    "text": "Item Names",
+                    "t": "switch",
+                    "on": true,
+                    "tip": "lLootNames",
+                    "ready": true,
+                    "hidden": true
+                  },
+                  {
+                    "key": "lLootPrice",
+                    "text": "Item Price",
+                    "t": "switch",
+                    "on": false,
+                    "tip": "lLootPrice",
+                    "ready": true,
+                    "hidden": true
+                  },
+                  {
+                    "key": "lLootTierColor",
+                    "text": "Value Tier Colors",
+                    "t": "switch",
+                    "on": true,
+                    "tip": "lLootTierColor",
+                    "ready": true,
+                    "hidden": true
+                  },
+                  {
+                    "key": "chShowVis",
+                    "text": "chShowVis",
+                    "t": "switch",
+                    "on": true,
+                    "tip": "chShowVis",
+                    "ready": true,
+                    "hidden": true
+                  },
+                  {
+                    "key": "chShowHid",
+                    "text": "chShowHid",
+                    "t": "switch",
+                    "on": true,
+                    "tip": "chShowHid",
+                    "ready": true,
+                    "hidden": true
+                  },
+                  {
+                    "key": "crShowVis",
+                    "text": "crShowVis",
+                    "t": "switch",
+                    "on": true,
+                    "tip": "crShowVis",
+                    "ready": true,
+                    "hidden": true
+                  },
+                  {
+                    "key": "crShowHid",
+                    "text": "crShowHid",
+                    "t": "switch",
+                    "on": true,
+                    "tip": "crShowHid",
+                    "ready": true,
+                    "hidden": true
                   }
-                ],
-                "desc": []
+                ]
               }
             ]
           ]
@@ -2638,7 +3266,6 @@
       "blocks": [
         {
           "sub": "",
-          "locked": false,
           "cols": [
             [
               {
@@ -2718,9 +3345,339 @@
                     "text": "Overrides the in-game field of view (vanilla 50-75) up to 40-120. Aiming and scopes keep the game's own value so optics stay accurate."
                   }
                 ]
+              },
+              {
+                "title": "cardAmmoHud",
+                "title_text": "WEAPON AMMO HUD",
+                "ready": true,
+                "rows": [
+                  {
+                    "key": "wHudOn",
+                    "text": "wHudOn",
+                    "t": "switch",
+                    "tip": "ammoHudDesc",
+                    "ready": true,
+                    "on": false,
+                    "gear": "ammoHud"
+                  },
+                  {
+                    "key": "wHudLowOn",
+                    "text": "wHudLowOn",
+                    "t": "switch",
+                    "tip": "wHudLowOn",
+                    "ready": true,
+                    "on": true,
+                    "hidden": true
+                  },
+                  {
+                    "key": "wHudLow",
+                    "text": "wHudLow",
+                    "t": "slider",
+                    "tip": "wHudLow",
+                    "ready": true,
+                    "min": 1,
+                    "max": 90,
+                    "val": 25,
+                    "unit": "%",
+                    "hidden": true
+                  },
+                  {
+                    "key": "wHudName",
+                    "text": "wHudName",
+                    "t": "switch",
+                    "tip": "wHudName",
+                    "ready": true,
+                    "on": true,
+                    "hidden": true
+                  },
+                  {
+                    "key": "wHudMode",
+                    "text": "wHudMode",
+                    "t": "switch",
+                    "tip": "wHudMode",
+                    "ready": true,
+                    "on": true,
+                    "hidden": true
+                  },
+                  {
+                    "key": "wHudAlpha",
+                    "text": "wHudAlpha",
+                    "t": "slider",
+                    "tip": "wHudAlpha",
+                    "ready": true,
+                    "min": 20,
+                    "max": 100,
+                    "val": 85,
+                    "unit": "%",
+                    "hidden": true
+                  },
+                  {
+                    "key": "wHudSize",
+                    "text": "wHudSize",
+                    "t": "slider",
+                    "tip": "wHudSize",
+                    "ready": true,
+                    "min": 12,
+                    "max": 44,
+                    "val": 24,
+                    "unit": "px",
+                    "hidden": true
+                  },
+                  {
+                    "key": "wHudPos",
+                    "text": "wHudPos",
+                    "t": "combo",
+                    "tip": "wHudPos",
+                    "ready": true,
+                    "opts": [
+                      "Bottom Right",
+                      "Bottom Left",
+                      "Top Right",
+                      "Top Left",
+                      "Custom"
+                    ],
+                    "idx": 0,
+                    "hidden": true
+                  }
+                ],
+                "desc": [
+                  {
+                    "key": "ammoHudDesc",
+                    "text": "ammoHudDesc"
+                  }
+                ]
               }
             ],
             [
+              {
+                "title": "cardVisEnv",
+                "title_text": "cardVisEnv",
+                "rows": [
+                  {
+                    "key": "vLightOn",
+                    "text": "Static Object Tint",
+                    "t": "switch",
+                    "on": false,
+                    "tip": "vLightOn",
+                    "ready": true,
+                    "gear": "visLight"
+                  },
+                  {
+                    "key": "vLightPow",
+                    "text": "Tint Strength",
+                    "t": "slider",
+                    "min": 0.0,
+                    "max": 100.0,
+                    "val": 60.0,
+                    "unit": "%",
+                    "tip": "vLightPow",
+                    "ready": true,
+                    "hidden": true
+                  },
+                  {
+                    "key": "vAmbOn",
+                    "text": "Ambient Boost",
+                    "t": "switch",
+                    "on": false,
+                    "tip": "vAmbOn",
+                    "ready": true,
+                    "gear": "visAmb"
+                  },
+                  {
+                    "key": "vAmbPow",
+                    "text": "Ambient Intensity",
+                    "t": "slider",
+                    "min": 50.0,
+                    "max": 300.0,
+                    "val": 130.0,
+                    "unit": "%",
+                    "tip": "vAmbPow",
+                    "ready": true,
+                    "hidden": true
+                  },
+                  {
+                    "key": "vNight",
+                    "text": "Night Mode",
+                    "t": "switch",
+                    "on": false,
+                    "tip": "vNight",
+                    "ready": true,
+                    "gear": "visNight"
+                  },
+                  {
+                    "key": "vNightPow",
+                    "text": "Tint Strength",
+                    "t": "slider",
+                    "min": 0.0,
+                    "max": 100.0,
+                    "val": 60.0,
+                    "unit": "%",
+                    "tip": "vNightPow",
+                    "ready": true,
+                    "hidden": true
+                  },
+                  {
+                    "key": "vPostOn",
+                    "text": "Post-Processing Override",
+                    "t": "switch",
+                    "on": false,
+                    "tip": "vPostOn",
+                    "ready": true,
+                    "gear": "visPost"
+                  },
+                  {
+                    "key": "vBright",
+                    "text": "Brightness",
+                    "t": "slider",
+                    "min": 50.0,
+                    "max": 200.0,
+                    "val": 100.0,
+                    "unit": "%",
+                    "tip": "vBright",
+                    "ready": true,
+                    "hidden": true
+                  },
+                  {
+                    "key": "vContrast",
+                    "text": "Contrast",
+                    "t": "slider",
+                    "min": 50.0,
+                    "max": 200.0,
+                    "val": 100.0,
+                    "unit": "%",
+                    "tip": "vContrast",
+                    "ready": true,
+                    "hidden": true
+                  },
+                  {
+                    "key": "vSat",
+                    "text": "Saturation",
+                    "t": "slider",
+                    "min": 0.0,
+                    "max": 200.0,
+                    "val": 100.0,
+                    "unit": "%",
+                    "tip": "vSat",
+                    "ready": true,
+                    "hidden": true
+                  },
+                  {
+                    "key": "vLift",
+                    "text": "Shadow Lift",
+                    "t": "slider",
+                    "min": 0.0,
+                    "max": 100.0,
+                    "val": 0.0,
+                    "unit": "%",
+                    "tip": "vLift",
+                    "ready": true,
+                    "hidden": true
+                  },
+                  {
+                    "key": "vFogOn",
+                    "text": "Fog Override",
+                    "t": "switch",
+                    "on": false,
+                    "tip": "vFogOn",
+                    "ready": true,
+                    "gear": "visFog"
+                  },
+                  {
+                    "key": "vFog",
+                    "text": "Fog Density",
+                    "t": "slider",
+                    "min": 0.0,
+                    "max": 100.0,
+                    "val": 50.0,
+                    "unit": "%",
+                    "tip": "vFog",
+                    "ready": true,
+                    "hidden": true
+                  },
+                  {
+                    "key": "vCloudOn",
+                    "text": "Cloud Override",
+                    "t": "switch",
+                    "on": false,
+                    "tip": "vCloudOn",
+                    "ready": true,
+                    "gear": "visCloud"
+                  },
+                  {
+                    "key": "vCloud",
+                    "text": "Cloud Density",
+                    "t": "slider",
+                    "min": 0.0,
+                    "max": 100.0,
+                    "val": 50.0,
+                    "unit": "%",
+                    "tip": "vCloud",
+                    "ready": true,
+                    "hidden": true
+                  },
+                  {
+                    "key": "vRainOn",
+                    "text": "Rain Override",
+                    "t": "switch",
+                    "on": false,
+                    "tip": "vRainOn",
+                    "ready": true,
+                    "gear": "visRain"
+                  },
+                  {
+                    "key": "vRain",
+                    "text": "Rain Intensity",
+                    "t": "slider",
+                    "min": 0.0,
+                    "max": 100.0,
+                    "val": 60.0,
+                    "unit": "%",
+                    "tip": "vRain",
+                    "ready": true,
+                    "hidden": true
+                  },
+                  {
+                    "key": "vTimeOn",
+                    "text": "Client Time Override",
+                    "t": "switch",
+                    "on": false,
+                    "tip": "vTimeOn",
+                    "ready": true,
+                    "gear": "visTime"
+                  },
+                  {
+                    "key": "vTime",
+                    "text": "Time of Day",
+                    "t": "slider",
+                    "min": 0.0,
+                    "max": 24.0,
+                    "val": 12.0,
+                    "unit": "h",
+                    "tip": "vTime",
+                    "ready": true,
+                    "hidden": true
+                  },
+                  {
+                    "key": "vNightColor",
+                    "text": "Night Color",
+                    "t": "dot",
+                    "col": "#3D8BFF",
+                    "tip": "vNightColor",
+                    "ready": true,
+                    "hidden": true
+                  },
+                  {
+                    "key": "vLightColor",
+                    "text": "Tint Color",
+                    "t": "dot",
+                    "col": "#FF7A45",
+                    "tip": "vLightColor",
+                    "ready": true,
+                    "hidden": true
+                  }
+                ],
+                "desc": []
+              },
               {
                 "title": "cardFps",
                 "title_text": "FPS COUNTER",
@@ -2987,107 +3944,6 @@
                     "tip": "ibBanCol",
                     "ready": true,
                     "hidden": true
-                  }
-                ]
-              },
-              {
-                "title": "cardAmmoHud",
-                "title_text": "WEAPON AMMO HUD",
-                "ready": true,
-                "rows": [
-                  {
-                    "key": "wHudOn",
-                    "text": "wHudOn",
-                    "t": "switch",
-                    "tip": "ammoHudDesc",
-                    "ready": true,
-                    "on": false,
-                    "gear": "ammoHud"
-                  },
-                  {
-                    "key": "wHudLowOn",
-                    "text": "wHudLowOn",
-                    "t": "switch",
-                    "tip": "wHudLowOn",
-                    "ready": true,
-                    "on": true,
-                    "hidden": true
-                  },
-                  {
-                    "key": "wHudLow",
-                    "text": "wHudLow",
-                    "t": "slider",
-                    "tip": "wHudLow",
-                    "ready": true,
-                    "min": 1,
-                    "max": 90,
-                    "val": 25,
-                    "unit": "%",
-                    "hidden": true
-                  },
-                  {
-                    "key": "wHudName",
-                    "text": "wHudName",
-                    "t": "switch",
-                    "tip": "wHudName",
-                    "ready": true,
-                    "on": true,
-                    "hidden": true
-                  },
-                  {
-                    "key": "wHudMode",
-                    "text": "wHudMode",
-                    "t": "switch",
-                    "tip": "wHudMode",
-                    "ready": true,
-                    "on": true,
-                    "hidden": true
-                  },
-                  {
-                    "key": "wHudAlpha",
-                    "text": "wHudAlpha",
-                    "t": "slider",
-                    "tip": "wHudAlpha",
-                    "ready": true,
-                    "min": 20,
-                    "max": 100,
-                    "val": 85,
-                    "unit": "%",
-                    "hidden": true
-                  },
-                  {
-                    "key": "wHudSize",
-                    "text": "wHudSize",
-                    "t": "slider",
-                    "tip": "wHudSize",
-                    "ready": true,
-                    "min": 12,
-                    "max": 44,
-                    "val": 24,
-                    "unit": "px",
-                    "hidden": true
-                  },
-                  {
-                    "key": "wHudPos",
-                    "text": "wHudPos",
-                    "t": "combo",
-                    "tip": "wHudPos",
-                    "ready": true,
-                    "opts": [
-                      "Bottom Right",
-                      "Bottom Left",
-                      "Top Right",
-                      "Top Left",
-                      "Custom"
-                    ],
-                    "idx": 0,
-                    "hidden": true
-                  }
-                ],
-                "desc": [
-                  {
-                    "key": "ammoHudDesc",
-                    "text": "ammoHudDesc"
                   }
                 ]
               }
@@ -4138,21 +4994,6 @@
         "unit": "m"
       }
     ],
-    "chams": [
-      {
-        "k": "eChamsColor",
-        "type": "col",
-        "v": "#FF4D8C"
-      },
-      {
-        "k": "eChamsPow",
-        "type": "slider",
-        "min": 0.2,
-        "max": 6,
-        "v": 2.2,
-        "unit": ""
-      }
-    ],
     "ammoHud": [
       {
         "k": "wHudPos",
@@ -4352,6 +5193,430 @@
         ],
         "i": 0
       }
+    ],
+    "loot": [
+      {
+        "k": "lLootDist",
+        "type": "slider",
+        "min": 10,
+        "max": 150,
+        "v": 60,
+        "unit": "m"
+      },
+      {
+        "k": "lLootMax",
+        "type": "slider",
+        "min": 8,
+        "max": 64,
+        "v": 32,
+        "unit": ""
+      },
+      {
+        "k": "lLootLabelDist",
+        "type": "slider",
+        "min": 5,
+        "max": 80,
+        "v": 30,
+        "unit": "m"
+      },
+      {
+        "k": "lLootValuable",
+        "type": "slider",
+        "min": 0,
+        "max": 500,
+        "v": 0,
+        "unit": "k₽"
+      },
+      {
+        "k": "lLootNames",
+        "type": "sw",
+        "v": true
+      },
+      {
+        "k": "lLootPrice",
+        "type": "sw",
+        "v": false
+      },
+      {
+        "k": "lLootTierColor",
+        "type": "sw",
+        "v": true
+      }
+    ],
+    "espChams": [
+      {
+        "k": "chVisColor",
+        "type": "col",
+        "v": "#4DA3FF",
+        "sw": true,
+        "on": true,
+        "swk": "chShowVis"
+      },
+      {
+        "k": "chHidColor",
+        "type": "col",
+        "v": "#B14DFF",
+        "sw": true,
+        "on": true,
+        "swk": "chShowHid"
+      },
+      {
+        "k": "chStyle",
+        "type": "combo",
+        "opts": [
+          "Default",
+          "Edge",
+          "Edge Highlight",
+          "Edge Pulse"
+        ],
+        "i": 2
+      },
+      {
+        "k": "chNoOccl",
+        "type": "sw",
+        "v": false
+      },
+      {
+        "k": "chOutline",
+        "type": "slider",
+        "min": 0,
+        "max": 100,
+        "v": 45,
+        "unit": "%"
+      },
+      {
+        "k": "chBright",
+        "type": "slider",
+        "min": 0,
+        "max": 300,
+        "v": 120,
+        "unit": "%"
+      },
+      {
+        "k": "chFill",
+        "type": "slider",
+        "min": 0,
+        "max": 100,
+        "v": 85,
+        "unit": "%"
+      }
+    ],
+    "espCorpseChams": [
+      {
+        "k": "crVisColor",
+        "type": "col",
+        "v": "#3D8BFF",
+        "sw": true,
+        "on": true,
+        "swk": "crShowVis"
+      },
+      {
+        "k": "crHidColor",
+        "type": "col",
+        "v": "#9B5CFF",
+        "sw": true,
+        "on": true,
+        "swk": "crShowHid"
+      },
+      {
+        "k": "crStyle",
+        "type": "combo",
+        "opts": [
+          "Default",
+          "Edge",
+          "Edge Highlight",
+          "Edge Pulse"
+        ],
+        "i": 2
+      },
+      {
+        "k": "crNoOccl",
+        "type": "sw",
+        "v": false
+      },
+      {
+        "k": "crOutline",
+        "type": "slider",
+        "min": 0,
+        "max": 100,
+        "v": 40,
+        "unit": "%"
+      },
+      {
+        "k": "crBright",
+        "type": "slider",
+        "min": 0,
+        "max": 300,
+        "v": 120,
+        "unit": "%"
+      },
+      {
+        "k": "crFill",
+        "type": "slider",
+        "min": 0,
+        "max": 100,
+        "v": 78,
+        "unit": "%"
+      }
+    ],
+    "espBox": [
+      {
+        "k": "eBoxStyle",
+        "type": "combo",
+        "opts": [
+          "Off",
+          "2D Box",
+          "3D Box",
+          "Corner"
+        ],
+        "i": 1
+      },
+      {
+        "k": "pColor",
+        "type": "col",
+        "v": "#4DA3FF"
+      },
+      {
+        "k": "pOcclColor",
+        "type": "col",
+        "v": "#A78BFA"
+      },
+      {
+        "k": "eFactionCol",
+        "type": "sw",
+        "v": false
+      },
+      {
+        "k": "eFill",
+        "type": "sw",
+        "v": false
+      },
+      {
+        "k": "eFillOpacity",
+        "type": "slider",
+        "min": 0,
+        "max": 100,
+        "v": 18,
+        "unit": "%"
+      },
+      {
+        "k": "eThick",
+        "type": "slider",
+        "min": 1,
+        "max": 4,
+        "v": 1,
+        "unit": ""
+      },
+      {
+        "k": "pOutline",
+        "type": "sw",
+        "v": false
+      }
+    ],
+    "espInfo": [
+      {
+        "k": "pRoleTag",
+        "type": "sw",
+        "v": true
+      },
+      {
+        "k": "pDist",
+        "type": "sw",
+        "v": true
+      },
+      {
+        "k": "eFontSize",
+        "type": "slider",
+        "min": 8,
+        "max": 20,
+        "v": 12,
+        "unit": ""
+      }
+    ],
+    "espStatus": [
+      {
+        "k": "pHealthNum",
+        "type": "sw",
+        "v": true
+      },
+      {
+        "k": "eArmor",
+        "type": "sw",
+        "v": true
+      },
+      {
+        "k": "eHelmet",
+        "type": "sw",
+        "v": true
+      },
+      {
+        "k": "pSkeleton",
+        "type": "sw",
+        "v": true
+      },
+      {
+        "k": "eHead",
+        "type": "sw",
+        "v": true
+      },
+      {
+        "k": "eMarkAim",
+        "type": "sw",
+        "v": true
+      },
+      {
+        "k": "eMarkSearch",
+        "type": "sw",
+        "v": true
+      },
+      {
+        "k": "eMarkCrouch",
+        "type": "sw",
+        "v": true
+      },
+      {
+        "k": "eMarkProne",
+        "type": "sw",
+        "v": true
+      },
+      {
+        "k": "eMarkSprint",
+        "type": "sw",
+        "v": true
+      },
+      {
+        "k": "eMarkOccl",
+        "type": "sw",
+        "v": true
+      }
+    ],
+    "espWeapon": [
+      {
+        "k": "eAmmoBar",
+        "type": "sw",
+        "v": true
+      }
+    ],
+    "espCorpse": [
+      {
+        "k": "eCorpseColor",
+        "type": "col",
+        "v": "#FF7A45"
+      }
+    ],
+    "visLight": [
+      {
+        "k": "vLightColor",
+        "type": "col",
+        "v": "#FF7A45"
+      },
+      {
+        "k": "vLightPow",
+        "type": "slider",
+        "min": 0,
+        "max": 100,
+        "v": 60,
+        "unit": "%"
+      }
+    ],
+    "visAmb": [
+      {
+        "k": "vAmbPow",
+        "type": "slider",
+        "min": 50,
+        "max": 300,
+        "v": 130,
+        "unit": "%"
+      }
+    ],
+    "visNight": [
+      {
+        "k": "vNightColor",
+        "type": "col",
+        "v": "#3D8BFF"
+      },
+      {
+        "k": "vNightPow",
+        "type": "slider",
+        "min": 0,
+        "max": 100,
+        "v": 60,
+        "unit": "%"
+      }
+    ],
+    "visPost": [
+      {
+        "k": "vBright",
+        "type": "slider",
+        "min": 50,
+        "max": 200,
+        "v": 100,
+        "unit": "%"
+      },
+      {
+        "k": "vContrast",
+        "type": "slider",
+        "min": 50,
+        "max": 200,
+        "v": 100,
+        "unit": "%"
+      },
+      {
+        "k": "vSat",
+        "type": "slider",
+        "min": 0,
+        "max": 200,
+        "v": 100,
+        "unit": "%"
+      },
+      {
+        "k": "vLift",
+        "type": "slider",
+        "min": 0,
+        "max": 100,
+        "v": 0,
+        "unit": "%"
+      }
+    ],
+    "visFog": [
+      {
+        "k": "vFog",
+        "type": "slider",
+        "min": 0,
+        "max": 100,
+        "v": 50,
+        "unit": "%"
+      }
+    ],
+    "visCloud": [
+      {
+        "k": "vCloud",
+        "type": "slider",
+        "min": 0,
+        "max": 100,
+        "v": 50,
+        "unit": "%"
+      }
+    ],
+    "visRain": [
+      {
+        "k": "vRain",
+        "type": "slider",
+        "min": 0,
+        "max": 100,
+        "v": 60,
+        "unit": "%"
+      }
+    ],
+    "visTime": [
+      {
+        "k": "vTime",
+        "type": "slider",
+        "min": 0,
+        "max": 24,
+        "v": 12,
+        "unit": "h"
+      }
     ]
   },
   "axis": {
@@ -4446,7 +5711,7 @@
   "tips": {
     "rSilent": "命中时不甩视角，准星一动不动",
     "rElev": "按距离补偿子弹下坠",
-    "lockHint": "Rage 开着时这几项 Light 设置改不了",
+    "lockHint": "暴力开启时自瞄（演技）设置改不了",
     "cmAutoGun": "不用按住扳机也一直全自动",
     "cmAutoRate": "自动开火的射速，发/分",
     "cmInfAmmo": "开火不消耗弹匣",
@@ -4597,27 +5862,27 @@
     "cInteract": "拉长可交互的距离",
     "cMedical": "医疗品回得更多更快",
     "cNoSpread": "子弹不会随机偏移",
-    "eArmor": "显示目标穿的护甲等级",
+    "eArmor": "在方框右侧显示护甲等级与耐久百分比",
     "eArrows": "目标出屏时给指向箭头",
-    "eBoxStyle": "透视框的画法",
-    "eFaction": "勾选要显示的阵营，可多选；选中“全部”显示所有阵营",
-    "eFill": "在框内填一层颜色",
-    "eFillOpacity": "填充色的深浅",
-    "eFontSize": "屏幕文字的字号",
+    "eBoxStyle": "方框画法：Off 关闭，2D Box 平面框，3D Box 立体框，Corner 四角框",
+    "eFaction": "按阵营筛选要显示的敌人：PMC / 叛乱分子 / Boss / 掠夺者 / 流氓",
+    "eFill": "方框内部半透明填充",
+    "eFillOpacity": "方框填充色的深浅",
+    "eFontSize": "昵称、距离与数字的基础字号",
     "eGlow": "给框和文字加外发光",
-    "eHead": "在头部画一个圆圈",
+    "eHead": "在头部位置绘制八边形头圈",
     "eSnapline": "从屏幕底部连线到目标",
-    "eThick": "框线的粗细",
+    "eThick": "方框、骨骼与角标的线条粗细",
     "eVisible": "只画视线内看得见的目标",
-    "eWeapon": "显示目标手里的武器",
-    "pColor": "透视框的颜色",
-    "pDist": "显示与目标的距离",
-    "pEsp": "本页所有绘制的总开关",
-    "pHealth": "目标头顶的血量条",
-    "pName": "显示名字与身份（PMC / Scav）",
-    "pOutline": "给人物描一圈外轮廓",
-    "pRender": "多远以内的目标才画",
-    "pSkeleton": "画出骨骼的连线",
+    "eWeapon": "在方框下方显示当前武器名称",
+    "pColor": "方框、骨骼与文字的主颜色（开启阵营配色后仅影响未识别目标）",
+    "pDist": "在方框下方显示距离（米）",
+    "pEsp": "ESP 总开关，关闭后隐藏所有 2D 绘制（模型上色单独由“人物上色/尸体上色”控制）",
+    "pHealth": "在方框左侧绘制总生命值竖条，按血量比例变色",
+    "pName": "在方框上方显示玩家昵称",
+    "pOutline": "在方框外侧再画一圈淡色描边，增强亮色背景下的可读性",
+    "pRender": "2D 标记与骨骼的最大绘制距离",
+    "pSkeleton": "按 PlayerBones 的真实姿态绘制全身骨骼（含手臂、双腿）",
     "exBatch": "一次排队多个手术",
     "exBone": "骨骼线的粗细",
     "exCount": "显示场上还有多少人",
@@ -4645,7 +5910,7 @@
     "lAimWall": "能锁被薄墙挡住的目标",
     "lBackpack": "标出地上的背包",
     "lCorpse": "标出尸体",
-    "lEsp": "战利品透视的总开关",
+    "lEsp": "在地面物品位置绘制标记点并显示名称",
     "lFilter": "只标选中的物品类型",
     "lHuman": "加一点手抖，更像真人",
     "lMinValue": "低于这个价值的物品不标",
@@ -4694,6 +5959,12 @@
     "qsMul": "在基准价上乘多少",
     "qsOn": "开启快速售卖",
     "qsSkip": "带勾的（已找到）物品不卖",
+    "aiOn": "自瞄总开关；关闭后下面的自瞄功能全部停用",
+    "aiKey": "左键点击后按任意键绑定快捷键；右键清空＝始终生效",
+    "aiPart": "可同时勾选多个部位；会优先锁定已选部位里最贴近准星的一个，一个都不勾则不锁人",
+    "aiFov": "自瞄生效角度范围，同时作为屏幕中央 FOV 圈的半径",
+    "aiAutoFire": "在自瞄视野内自动瞄准并射击敌人；只有目标进入设定的 FOV 内才会开火",
+    "aiDrawFov": "在屏幕中央绘制径向渐变 FOV 圈：中心最浅，越靠边越深",
     "rAim": "开启后自动锁人",
     "rAimCircle": "把 FOV 圆圈画出来",
     "rAimDist": "最远锁多远",
@@ -4803,12 +6074,79 @@
     "ibP5": "达到或超过此档线归为红色档（单位：千卢布）",
     "ibN5": "穿透力达到或超过此档线归为红色档",
     "ibBan": "不可上架跳蚤市场的物品整体染「禁售档位色」警示色，优先于价值档/穿透档",
-    "ibBanCol": "禁售物品（不可上架跳蚤市场）的警示色，由「跳蚤黑名单物品背景」启用，优先于价值档（默认暗红 #660415）"
+    "ibBanCol": "禁售物品（不可上架跳蚤市场）的警示色，由「跳蚤黑名单物品背景」启用，优先于价值档（默认暗红 #660415）",
+    "pRoleTag": "在昵称前显示阵营标签，如 [BEAR]、[SCAV]",
+    "pHealthNum": "在方框左上角显示当前总生命值数字",
+    "eCorpse": "在尸体位置绘制 2D 方框（需要扫描 GameWorld 里的 Corpse）",
+    "eFactionCol": "按阵营自动换色：BEAR/USEC/SCAV/BOSS/RAIDER/ROGUE 各自配色",
+    "lLootDist": "物资 ESP 的最大显示距离",
+    "lLootMax": "同屏最多绘制的物资标记数量",
+    "lLootLabelDist": "超过此距离只保留圆点，不显示名称",
+    "lLootValuable": "只显示价值高于该数值的物品（0 表示不过滤）",
+    "lLootNames": "在圆点旁显示物品名称",
+    "lLootPrice": "在物品名称后显示参考价格",
+    "lLootTierColor": "按物品价值档位给标记点上色",
+    "eChams": "人物模型上色总开关：分别给可见/不可见目标套用不同颜色与发光样式",
+    "eVisibleOnly": "只显示当前无遮挡的目标；被墙/物体挡住的目标完全隐藏",
+    "pOcclColor": "目标被遮挡时方框、骨骼、文字统一使用的颜色，用来区分可见与墙后目标",
+    "eBox": "方框总开关；关闭后仍可单独显示骨骼、血条、文字与标记",
+    "eAmmoBar": "在方框下方绘制弹药条，反映当前弹匣余弹比例",
+    "eHelmet": "在方框右侧显示头盔等级与耐久百分比",
+    "eMarkAim": "目标正在开镜瞄准时在右侧显示“瞄准”",
+    "eMarkSearch": "目标正在搜刮容器时在右侧显示“搜刮”",
+    "eMarkCrouch": "目标处于蹲伏姿态时在右侧显示“蹲伏”",
+    "eMarkProne": "目标处于趴下姿态时在右侧显示“趴下”",
+    "eMarkSprint": "目标正在冲刺时在右侧显示“冲刺”",
+    "eMarkOccl": "目标被遮挡时在右侧显示“遮挡”",
+    "chStyle": "模型上色风格：Default 普通，Edge 边缘光，Edge Highlight 边缘高亮，Edge Pulse 边缘脉冲",
+    "chShowVis": "开启人物墙外/可见状态的上色",
+    "chShowHid": "开启人物墙后/不可见状态的上色（关闭后隔墙不再显示人物颜色）",
+    "chVisColor": "能直接看到的人物模型颜色",
+    "chHidColor": "被墙或物体遮挡的人物模型颜色",
+    "chBright": "模型发光材质的亮度",
+    "chFill": "模型表面颜色填充强度",
+    "chOutline": "模型边缘光描边的宽度",
+    "chPulse": "边缘脉冲的闪烁速度",
+    "eCorpseColor": "尸体方框在可见状态下的颜色；被遮挡时使用遮挡颜色",
+    "eCorpseChams": "给尸体模型上色，可见/不可见分别使用尸体可见色与尸体不可见色",
+    "crShowVis": "开启尸体墙外/可见状态的上色",
+    "crShowHid": "开启尸体墙后/不可见状态的上色",
+    "crVisColor": "尸体模型可见时的颜色",
+    "crHidColor": "尸体模型被遮挡时的颜色",
+    "vNight": "夜间模式（类似 CS）：只给游戏世界模型/场景统一染色，不染人物、尸体、物品、武器和天空；只影响本机画面",
+    "vNightPow": "夜间模式染色浓度（0–100%）：越低越接近原本颜色，0% 等于关闭",
+    "vPostOn": "启用手动后处理调节（亮度 / 对比度 / 饱和度 / 暗部提亮）",
+    "vBright": "画面整体亮度，100% 为原样",
+    "vContrast": "画面对比度，100% 为原样",
+    "vSat": "画面饱和度，100% 为原样，0% 为黑白",
+    "vLift": "抬高暗部亮度，让阴影里的物体更清楚（类似去阴影/夜间提亮）",
+    "vTimeOn": "客户端时间覆盖：只改本机渲染用的天空/太阳时间，不向服务端发送任何数据",
+    "vTime": "客户端显示时间（0–24 时），决定太阳方位、天空颜色与环境光",
+    "vFogOn": "覆盖天气雾浓度（客户端渲染，接入游戏雾密度重映射）",
+    "vFog": "雾浓度倍率：50% 为当前天气原样，0% 无雾，100% 加倍",
+    "vCloudOn": "覆盖云量（客户端渲染）",
+    "vCloud": "云量 0–100%",
+    "vRainOn": "覆盖降雨强度（客户端渲染）",
+    "vRain": "雨量 0–100%（打开开关后生效，建议 50% 以上；0% 无雨）",
+    "vLightOn": "静态物体上色：只给墙体、地面、建筑等静态场景模型叠一层独立上色，人物/尸体/物品/武器和天空不受影响；只影响本机画面",
+    "vLightPow": "静态物体上色浓度（0–100%）：越低越接近物体原本颜色，0% 等于关闭",
+    "vAmbOn": "增强环境光：让阴影和背光面更亮，类似静态物体补光",
+    "vAmbPow": "环境光强度倍率（100% 为原样）",
+    "chNoOccl": "关闭遮挡分割：不管墙前墙后都用可见颜色显示",
+    "crNoOccl": "关闭遮挡分割：尸体不管墙前墙后都用可见颜色显示",
+    "crStyle": "尸体的发光样式：默认 / 边缘光 / 边缘高亮(发光) / 边缘脉冲",
+    "crBright": "尸体上色亮度",
+    "crFill": "尸体上色填充不透明度",
+    "crOutline": "尸体外轮廓描边宽度",
+    "crPulse": "边缘脉冲呼吸速度",
+    "vLightColor": "静态物体上色颜色",
+    "vNightColor": "夜间模式染色颜色",
+    "aiPrio": "在右侧 Legitbot 骨骼预览中点击蓝点设置优先命中部位；再次点击取消"
   },
   "tips_en": {
     "rSilent": "Hits without snapping your view — the crosshair never moves",
     "rElev": "Compensates bullet drop over distance",
-    "lockHint": "Rage is on, so these Light options can't be changed",
+    "lockHint": "Legitbot options can't be changed while Rage is on",
     "cmAutoGun": "Keeps full-auto going without holding the trigger",
     "cmAutoRate": "How fast the auto-fire cycles, in rounds per minute",
     "cmInfAmmo": "The magazine never drains while you fire",
@@ -4959,27 +6297,27 @@
     "cInteract": "Extends the reach of interactions",
     "cMedical": "Meds heal more and faster",
     "cNoSpread": "Removes bullet spread",
-    "eArmor": "Shows the target armor tier",
+    "eArmor": "Show armor class and durability percent on the right",
     "eArrows": "Arrows pointing to off-screen targets",
-    "eBoxStyle": "Shape of the ESP box",
-    "eFaction": "Pick one or more factions to show; select All to show every faction",
-    "eFill": "Fills the box with color",
-    "eFillOpacity": "How strong the fill is",
-    "eFontSize": "Size of on-screen text",
+    "eBoxStyle": "Box style: Off, 2D Box, 3D Box, or Corner brackets",
+    "eFaction": "Filter which factions are shown: PMC / Scav / Boss / Raider / Rogue",
+    "eFill": "Semi-transparent fill inside the box",
+    "eFillOpacity": "Opacity of the box fill",
+    "eFontSize": "Base font size for labels and numbers",
     "eGlow": "Soft glow around boxes and text",
-    "eHead": "Draws a circle on the head",
+    "eHead": "Draw an octagon around the head",
     "eSnapline": "Line from screen bottom to the target",
-    "eThick": "Thickness of box lines",
+    "eThick": "Line thickness for box, skeleton and corner brackets",
     "eVisible": "Only draw targets you can see",
-    "eWeapon": "Shows the weapon a target holds",
-    "pColor": "Color of the ESP box",
-    "pDist": "Shows distance to each target",
-    "pEsp": "Master switch for everything on this page",
-    "pHealth": "Health bar over each target",
-    "pName": "Name and role tag (PMC / Scav)",
-    "pOutline": "Outline around the character",
-    "pRender": "How far away targets are drawn",
-    "pSkeleton": "Draws the bone skeleton",
+    "eWeapon": "Show current weapon name below the box",
+    "pColor": "Main color for box, skeleton and text",
+    "pDist": "Show distance in meters below the box",
+    "pEsp": "Master switch for all 2D ESP drawing (model chams are controlled separately)",
+    "pHealth": "Draw total health bar on the left side of the box",
+    "pName": "Show player nickname above the box",
+    "pOutline": "Draws a subtle outer outline around the box",
+    "pRender": "Maximum distance for 2D markers and skeleton",
+    "pSkeleton": "Draw the full skeleton from real PlayerBones positions",
     "exBatch": "Queue several surgeries at once",
     "exBone": "Thickness of skeleton lines",
     "exCount": "Shows how many players are alive",
@@ -5007,7 +6345,7 @@
     "lAimWall": "Can lock targets behind thin cover",
     "lBackpack": "Marks backpacks on the ground",
     "lCorpse": "Marks corpses",
-    "lEsp": "Master switch for loot ESP",
+    "lEsp": "Draw markers and names on ground loot",
     "lFilter": "Only mark the selected item types",
     "lHuman": "Adds slight jitter to look human",
     "lMinValue": "Hides items below this value",
@@ -5056,6 +6394,12 @@
     "qsMul": "Multiplier on top of the base price",
     "qsOn": "Turns quick sell on",
     "qsSkip": "Skips found-in-raid items",
+    "aiOn": "Master switch; turning it off stops every aimbot feature below",
+    "aiKey": "Left click then press any key to bind; right-click to clear = always active",
+    "aiPart": "Tick multiple bones; locks the selected bone closest to the crosshair; no bone ticked means no lock",
+    "aiFov": "Aim angle limit; also the radius of the FOV circle on screen",
+    "aiAutoFire": "Aims and shoots automatically inside the aim FOV; only fires when the target is within the configured FOV",
+    "aiDrawFov": "Draws a radial-gradient FOV circle at screen centre: light in the middle, darker toward the edge",
     "rAim": "Turns the aimbot on",
     "rAimCircle": "Draws the FOV circle",
     "rAimDist": "Max lock distance",
@@ -5165,6 +6509,73 @@
     "ibP5": "At or above this line = red tier (thousand roubles)",
     "ibN5": "Penetration at or above this line = red tier",
     "ibBan": "Items that cannot be listed on the Flea Market are tinted with the banned color, taking priority over value/penetration tiers",
-    "ibBanCol": "Warning color for items that cannot be listed on the Flea Market (default dark red #660415), enabled by Flag Flea-Banned Items and prioritized over value tiers"
+    "ibBanCol": "Warning color for items that cannot be listed on the Flea Market (default dark red #660415), enabled by Flag Flea-Banned Items and prioritized over value tiers",
+    "pRoleTag": "Show faction tag such as [BEAR] or [SCAV]",
+    "pHealthNum": "Show current total health number at top-left",
+    "eCorpse": "Draw a 2D box around corpses found in GameWorld",
+    "eFactionCol": "Automatically color targets by faction",
+    "lLootDist": "Maximum distance for loot ESP",
+    "lLootMax": "Maximum number of loot markers drawn at once",
+    "lLootLabelDist": "Beyond this distance only the dot is shown",
+    "lLootValuable": "Only show items above this value (0 = no filter)",
+    "lLootNames": "Show item names next to the dot",
+    "lLootPrice": "Show reference price after the item name",
+    "lLootTierColor": "Color loot dots by value tier",
+    "eChams": "Player chams master switch: separate colors and glow styles for visible and hidden targets",
+    "eVisibleOnly": "Only draw targets with clear line of sight; occluded targets are hidden",
+    "pOcclColor": "Color used for box, skeleton and text when a target is occluded",
+    "eBox": "Master switch for the box; skeleton, HP, text and markers still work without it",
+    "eAmmoBar": "Draw an ammo bar below the box showing magazine fill",
+    "eHelmet": "Show helmet class and durability percent on the right",
+    "eMarkAim": "Show AIM marker when the target is aiming down sights",
+    "eMarkSearch": "Show LOOTING marker when the target is searching a container",
+    "eMarkCrouch": "Show CROUCH marker when the target is crouching",
+    "eMarkProne": "Show PRONE marker when the target is prone",
+    "eMarkSprint": "Show SPRINT marker when the target is sprinting",
+    "eMarkOccl": "Show OCCLUDED marker when the target is behind cover",
+    "chStyle": "Chams glow style: Default, Edge, Edge Highlight, Edge Pulse",
+    "chShowVis": "Enable chams coloring for the visible (outside cover) side",
+    "chShowHid": "Enable chams coloring for the hidden (behind cover) side",
+    "chVisColor": "Color for player models that are directly visible",
+    "chHidColor": "Color for player models occluded by walls or objects",
+    "chBright": "Brightness of the chams glow material",
+    "chFill": "Surface color fill strength",
+    "chOutline": "Rim outline width",
+    "chPulse": "Edge pulse animation speed",
+    "eCorpseColor": "Color of the corpse box when visible; occluded color is used behind cover",
+    "eCorpseChams": "Apply chams coloring to corpse models with separate visible/hidden colors",
+    "crShowVis": "Enable chams coloring for visible corpse models",
+    "crShowHid": "Enable chams coloring for hidden corpse models",
+    "crVisColor": "Color for visible corpse models",
+    "crHidColor": "Color for occluded corpse models",
+    "vNight": "Night Mode (CS-style): tints only world models and scenery; characters, corpses, items, weapons and sky are not tinted; client-side only",
+    "vNightPow": "Night mode tint strength (0-100%): lower is closer to the original colors, 0% is off",
+    "vPostOn": "Enable manual post-processing override (brightness / contrast / saturation / shadow lift)",
+    "vBright": "Overall image brightness; 100% is unchanged",
+    "vContrast": "Image contrast; 100% is unchanged",
+    "vSat": "Image saturation; 100% is unchanged, 0% is grayscale",
+    "vLift": "Lifts shadow brightness so dark areas and objects in shadow stay readable",
+    "vTimeOn": "Client-side sky time override: changes only local sun/sky rendering, sends nothing to the server",
+    "vTime": "Local time of day (0-24h) used for sun angle, sky color and ambient lighting",
+    "vFogOn": "Override weather fog density locally via the game fog remap",
+    "vFog": "Fog density multiplier: 50% = current weather, 0% = no fog, 100% = double",
+    "vCloudOn": "Override cloud density locally",
+    "vCloud": "Cloud density 0-100%",
+    "vRainOn": "Override rain intensity locally",
+    "vRain": "Rain intensity 0-100% (takes effect when enabled; 50%+ recommended, 0% = no rain)",
+    "vLightOn": "Static Object Tint: tints only static world models (walls, floors, buildings); characters, corpses, items, weapons and sky are excluded; client-side only",
+    "vLightPow": "Static object tint strength (0-100%): lower is closer to the original colors, 0% is off",
+    "vAmbOn": "Boosts ambient light so shadows and back-facing surfaces are brighter",
+    "vAmbPow": "Ambient light intensity multiplier (100% is unchanged)",
+    "chNoOccl": "Disable occlusion split: always use Visible Color through walls",
+    "crNoOccl": "Disable occlusion split for corpses: always use Visible Color through walls",
+    "crStyle": "Corpse glow style: Default / Edge / Edge Highlight / Edge Pulse",
+    "crBright": "Corpse cham brightness",
+    "crFill": "Corpse cham fill opacity",
+    "crOutline": "Corpse outline width",
+    "crPulse": "Edge pulse breathing speed",
+    "vLightColor": "Static object tint color",
+    "vNightColor": "Night mode tint color",
+    "aiPrio": "Click the dots on the Legitbot skeleton preview to set hitbox priorities; click again to remove"
   }
 }

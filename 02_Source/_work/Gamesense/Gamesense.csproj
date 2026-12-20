@@ -8,7 +8,7 @@
     <CheckForOverflowUnderflow>False</CheckForOverflowUnderflow>
     <GenerateAssemblyInfo>True</GenerateAssemblyInfo>
     <RootNamespace>Gamesense</RootNamespace>
-    <Version>0.4.8</Version>
+    <Version>0.4.9</Version>
     <!-- 署名与文件属性：GenerateAssemblyInfo 打开后这些会写进 dll 的元数据 -->
     <Authors>79c1nt</Authors>
     <Company>79c1nt</Company>
@@ -18,6 +18,8 @@
     <!-- 不让 SDK 把 git commit 追加到版本号：版本号只由 _stamp.ps1 控制，
          掺进 commit hash 会让正式版带 +xxxx、测试版不带，两边格式不一致 -->
     <IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
+    <!-- 类库默认不把 NuGet 运行时依赖复制到 bin；JS 加载器要带着 Jint.dll / Acornima.dll 一起进插件目录 -->
+    <CopyLocalLockFileAssemblies>true</CopyLocalLockFileAssemblies>
     <!-- suppress the obsolete enableWordWrapping warnings from TMP wrapper -->
     <NoWarn>$(NoWarn);CS0618</NoWarn>
     <!-- 游戏安装目录（编译引用用；改机器时只改这里） -->
@@ -52,6 +54,10 @@
     <Reference Include="Assembly-CSharp">
       <HintPath>$(GameRoot)\BepInEx\interop\Assembly-CSharp.dll</HintPath>
     </Reference>
+    <!-- 预览舞台驱动 EFT.PlayerAnimator 需要 IAnimator 接口所在程序集 -->
+    <Reference Include="AnimationSystem.Types">
+      <HintPath>$(GameRoot)\BepInEx\interop\AnimationSystem.Types.dll</HintPath>
+    </Reference>
     <!-- PlayerEnums：EBodyPart 等部位枚举被拆到了这个独立程序集里，
          IBaseHealthController.GetBodyPartHealth(EBodyPart) 用得到 -->
     <Reference Include="PlayerEnums">
@@ -76,6 +82,9 @@
     <Reference Include="UnityEngine.CoreModule">
       <HintPath>$(GameRoot)\BepInEx\interop\UnityEngine.CoreModule.dll</HintPath>
     </Reference>
+    <Reference Include="UnityEngine.AssetBundleModule">
+      <HintPath>$(GameRoot)\BepInEx\interop\UnityEngine.AssetBundleModule.dll</HintPath>
+    </Reference>
     <Reference Include="UnityEngine.UIModule">
       <HintPath>$(GameRoot)\BepInEx\interop\UnityEngine.UIModule.dll</HintPath>
     </Reference>
@@ -97,6 +106,12 @@
     <Reference Include="UnityEngine.AudioModule">
       <HintPath>$(GameRoot)\BepInEx\interop\UnityEngine.AudioModule.dll</HintPath>
     </Reference>
+    <Reference Include="UnityEngine.AnimationModule">
+      <HintPath>$(GameRoot)\BepInEx\interop\UnityEngine.AnimationModule.dll</HintPath>
+    </Reference>
+    <Reference Include="UnityEngine.ParticleSystemModule">
+      <HintPath>$(GameRoot)\BepInEx\interop\UnityEngine.ParticleSystemModule.dll</HintPath>
+    </Reference>
 
     <!-- TextMeshPro / 字体引擎 -->
     <Reference Include="Unity.TextMeshPro">
@@ -114,19 +129,13 @@
   </ItemGroup>
 
   <!--
-    ui_schema.json 与 esp_model.raw 打进 dll 当嵌入资源。
+    ui_schema.json 打进 dll 当嵌入资源。
     LogicalName 必须是 Gamesense.res.<name>，对应 UI/Core/GsRes.cs 里的 Prefix。
     schema 每次改完 HTML 跑一遍提取器，然后重新编译即可，不用再往游戏目录拷文件。
-
-    esp_model 用 .raw（250x383 RGBA32 原始字节）而不是 .png：
-    48982 的 ImageConversion.LoadImage 是未解析的 ICall，运行时解不了 PNG。
   -->
   <ItemGroup>
     <EmbeddedResource Include="Resources\ui_schema.json">
       <LogicalName>Gamesense.res.ui_schema.json</LogicalName>
-    </EmbeddedResource>
-    <EmbeddedResource Include="Resources\esp_model.raw">
-      <LogicalName>Gamesense.res.esp_model.raw</LogicalName>
     </EmbeddedResource>
     <!-- 出厂默认配置：玩家第一次装、或者把所有 cfg 都删了，由 GsConfigIO.ReleaseDefault() 释放出来。
          调默认值只要替换这个文件再编译，不用动一行 C#。 -->
@@ -142,6 +151,10 @@
   <ItemGroup>
     <!-- theme.json 是 0.1/0.2 版老 UI 的配置文件，新 UI 走 schema + GsTheme.cs，不再需要 -->
     <None Include="theme.json" Visible="false" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Jint" Version="4.4.1" />
   </ItemGroup>
 
 </Project>

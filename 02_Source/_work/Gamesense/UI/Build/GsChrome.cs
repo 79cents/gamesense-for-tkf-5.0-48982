@@ -11,6 +11,7 @@ namespace Gamesense.UI
     {
         public Action<string> OnPage;
         readonly List<TabEntry> _tabs = new List<TabEntry>();
+        TextMeshProUGUI _userTx;
 
         class TabEntry
         {
@@ -47,7 +48,7 @@ namespace Gamesense.UI
             name.characterSpacing = 1.5f;
 
             var sRow = GsUI.Place(brand, "subRow", 0f, 26f, innerW, 14f);
-            var sub = GsUI.TxtIn(sRow, "t", "best cheat", GsTheme.FsBrandSub,
+            var sub = GsUI.TxtIn(sRow, "t", "best mod", GsTheme.FsBrandSub,
                                  new Color(1f, 1f, 1f, 0.45f), TextAlignmentOptions.Left);
             sub.characterSpacing = 2f;
 
@@ -86,7 +87,7 @@ namespace Gamesense.UI
             navContent.sizeDelta = new Vector2(innerW, y);
 
             // ---------- 底部用户条 ----------
-            BuildUserbar(rt, padH, h - padV - GsTheme.UserbarH, innerW);
+            sb.BuildUserbar(rt, padH, h - padV - GsTheme.UserbarH, innerW);
 
             // 默认选中
             string startPage = null;
@@ -105,18 +106,27 @@ namespace Gamesense.UI
         /// 头像里的 ◉ 不走字体：TMP 的中文字体不保证带 U+25C9 这个字形，
         /// 缺字形就会渲染成一个方块。这里用「圆底 + 圆环 + 中心点」三张贴图叠出同样的形状。
         /// </summary>
-        static void BuildUserbar(RectTransform parent, float x, float top, float w)
+        void BuildUserbar(RectTransform parent, float x, float top, float w)
         {
             float hh = GsTheme.UserbarH;
             var ub = GsUI.Place(parent, "userbar", x, top, w, hh);
 
-            // 整条可点（HTML 里 cursor:pointer，但没有绑定行为，所以只做 hover 反馈）
+            // 整条可点：点击弹出「自定义名字」，用于 cfg 创建者和 JS @author 署名
             var hit = GsUI.Img(ub, "hit", new Color(0f, 0f, 0f, 0.001f));
             hit.raycastTarget = true;
             hit.transform.SetAsFirstSibling();
             var hp = hit.gameObject.AddComponent<GsPointer>();
-            hp.Enter = () => { if (hit != null) hit.color = new Color(1f, 1f, 1f, 0.02f); };
-            hp.Exit = () => { if (hit != null) hit.color = new Color(0f, 0f, 0f, 0.001f); };
+            hp.Enter = () =>
+            {
+                if (hit != null) hit.color = new Color(1f, 1f, 1f, 0.02f);
+                if (_userTx != null) _userTx.color = Color.white;
+            };
+            hp.Exit = () =>
+            {
+                if (hit != null) hit.color = new Color(0f, 0f, 0f, 0.001f);
+                if (_userTx != null) _userTx.color = GsTheme.Text;
+            };
+            hp.ClickE = _ => OpenUserPrompt(ub);
 
             // 顶部 1px 分隔线
             var line = GsUI.Img(ub, "line", GsTheme.Border);
@@ -150,12 +160,34 @@ namespace Gamesense.UI
 
             // .userbar .u{flex:1} + .n{font-size:13px;color:var(--text)}
             float tx = px + avD + GsTheme.UserbarGap;       // padding + 头像 + gap 10
-            GsUI.TxtIn(ub, "n", "best user", 13f, GsTheme.Text, TextAlignmentOptions.Left,
+            _userTx = GsUI.TxtIn(ub, "n", GsUser.Name, 13f, GsTheme.Text, TextAlignmentOptions.Left,
                        tx, 0f, 25f, 0f);
+            _userTx.raycastTarget = false;
+            _userTx.overflowMode = TextOverflowModes.Ellipsis;
 
             // 行尾箭头 ›
             GsUI.TxtIn(ub, "chev", "›", 12f, GsTheme.TextDisabled, TextAlignmentOptions.Right,
                        0f, 0f, GsTheme.UserbarPadH, 0f);
+        }
+
+        void OpenUserPrompt(RectTransform ub)
+        {
+            bool zh = GsI18n.IsZh;
+            GsPrompt.ShowOnMain(
+                zh ? "自定义名字" : "Custom name",
+                GsUser.Name,
+                zh ? "确认" : "Confirm",
+                zh ? "取消" : "Cancel",
+                zh ? "输入名字（用于配置和脚本署名，留空恢复默认）" : "Your name for cfg/script credits (empty = default)",
+                nm =>
+                {
+                    GsUser.SetName(nm);
+                    if (_userTx != null) _userTx.text = GsUser.Name;
+                    GsNotify.Notify(zh ? "用户名" : "User name",
+                        zh ? "已设置为：" + GsUser.Name : "Set to: " + GsUser.Name, 2f);
+                    // 重建界面：侧栏名字以及打开着的配置 / JS 页的署名一起刷新
+                    if (GsWindow.Instance != null) GsWindow.Instance.RebuildAll();
+                });
         }
 
         /// emoji 在 TMP 里没有字形，换成几何符号
@@ -406,7 +438,11 @@ namespace Gamesense.UI
                                  new Color(GsTheme.Field.r, GsTheme.Field.g, GsTheme.Field.b, 0f), 6);
             gBg.raycastTarget = false;
 
-            var gt = GsUI.TxtIn(g, "t", "⚙", 14f, GsTheme.TextDisabled, TextAlignmentOptions.Center);
+            var gIcon = GsUI.Place(g, "t", 6f, 6f, 16f, 16f);
+            var gt = gIcon.gameObject.AddComponent<Image>();
+            gt.sprite = GsSprites.GearIcon(48);
+            gt.color = GsTheme.TextDisabled;
+            gt.raycastTarget = false;
 
             var gh = g.gameObject.AddComponent<GsIconHover>();
             gh.OnK = k =>

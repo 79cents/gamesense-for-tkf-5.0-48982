@@ -22,6 +22,8 @@ namespace Gamesense.UI
         public bool Multi;
         public List<bool> Checked = new List<bool>();
         public string Empty, Preview, Width;
+        /// 自定义改键行（aiKey）用：KeyCode 名字，空串表示未绑定＝始终生效
+        public string BindKey = "";
 
         public string Act = "", ActKey = "", ActText = "";
         public bool Oval;          // act 行用开关同款椭圆按钮（带圆钮、无文字）
@@ -107,6 +109,7 @@ namespace Gamesense.UI
         public string V2 = "";       // col 用：第二色（网页 item.v2，双色点）
         public bool Sw;              // col 用：这一行右侧还要挂一个开关（网页 item.sw）
         public bool On;              // 上面那个开关的初值（网页 item.on）
+        public string SwKey = "";    // col 用：行内开关绑定的隐藏 Switch 行 key（配置可存取）
         public bool B;               // sw 用
         public float N;              // slider 用
         public float Min, Max;
@@ -278,6 +281,7 @@ namespace Gamesense.UI
                             g.V2 = GsJson.Str(idd, "v2", "");
                             g.Sw = GsJson.Bool(idd, "sw");
                             g.On = GsJson.Bool(idd, "on");
+                            g.SwKey = GsJson.Str(idd, "swk", "");
                             var oo = GsJson.ListOf(idd, "opts");
                             if (oo != null) foreach (var x in oo) g.Opts.Add(x as string ?? x.ToString());
                             // checked 缺失时网页是 opts.map(() => true)，这里照做
@@ -368,6 +372,7 @@ namespace Gamesense.UI
             r.Empty = GsJson.Str(d, "empty");
             r.Preview = GsJson.Str(d, "preview", "");
             r.Width = GsJson.Str(d, "width", "");
+            r.BindKey = GsJson.Str(d, "bind", "");
             r.Act = GsJson.Str(d, "act", "");
             r.ActKey = GsJson.Str(d, "akey", "");
             r.ActText = GsJson.Str(d, "atext", "");

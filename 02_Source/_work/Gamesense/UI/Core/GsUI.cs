@@ -493,12 +493,12 @@ namespace Gamesense.UI
         public void OnPointerClick(PointerEventData e)
         {
             if (!Raycast) return;
-            // 右键绝不落到左键逻辑：先问行级处理器（行内控件也能冒上去），再问自己的 RightE
+            // 右键绝不落到左键逻辑：控件自己声明了 RightE（改键胶囊）优先走自己，再问行级处理器
             if (e.button != LB)
             {
+                if (RightE != null) { RightE.Invoke(e); return; }
                 var row = GetComponentInParent<GsRowRightClick>();
                 if (row != null && row.OnRight != null) { row.OnRight(e); return; }
-                RightE?.Invoke(e);
                 return;
             }
             ClickE?.Invoke(e);

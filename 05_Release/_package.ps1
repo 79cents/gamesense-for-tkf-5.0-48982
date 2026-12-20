@@ -39,8 +39,12 @@ if (-not $Version) {
 $dll = Join-Path $src 'bin\Debug\net10.0\Gamesense.dll'
 if (-not (Test-Path -LiteralPath $dll)) { throw "还没编译客户端：$dll" }
 if (-not (Test-Path -LiteralPath $ServerDll)) { throw "还没编译服务端：$ServerDll（dotnet build -c Release）" }
-foreach ($n in 'images', 'sounds', 'maps', 'Items.json') {
+foreach ($n in 'images', 'sounds', 'maps', 'shaders', 'Items.json') {
     if (-not (Test-Path -LiteralPath (Join-Path $AssetDir $n))) { throw "缺运行时资源：$(Join-Path $AssetDir $n)" }
+}
+$binDir = Split-Path -Parent $dll
+foreach ($n in 'Jint.dll', 'Acornima.dll') {
+    if (-not (Test-Path -LiteralPath (Join-Path $binDir $n))) { throw "缺 JS 加载器依赖：$(Join-Path $binDir $n)" }
 }
 
 $stage = Join-Path $env:TEMP ('gs_pack_' + [guid]::NewGuid().ToString('N').Substring(0, 8))
@@ -63,9 +67,12 @@ foreach ($n in $docs) {
     [IO.File]::WriteAllText((Join-Path $pkg $n), $t, $bom)
 }
 
-# ---------- 客户端 + 运行时资源 ----------
+# ---------- 客户端 + 运行时依赖 + 资源 ----------
 Copy-Item -LiteralPath $dll -Destination $plug
-foreach ($n in 'images', 'sounds', 'maps') {
+foreach ($n in 'Jint.dll', 'Acornima.dll') {
+    Copy-Item -LiteralPath (Join-Path $binDir $n) -Destination $plug -Force
+}
+foreach ($n in 'images', 'sounds', 'maps', 'shaders') {
     Copy-Item -LiteralPath (Join-Path $AssetDir $n) -Destination $plug -Recurse -Force
 }
 Copy-Item -LiteralPath (Join-Path $AssetDir 'Items.json') -Destination $plug -Force

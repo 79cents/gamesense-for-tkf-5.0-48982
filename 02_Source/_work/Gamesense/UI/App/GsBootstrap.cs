@@ -121,9 +121,11 @@ namespace Gamesense.UI
             GsCabinet.Init();
             GsFlea.Init();
             GsVisual.Init();
+            GsEnv.Init();
             GsFps.Init();
             GsAmmoHud.Init();
             GsRaidValue.Init();
+            GsScriptManager.Init();
 
             var _ = GsHotkeys.Inst;              // 绑定按键的运行时派发（菜单关着也生效）
             Debug.Log("[Gamesense] UI 就绪：" + schema.Pages.Count + " 页 / " + schema.Tabs.Count + " tab"
@@ -185,8 +187,12 @@ namespace Gamesense.UI
             GsItemTint.Tick(Time.unscaledDeltaTime);
             GsAmmoHud.Tick(Time.unscaledDeltaTime);
             GsChams.Tick(Time.unscaledDeltaTime);
+            GsEnv.Tick(Time.unscaledDeltaTime);
             GsRaidValue.Tick(Time.unscaledDeltaTime);
             GsQuickDeposit.Tick(Time.unscaledDeltaTime);
+
+            // JS 加载器：每帧派发 onTick（单脚本异常/超时只停用它自己，不拖累这一帧）
+            GsScriptManager.Tick(Time.unscaledDeltaTime);
 
             // 启动动画期间不响应呼出键和 Esc：窗口这时候是关着的，
             // 让它中途弹出来会和动画的淡出叠在一起。
@@ -209,9 +215,10 @@ namespace Gamesense.UI
             if (Input.GetKeyDown(KeyCode.Escape))
             {
                 if (GsCtxMenu.IsCapturing) return;                              // 右键小菜单正在等按键
-                if (GsKeyCap.IsCapturing) return;                               // 弹层内嵌胶囊正在等按键（它自己处理 Esc）
+                if (GsKeyCap.IsCapturing) return;                              // 弹层内嵌胶囊正在等按键（它自己处理 Esc）
                 if (Time.unscaledTime - GsKeybinds.LastEscAt < 0.05f) return;   // Esc 刚被快捷键窗口用来取消等待
                 if (GsItemBrowser.IsOpen) { GsItemBrowser.Hide(); return; }    // 物品浏览窗层序最高，先关它
+                if (GsPrompt.IsOpen) { GsPrompt.Close(); return; }             // 输入弹窗（配置/脚本重命名）
                 if (GsPopup.IsOpen) { GsPopup.Hide(); return; }
                 if (GsCtxMenu.IsOpen) { GsCtxMenu.Hide(); return; }
                 if (GsKeybinds.IsOpen) { GsKeybinds.Hide(); return; }
@@ -233,12 +240,21 @@ namespace Gamesense.UI
 
             // 视野压在帧末：相机位姿和游戏自己的 FOV 重算都跑完，这里写才不会被盖掉
             GsVisual.LateTick();
+            GsEnv.LateTick();
+
+            // 手雷预警标记（屏幕投影）与自己的手雷抛物线（世界空间渲染件）跟着帧末相机走
+
+            // 暴力同样是帧末写 MovementContext：普通模式一帧瞬拉；静默模式只改 GsSilent 的子弹方向不动视角。
+
+            // 自瞄的视角写入必须压在帧末：MovementContext 自己的更新跑在 Update 段，
+            // 在 Update 里写会被它随后重算掉，表现就是"平滑拉到 0 还是要划过去"。
 
             // ESP 跟着帧末走：这一帧的相机矩阵已经算完，画出来的框不会慢一帧。
             // 菜单开不开都画，只是菜单 sortingOrder 更高会把它压住。
             GsEsp.Draw();
             GsSense.Draw();
             GsMap.Draw();
+            GsScriptManager.LateDraw();
 
             var w = GsWindow.Instance;
 
@@ -259,6 +275,13 @@ namespace Gamesense.UI
             // uGUI 从此没人派发事件 —— 菜单能弹、鼠标点不着。每帧确认一次，丢了就抢回来。
             if (UnityEngine.EventSystems.EventSystem.current != GsUI.OwnEventSystem)
                 GsUI.ClaimEventSystem();
+        }
+
+        void OnDestroy()
+        {
+            // 插件被卸载/重载时把客户端时间、天气、环境光、后处理全部还原
+            try { GsEnv.ResetAll(); } catch { }
+            try { GsScriptManager.Shutdown(); } catch { }
         }
     }
 }

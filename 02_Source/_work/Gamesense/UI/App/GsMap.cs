@@ -1954,6 +1954,9 @@ namespace Gamesense.UI
                 case EspKind.PmcUsec: return new Color(0.45f, 0.72f, 1f, 0.95f);
                 case EspKind.Scav: return new Color(1f, 0.82f, 0.35f, 0.95f);
                 case EspKind.Gifter: return new Color(0.72f, 0.55f, 1f, 0.95f);
+                case EspKind.Raider: return new Color(1f, 0.58f, 0.20f, 0.95f);
+                case EspKind.Rogue: return new Color(0.24f, 0.86f, 0.80f, 0.95f);
+                case EspKind.Boss: return new Color(0.88f, 0.32f, 0.95f, 0.95f);
                 default: return new Color(0.85f, 0.85f, 0.85f, 0.9f);
             }
         }

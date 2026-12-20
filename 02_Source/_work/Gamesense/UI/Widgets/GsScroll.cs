@@ -118,6 +118,25 @@ namespace Gamesense.UI
             try { Moved?.Invoke(); } catch { }
         }
 
+        /// <summary>只改内容高度，保持当前滚动位置（用于卡片内行渐入渐出时的动态改高）。</summary>
+        public void SetContentHeightKeep(float h)
+        {
+            if (Content == null) return;
+            Content.anchorMin = new Vector2(0f, 1f);
+            Content.anchorMax = new Vector2(1f, 1f);
+            Content.pivot = new Vector2(0.5f, 1f);
+            Content.sizeDelta = new Vector2(0f, h);
+            float vh = Viewport != null ? Viewport.rect.height : 0f;
+            float scrollable = Mathf.Max(0f, h - vh);
+            float y = Mathf.Clamp(Content.anchoredPosition.y, 0f, scrollable);
+            Content.anchoredPosition = new Vector2(Content.anchoredPosition.x, y);
+            _wheelTarget = y;
+            _wheelInit = true;
+            UpdateHandle();
+            if (_barCg != null) _barCg.alpha = (h > vh + 0.5f) ? 0.55f : 0f;
+            try { Moved?.Invoke(); } catch { }
+        }
+
         public void ScrollToTop()
         {
             if (Content != null) Content.anchoredPosition = new Vector2(Content.anchoredPosition.x, 0f);

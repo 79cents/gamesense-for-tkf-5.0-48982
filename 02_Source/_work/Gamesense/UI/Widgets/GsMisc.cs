@@ -121,23 +121,28 @@ namespace Gamesense.UI
             };
         }
 
-        /// .gear —— 18×18，圆角 3
-        public static void Gear(Transform p, float x, float yCenter, Action onClick)
+        /// .gear —— NL 同款清晰齿轮：18×18 可点区，白色齿轮图标（程序化贴图，不依赖字体）
+        public static RectTransform Gear(Transform p, float x, float yCenter, Action onClick)
         {
             var rt = GsUI.Place(p, "gear", x, yCenter - GsTheme.GearSize * 0.5f, GsTheme.GearSize, GsTheme.GearSize);
             var bg = GsUI.Img(rt, "bg", new Color(0, 0, 0, 0));
             var brt = bg.rectTransform;
             brt.anchorMin = Vector2.zero; brt.anchorMax = Vector2.one;
             brt.offsetMin = Vector2.zero; brt.offsetMax = Vector2.zero;
-            bg.sprite = GsSprites.RoundRect(3); bg.type = Image.Type.Sliced;
+            bg.sprite = GsSprites.RoundRect(4); bg.type = Image.Type.Sliced;
             bg.raycastTarget = true;
 
-            var g = GsUI.TxtIn(rt, "g", "⚙", 11f, new Color(1f, 1f, 1f, 0.42f), TextAlignmentOptions.Center);
+            var ic = GsUI.Place(rt, "g", 2f, 2f, GsTheme.GearSize - 4f, GsTheme.GearSize - 4f);
+            var img = ic.gameObject.AddComponent<Image>();
+            img.sprite = GsSprites.GearIcon(48);
+            img.color = new Color(1f, 1f, 1f, 0.72f);
+            img.raycastTarget = false;
 
             var ptr = GsUI.Pointer(bg);
-            ptr.Enter = () => { g.color = Color.white; bg.color = new Color(1f, 1f, 1f, 0.08f); };
-            ptr.Exit = () => { g.color = new Color(1f, 1f, 1f, 0.42f); bg.color = new Color(0f, 0f, 0f, 0f); };
+            ptr.Enter = () => { img.color = Color.white; bg.color = new Color(1f, 1f, 1f, 0.10f); };
+            ptr.Exit = () => { img.color = new Color(1f, 1f, 1f, 0.72f); bg.color = new Color(0f, 0f, 0f, 0f); };
             ptr.ClickE = _ => onClick?.Invoke();
+            return rt;
         }
 
         /// .dotcol —— 12×12 圆点，外圈 1px 白色 14%

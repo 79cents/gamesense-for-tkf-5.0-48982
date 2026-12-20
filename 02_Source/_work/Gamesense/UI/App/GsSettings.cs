@@ -603,7 +603,7 @@ namespace Gamesense.UI
         {
             Set(_barTitle, "setTitle", "关于 Gamesense");
             Set(_copy, "swCopy", "Gamesense © 2026 79c1nt");
-            SetInfo(0, "swUser", "用户名", "best user", false, null);
+            SetInfo(0, "swUser", "用户名", "79c1nt", false, null);
             SetInfo(1, "swBranch", "其余分支", BranchFallback(), true, BranchKey());
             SetInfo(2, "swUpdated", "关于更新", "2026.12.12", false, null);
             SetInfo(3, "swLicense", "授权有效期", "永久", true, "swLicenseVal");

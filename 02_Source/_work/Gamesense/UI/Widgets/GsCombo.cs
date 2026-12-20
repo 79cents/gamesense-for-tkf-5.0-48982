@@ -223,6 +223,16 @@ namespace Gamesense.UI
             if (ck != null) ck.alpha = on ? 1f : 0f;
         }
 
+        /// <summary>不等 0.1s 淡出、立即收起（紧接着要弹输入框 / 其他浮层时用，避免遮罩继续挡点击）。</summary>
+        public static void HideNow()
+        {
+            var p = _inst;
+            if (p == null || p._box == null) return;
+            p._session++;
+            if (p._box != null) p._box.gameObject.SetActive(false);
+            if (p._mask != null) p._mask.gameObject.SetActive(false);
+        }
+
         public static void Hide()
         {
             var p = _inst;

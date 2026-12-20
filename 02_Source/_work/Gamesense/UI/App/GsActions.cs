@@ -82,7 +82,7 @@ namespace Gamesense.UI
                 case "flLiveStatus": GsFleaLive.Status(); return;
 
                 // 视觉页：FOV 恢复默认；第三人称单独绑键
-                case "foReset": GsVisual.ResetFov(); return;
+                case "fovReset": GsVisual.ResetFov(); return;
                 case "bindTp": GsKeybinds.OpenFor("tpToggle", r.Text, "Visual / Third Person"); return;
             }
 

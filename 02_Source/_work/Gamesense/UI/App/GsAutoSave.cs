@@ -57,7 +57,7 @@ namespace Gamesense.UI
             string name = GsConfigs.Cur;
             if (string.IsNullOrEmpty(name)) return;
             string p = GsConfigIO.FileOf(name);
-            string t = GsConfigIO.Build();
+            string t = GsConfigIO.BuildFor(name);
             if (t != null) GsConfigIO.WriteFile(p, t);
         }
 
@@ -77,7 +77,7 @@ namespace Gamesense.UI
             string name = GsConfigs.Cur;
             if (string.IsNullOrEmpty(name)) return;
             string path = GsConfigIO.FileOf(name);
-            string text = GsConfigIO.Build();
+            string text = GsConfigIO.BuildFor(name);
             if (text == null) return;
 
             int my = Interlocked.Increment(ref _ver);

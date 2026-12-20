@@ -42,9 +42,12 @@ Gamesense-v<版本>-正式版\
 ├── 2-把里面的东西拖进游戏文件夹\      ← 整个拖进游戏根目录，合并就行
 │   ├── BepInEx\plugins\Gamesense\
 │   │   ├── Gamesense.dll             客户端
+│   │   ├── Jint.dll                  JS 加载器运行时
+│   │   ├── Acornima.dll              JS 加载器解析器
 │   │   ├── Items.json                感知的物品清单
 │   │   ├── images\                   感知的图标（60 个）
 │   │   ├── sounds\                   感知音效（2 个）
+│   │   ├── shaders\                  模型上色 / 视觉环境 Shader
 │   │   └── maps\                     地图底图（69 个，含各楼层 .raw 与 layers.txt）
 │   └── SPT_Runtime\user\mods\Gamesense\
 │       └── Gamesense.Server.dll      服务端（邮件给予 / 跳蚤行情）

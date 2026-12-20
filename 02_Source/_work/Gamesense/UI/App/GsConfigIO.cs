@@ -140,10 +140,11 @@ namespace Gamesense.UI
             catch (Exception e) { Debug.LogWarning("[Gamesense] 删除配置失败：" + e.Message); return false; }
         }
 
-        /// <summary>改名就是改文件名，两者是一回事（Id 即文件名）。目标已存在则拒绝，别静默覆盖别人的配置。</summary>
+        /// <summary>改名就是改文件名，两者是一回事（Id 即文件名）。目标已存在则拒绝，别静默覆盖别人的配置。
+        /// default 也允许改名：玩家本来就会点第一行的默认配置去重命名，不能点了没反应。</summary>
         public static bool Rename(string from, string to)
         {
-            if (string.IsNullOrEmpty(from) || from == DefaultName) return false;
+            if (string.IsNullOrEmpty(from)) return false;
             to = SafeName(to);
             if (string.Equals(to, from, StringComparison.Ordinal)) return true;
             if (File.Exists(FileOf(to))) return false;
@@ -236,6 +237,17 @@ namespace Gamesense.UI
         {
             var p = FileOf(DefaultName);
             if (File.Exists(p)) return false;
+            // 只有一份 cfg 都没有（首次安装）才释放出厂默认。
+            // 玩家把默认配置改名后目录里已经有文件，这里不能再偷偷造一份 default.cfg 回来。
+            try
+            {
+                if (Directory.Exists(Dir))
+                {
+                    var any = Directory.GetFiles(Dir, "*.cfg");
+                    if (any != null && any.Length > 0) return false;
+                }
+            }
+            catch { }
             try
             {
                 Directory.CreateDirectory(Dir);
@@ -307,6 +319,7 @@ namespace Gamesense.UI
             // 只放 PlayerPrefs 的话，玩家换一台机器、或者把 cfg 发给别人，
             // 功能全过去了而界面大小和颜色留在原地，两边对不上。
             sb.Append("schema=").AppendLine(Fingerprint());
+            sb.AppendLine("vers=2");
             sb.Append("lang=").AppendLine(GsI18n.Lang);
             sb.Append("scale=").Append(Mathf.RoundToInt(GsSettings.CurrentScale * 100f).ToString(Inv)).AppendLine();
             sb.Append("accent=").AppendLine(GsSettings.CurrentAccentHex);
@@ -362,10 +375,67 @@ namespace Gamesense.UI
             catch { return false; }
         }
 
+        // ------------------------------------------------------------------ 元信息（创建者 / 修改时间）
+
+        /// <summary>从 cfg 头部读取创建者（# author=xxx）。老文件没有这行返回空串。</summary>
+        public static string ReadAuthor(string name)
+        {
+            try
+            {
+                var p = FileOf(name);
+                if (!File.Exists(p)) return "";
+                using (var sr = new StreamReader(p, Encoding.UTF8, true))
+                {
+                    for (int i = 0; i < 16; i++)
+                    {
+                        string ln = sr.ReadLine();
+                        if (ln == null) break;
+                        if (ln.StartsWith("# author=")) return GsUser.Clean(ln.Substring(9));
+                        if (ln.Length > 0 && ln[0] != '#' && ln.StartsWith("schema=")) break;
+                    }
+                }
+            }
+            catch { }
+            return "";
+        }
+
+        /// <summary>读取一份 cfg 的展示元信息：作者（没有就退回本机用户名）+ 文件最后修改时间。</summary>
+        public static void ReadMeta(string name, out string author, out DateTime modified)
+        {
+            author = ReadAuthor(name);
+            if (string.IsNullOrEmpty(author)) author = GsUser.Name;
+            try
+            {
+                var p = FileOf(name);
+                modified = File.Exists(p) ? File.GetLastWriteTime(p) : DateTime.Now;
+            }
+            catch { modified = DateTime.Now; }
+        }
+
+        /// <summary>在 Build() 的 Header 行后插入 # author=...；已有文件保留原创建者，新文件写当前用户名。</summary>
+        public static string StampAuthor(string text, string name)
+        {
+            if (string.IsNullOrEmpty(text)) return text;
+            string author = ReadAuthor(name);
+            if (string.IsNullOrEmpty(author)) author = GsUser.Name;
+            author = GsUser.Clean(author);
+            if (author.Length == 0) author = GsUser.DefaultName;
+            string nl = text.IndexOf("\r\n") >= 0 ? "\r\n" : "\n";
+            string line = "# author=" + author + nl;
+            int at = text.IndexOf('\n');
+            return at >= 0 ? text.Substring(0, at + 1) + line + text.Substring(at + 1) : line + text;
+        }
+
+        /// <summary>按目标文件名生成 cfg 全文（带创建者头）。主线程调用。</summary>
+        public static string BuildFor(string name)
+        {
+            return StampAuthor(Build(), name);
+        }
+
         /// <summary>同步保存（手动点保存、启动迁移这类必须立刻落盘的地方用）。</summary>
         public static bool Save(string name)
         {
-            string text = Build();
+            string text = BuildFor(name);
             if (text == null) { Debug.LogWarning("[Gamesense] schema 未就绪，保存跳过"); return false; }
             string p = FileOf(name);
             if (!WriteFile(p, text)) { Debug.LogError("[Gamesense] 保存失败 -> " + p); return false; }
@@ -387,6 +457,7 @@ namespace Gamesense.UI
                 case RowKind.Audio:
                     return r.File ?? "";
                 case RowKind.Combo:
+                    if (r.Key == "aiKey") return r.BindKey ?? "";
                     if (r.Multi)
                     {
                         var bits = new StringBuilder(r.Checked.Count);
@@ -412,6 +483,19 @@ namespace Gamesense.UI
             {
                 var lines = File.ReadAllLines(p, Encoding.UTF8);
 
+                bool legacyRemap = false;
+                bool visualRemap = false;
+                bool mergeWorldRemap = false;
+                bool crosshairRemap = false;
+                bool crosshairMergeRemap = false;
+                bool aimRemap = false;
+                bool legitRemap = false;
+                bool combatRemap = false;
+                int vers = 1;
+                int miscPi = -1, cabPi = -1, cabBi = -1, cabCi = -1, cabKi = -1;
+                int visPi = -1;
+                int mergeWorldPi = -1;
+
                 // 第一遍只处理首部全局项。语言要先切好，第二遍套行时才是对的文案 ——
                 // 而且 scale 必须在建画布之前生效（CanvasScaler 初始化时读 GsUI.UiScale）。
                 for (int i = 0; i < lines.Length; i++)
@@ -429,9 +513,96 @@ namespace Gamesense.UI
                         var cur = Fingerprint();
                         if (!string.IsNullOrEmpty(v0) && v0 != cur)
                         {
-                            Debug.LogWarning("[Gamesense] 配置结构指纹不符（配置 " + v0 + " / 当前 " + cur
-                                             + "），已忽略整份配置，界面回落到默认值。删掉该 cfg 可恢复出厂默认。");
-                            return 0;
+                            // 2736a54f -> 当前：战斗页拆成「杂项 / 自瞄」两个子页，原来的「战斗 · 自瞄」卡片
+                            // 从 0.0.1.6 拆到 自瞄子页：前 8 行 -> 0.1.0.0，后 5 行 -> 0.1.1.0。
+                            if (v0 == "2736a54f" && cur != v0)
+                            {
+                                aimRemap = true;
+                                legitRemap = true;
+                                Debug.Log("[Gamesense] 配置来自上一版结构（" + v0 + " -> " + cur + "），已按旧索引映射载入（战斗页拆分为杂项/自瞄子页 + NL Legitbot 自瞄重排）");
+                            }
+                            // 54a31073 -> 当前：自瞄子页改成 Neverlose Legitbot 布局（主功能 / 杂项类），
+                            // 保留 启用 / 快捷键 / 瞄准部位 / 视野范围 / 自动开火 / 显示 FOV，其余旧行丢弃。
+                            else if (v0 == "54a31073" && cur != v0)
+                            {
+                                legitRemap = true;
+                                Debug.Log("[Gamesense] 配置来自上一版结构（" + v0 + " -> " + cur + "），已按旧索引映射载入（NL Legitbot 自瞄重排）");
+                            }
+                            // 3aca10a0 -> 当前：战斗页末尾追加「暴力」子页（block2），原有页面/卡片/行索引都没动，
+                            // 旧配置按原坐标直接套，新子页取默认值。
+                            else if (v0 == "3aca10a0" && cur != v0)
+                            {
+                                Debug.Log("[Gamesense] 配置来自上一版结构（" + v0 + " -> " + cur + "），新增暴力子页在战斗页末尾，按原索引直接载入");
+                            }
+                            // ebe8bbb3 -> 当前：准星从「世界」第三个子页并入「世界设置」卡片末尾（block1 col0 card2）。
+                            else if (v0 == "ebe8bbb3" && cur != v0 && LocateMergeWorld(s, out mergeWorldPi))
+                            {
+                                crosshairMergeRemap = true;
+                                combatRemap = true;
+                                Debug.Log("[Gamesense] 配置来自上一版结构（" + v0 + " -> " + cur + "），已按旧索引映射载入（准星并入世界设置 + 战斗页子页/杂项重排）");
+                            }
+                            // 54731d22 -> 当前：战斗·其他卡片追加手雷行，同时战斗页子页顺序改为 自瞄/暴力/杂项、杂项卡片重新分组。
+                            else if (v0 == "54731d22" && cur != v0)
+                            {
+                                combatRemap = true;
+                                Debug.Log("[Gamesense] 配置来自上一版结构（" + v0 + " -> " + cur + "），已按旧索引映射载入（战斗页子页/杂项重排）");
+                            }
+                            // e82d18a5 -> 当前：战斗页子页签顺序改为 自瞄 / 暴力 / 杂项（blocks 同步重排），
+                            // 杂项页卡片重新分组为两列六卡；所有行按旧行 key 映射到新坐标。
+                            else if (v0 == "e82d18a5" && cur != v0)
+                            {
+                                combatRemap = true;
+                                Debug.Log("[Gamesense] 配置来自上一版结构（" + v0 + " -> " + cur + "），已按旧索引映射载入（战斗子页顺序 自瞄/暴力/杂项 + 杂项卡片重排）");
+                            }
+                            // de9727c8 -> 当前：战斗页末尾追加「战斗 · 自瞄」卡片（col1 末尾），
+                            // 已有卡片和行索引都没变，直接按旧坐标载入，新卡取默认值。
+                            else if (v0 == "de9727c8" && cur != v0)
+                            {
+                                Debug.Log("[Gamesense] 配置来自上一版结构（" + v0 + " -> " + cur + "），新增自瞄卡片在战斗页末尾，按原索引直接载入");
+                            }
+                            // e75dd065 -> 当前：环境调节卡片末尾追加了两个隐藏色点行（vNightColor / vLightColor），
+                            // 原有行索引不变，直接按原坐标载入，新行取默认颜色。
+                            else if (v0 == "e75dd065" && cur != v0)
+                            {
+                                Debug.Log("[Gamesense] 配置来自上一版结构（" + v0 + " -> " + cur + "），新增行在环境卡片末尾，按原索引直接载入");
+                            }
+                            // d0dea9d0 / d7c4db44 -> 当前：视觉页把 场景光照 / 夜间模式与后处理 / 天气与雾效 / 天空与客户端时间
+                            // 四张卡合并为一张「环境调节」并重排了左右两列的卡片顺序，其余页未变。
+                            else if ((v0 == "d0dea9d0" || v0 == "d7c4db44") && cur != v0
+                                && LocateVisualPage(s, out visPi))
+                            {
+                                visualRemap = true;
+                                Debug.Log("[Gamesense] 配置来自上一版结构（" + v0 + " -> " + cur + "），已按旧索引映射载入（视觉页环境卡片合并/重排）");
+                            }
+                            // aa792d18 -> 当前：准星子页从「战斗」移到「世界」第三个子页（视觉 / 世界设置 / 准星）。
+                            else if (v0 == "aa792d18" && cur != v0 && LocateMergeWorld(s, out mergeWorldPi))
+                            {
+                                crosshairRemap = true;
+                                Debug.Log("[Gamesense] 配置来自上一版结构（" + v0 + " -> " + cur + "），已按旧索引映射载入（准星移到世界）");
+                            }
+                            // 405b248b -> 当前：原「视觉」页并入「世界」页作为子页（视觉 / 世界设置），
+                            // 命中反馈、物品背景、命中音效移到世界设置；准星移到世界·准星；世界之后的杂项/配置页索引前移 1。
+                            else if (v0 == "405b248b" && cur != v0 && LocateMergeWorld(s, out mergeWorldPi))
+                            {
+                                mergeWorldRemap = true;
+                                Debug.Log("[Gamesense] 配置来自上一版结构（" + v0 + " -> " + cur + "），已按旧索引映射载入（视觉并入世界）");
+                            }
+                            // 连锁开抽屉卡片从 杂项→搜索 移到 战斗→杂项：
+                            //   · 战斗主杂项列末尾追加卡片，原有卡片/行索引不变；
+                            //   · 杂项页删掉空的「搜索」子页，后面的 flea/trader/manage 块索引整体前移 1。
+                            // 旧指纹 013d888e / 20d6ab6c 的配置按此映射载入，避免整份被丢弃或值错位。
+                            else if ((v0 == "013d888e" || v0 == "20d6ab6c") && cur == "7995d47c"
+                                && LocateLegacyRemap(s, out miscPi, out cabPi, out cabBi, out cabCi, out cabKi))
+                            {
+                                legacyRemap = true;
+                                Debug.Log("[Gamesense] 配置来自上一版结构（" + v0 + " -> " + cur + "），已按旧索引映射载入（连锁开抽屉迁到战斗·杂项，杂项其余子页前移）");
+                            }
+                            else
+                            {
+                                Debug.LogWarning("[Gamesense] 配置结构指纹不符（配置 " + v0 + " / 当前 " + cur
+                                                 + "），已忽略整份配置，界面回落到默认值。删掉该 cfg 可恢复出厂默认。");
+                                return 0;
+                            }
                         }
                     }
                     else if (k0 == "lang")
@@ -440,6 +611,7 @@ namespace Gamesense.UI
                         if (GsI18n.Lang != lang) GsI18n.Lang = lang;
                         PlayerPrefs.SetString("gs_lang", lang);
                     }
+                    else if (k0 == "vers") vers = Int(v0);
                     else if (k0 == "scale") GsSettings.ApplyScalePercent(Int(v0));
                     else if (k0 == "accent") GsSettings.ApplyAccentHex(v0);
                 }
@@ -453,11 +625,24 @@ namespace Gamesense.UI
                     if (eq <= 0) continue;
                     string key = ln.Substring(0, eq);
                     // 全局项在第一遍已经处理过，别再当坐标去匹配
-                    if (key == "schema" || key == "lang" || key == "scale" || key == "accent") continue;
+                    if (key == "schema" || key == "lang" || key == "scale" || key == "accent" || key == "vers") continue;
                     string val = ln.Substring(eq + 1);
+                    if (legacyRemap) key = RemapLegacyKey(key, miscPi, cabPi, cabBi, cabCi, cabKi);
+                    if (visualRemap) key = RemapVisualKey(key, visPi);
+                    if (mergeWorldRemap) key = RemapMergeWorldKey(key, mergeWorldPi);
+                    if (crosshairRemap) key = RemapCrosshairOnlyKey(key, mergeWorldPi);
+                    if (crosshairMergeRemap) key = RemapCrosshairIntoWorldKey(key, mergeWorldPi);
+                    if (combatRemap) key = RemapCombatMiscKey(key);
+                    if (aimRemap) key = RemapAimTabKey(key);
+                    if (legitRemap) key = RemapLegitAimKey(s, key);
                     var r = Find(s, key);
                     if (r == null) { skipped++; continue; }
-                    if (Decode(r, val)) applied++;
+                    if (Decode(r, val))
+                    {
+                        // 旧版默认配置把 vRain 存成 0%，导致只打开雨开关不下雨；老配置一次性迁移成 60%
+                        if (vers < 2 && r.Key == "vRain" && r.Kind == RowKind.Slider && r.Val <= 0.01f) r.Val = 60f;
+                        applied++;
+                    }
                     else skipped++;
                 }
                 Debug.Log("[Gamesense] 已载入 " + applied + " 项" + (skipped > 0 ? "（跳过 " + skipped + " 项）" : "") + " <- " + p);
@@ -468,6 +653,344 @@ namespace Gamesense.UI
                 Debug.LogError("[Gamesense] 载入失败: " + e.Message);
                 return 0;
             }
+        }
+
+        static bool LocateLegacyRemap(UiSchema s, out int miscPi, out int cabPi, out int cabBi, out int cabCi, out int cabKi)
+        {
+            miscPi = -1; cabPi = -1; cabBi = -1; cabCi = -1; cabKi = -1;
+            for (int pi = 0; pi < s.Pages.Count; pi++)
+            {
+                var pg = s.Pages[pi];
+                if (pg.Id == "misc") miscPi = pi;
+                for (int bi = 0; bi < pg.Blocks.Count; bi++)
+                {
+                    var bl = pg.Blocks[bi];
+                    for (int ci = 0; ci < bl.Cols.Count; ci++)
+                    {
+                        var col = bl.Cols[ci];
+                        for (int ki = 0; ki < col.Count; ki++)
+                        {
+                            if (col[ki].Title == "cardCabinet")
+                            {
+                                cabPi = pi; cabBi = bi; cabCi = ci; cabKi = ki;
+                            }
+                        }
+                    }
+                }
+            }
+            return miscPi >= 0 && cabPi >= 0;
+        }
+
+        static bool LocateVisualPage(UiSchema s, out int visPi)
+        {
+            visPi = -1;
+            for (int pi = 0; pi < s.Pages.Count; pi++)
+                if (s.Pages[pi].Id == "visual") { visPi = pi; break; }
+            return visPi >= 0;
+        }
+
+        /// <summary>
+        /// 旧视觉页（四张环境卡分开）坐标 → 新视觉页（合并为一张 cardVisEnv 且两列重排）坐标。
+        /// 旧：col0 = Fov(6) / VisLights(4) / Fps(3) / ItemTint(20)；col1 = VisLook(7) / VisWeather(6) / VisSky(2) / Hit / AmmoHud
+        /// 新：col0 = Fov / Hit / ItemTint / AmmoHud；col1 = Env(VisLights+VisLook+VisWeather+VisSky) / Fps
+        /// </summary>
+        static string RemapVisualKey(string key, int visPi)
+        {
+            var parts = key.Split('.');
+            if (parts.Length != 5) return key;
+            int pi, bi, ci, ki, ri;
+            if (!int.TryParse(parts[0], NumberStyles.None, Inv, out pi)
+                || !int.TryParse(parts[1], NumberStyles.None, Inv, out bi)
+                || !int.TryParse(parts[2], NumberStyles.None, Inv, out ci)
+                || !int.TryParse(parts[3], NumberStyles.None, Inv, out ki)
+                || !int.TryParse(parts[4], NumberStyles.None, Inv, out ri))
+                return key;
+            if (pi != visPi || bi != 0) return key;
+            string pre = pi + ".0.";
+            if (ci == 0)
+            {
+                switch (ki)
+                {
+                    case 0: return key;                              // cardFov 原地
+                    case 1: return pre + "1.0." + ri;                // VisLights → Env 前 4 行
+                    case 2: return pre + "1.1." + ri;                // Fps → col1 card1
+                    case 3: return pre + "0.2." + ri;                // ItemTint → col0 card2
+                }
+            }
+            else if (ci == 1)
+            {
+                switch (ki)
+                {
+                    case 0: return pre + "1.0." + (4 + ri);          // VisLook → Env 偏移 4
+                    case 1: return pre + "1.0." + (11 + ri);         // VisWeather → Env 偏移 11
+                    case 2: return pre + "1.0." + (17 + ri);         // VisSky → Env 偏移 17
+                    case 3: return pre + "0.1." + ri;                // HitFeedback → col0 card1
+                    case 4: return pre + "0.3." + ri;                // AmmoHud → col0 card3
+                }
+            }
+            return key;
+        }
+
+        static bool LocateMergeWorld(UiSchema s, out int worldPi)
+        {
+            worldPi = -1;
+            for (int pi = 0; pi < s.Pages.Count; pi++)
+                if (s.Pages[pi].Id == "world") { worldPi = pi; break; }
+            return worldPi >= 0;
+        }
+
+        /// <summary>
+        /// 旧版（405b248b）坐标 → 合并后「世界」页坐标。
+        /// 旧 pi=worldPi 是视觉页：col0=Fov/HitFeedback/ItemTint/AmmoHud，col1=VisEnv/Fps；
+        /// 旧 pi=worldPi+1 是世界页：block0/col0/card0=WorldAudio；更后面的页（杂项等）前移 1。
+        /// 新 worldPi：block0(视觉) col0=Fov/AmmoHud，col1=VisEnv/Fps；
+        ///             block1(世界设置) col0=HitFeedback/WorldAudio，col1=ItemTint。
+        /// </summary>
+        static string RemapCrosshairOnlyKey(string key, int worldPi)
+        {
+            var parts = key.Split('.');
+            if (parts.Length != 5) return key;
+            int pi, bi, ci, ki, ri;
+            if (!int.TryParse(parts[0], NumberStyles.None, Inv, out pi)
+                || !int.TryParse(parts[1], NumberStyles.None, Inv, out bi)
+                || !int.TryParse(parts[2], NumberStyles.None, Inv, out ci)
+                || !int.TryParse(parts[3], NumberStyles.None, Inv, out ki)
+                || !int.TryParse(parts[4], NumberStyles.None, Inv, out ri))
+                return key;
+            if (pi == 0 && bi == 1 && ci == 0 && ki == 0)
+                return worldPi + ".1.0.2." + ri;      // 旧 战斗·准星 -> 世界设置 col0 card2
+            return key;
+        }
+
+        /// <summary>上一版（ebe8bbb3）：准星独立子页 block2 col0 card0 → 世界设置 block1 col0 card2。</summary>
+        static string RemapCrosshairIntoWorldKey(string key, int worldPi)
+        {
+            var parts = key.Split('.');
+            if (parts.Length != 5) return key;
+            int pi, bi, ci, ki, ri;
+            if (!int.TryParse(parts[0], NumberStyles.None, Inv, out pi)
+                || !int.TryParse(parts[1], NumberStyles.None, Inv, out bi)
+                || !int.TryParse(parts[2], NumberStyles.None, Inv, out ci)
+                || !int.TryParse(parts[3], NumberStyles.None, Inv, out ki)
+                || !int.TryParse(parts[4], NumberStyles.None, Inv, out ri))
+                return key;
+            if (pi == worldPi && bi == 2 && ci == 0 && ki == 0)
+                return worldPi + ".1.0.2." + ri;
+            return key;
+        }
+
+        /// <summary>
+        /// 2736a54f -> 54a31073：战斗页拆成「杂项 / 自瞄」子页。
+        /// 旧：block0 col1 card6 = cardAim（13 行：0..7 基础设置，8..12 静默/开火/扳机/FOV圈/360）。
+        /// 新：block1(自瞄) col0 card0 = 前 8 行，col1 card0 = 后 5 行。
+        /// </summary>
+        static string RemapAimTabKey(string key)
+        {
+            var parts = key.Split('.');
+            if (parts.Length != 5) return key;
+            int pi, bi, ci, ki, ri;
+            if (!int.TryParse(parts[0], NumberStyles.None, Inv, out pi)
+                || !int.TryParse(parts[1], NumberStyles.None, Inv, out bi)
+                || !int.TryParse(parts[2], NumberStyles.None, Inv, out ci)
+                || !int.TryParse(parts[3], NumberStyles.None, Inv, out ki)
+                || !int.TryParse(parts[4], NumberStyles.None, Inv, out ri))
+                return key;
+            if (pi == 0 && bi == 0 && ci == 1 && ki == 6)
+                return ri <= 7 ? "0.1.0.0." + ri : "0.1.1.0." + (ri - 8);
+            return key;
+        }
+
+        static string RemapMergeWorldKey(string key, int worldPi)
+        {
+            var parts = key.Split('.');
+            if (parts.Length != 5) return key;
+            int pi, bi, ci, ki, ri;
+            if (!int.TryParse(parts[0], NumberStyles.None, Inv, out pi)
+                || !int.TryParse(parts[1], NumberStyles.None, Inv, out bi)
+                || !int.TryParse(parts[2], NumberStyles.None, Inv, out ci)
+                || !int.TryParse(parts[3], NumberStyles.None, Inv, out ki)
+                || !int.TryParse(parts[4], NumberStyles.None, Inv, out ri))
+                return key;
+            if (pi == 0 && bi == 1)
+            {
+                if (ci == 0 && ki == 0) return worldPi + ".1.0.2." + ri;   // 旧 战斗·准星 -> 世界设置 col0 card2
+                return key;
+            }
+            string pre = worldPi + ".";
+            if (pi == worldPi)
+            {
+                if (bi != 0) return key;
+                if (ci == 0)
+                {
+                    switch (ki)
+                    {
+                        case 0: return pre + "0.0.0." + ri;   // Fov -> 视觉 col0 card0
+                        case 1: return pre + "1.0.0." + ri;   // HitFeedback -> 世界设置 col0 card0
+                        case 2: return pre + "1.1.0." + ri;   // ItemTint -> 世界设置 col1 card0
+                        case 3: return pre + "0.0.1." + ri;   // AmmoHud -> 视觉 col0 card1
+                    }
+                }
+                else if (ci == 1)
+                {
+                    switch (ki)
+                    {
+                        case 0: return pre + "0.1.0." + ri;   // VisEnv -> 视觉 col1 card0
+                        case 1: return pre + "0.1.1." + ri;   // Fps -> 视觉 col1 card1
+                    }
+                }
+                return key;
+            }
+            if (pi == worldPi + 1)
+            {
+                if (bi == 0 && ci == 0 && ki == 0)
+                    return pre + "1.0.1." + ri;               // WorldAudio -> 世界设置 col0 card1
+                return key;
+            }
+            if (pi > worldPi + 1)                             // 旧杂项在 world 之后，合并后前移 1 页
+                return (pi - 1) + "." + bi + "." + ci + "." + ki + "." + ri;
+            return key;
+        }
+
+        /// <summary>旧 schema（013d888e / 20d6ab6c）坐标 → 新 schema（7995d47c）坐标。</summary>
+        static string RemapLegacyKey(string key, int miscPi, int cabPi, int cabBi, int cabCi, int cabKi)
+        {
+            var parts = key.Split('.');
+            if (parts.Length != 5) return key;
+            int pi, bi, ci, ki, ri;
+            if (!int.TryParse(parts[0], NumberStyles.None, Inv, out pi)
+                || !int.TryParse(parts[1], NumberStyles.None, Inv, out bi)
+                || !int.TryParse(parts[2], NumberStyles.None, Inv, out ci)
+                || !int.TryParse(parts[3], NumberStyles.None, Inv, out ki)
+                || !int.TryParse(parts[4], NumberStyles.None, Inv, out ri))
+                return key;
+
+            if (pi != miscPi) return key;              // 其它页面坐标未变
+            if (bi == 0) return key;                   // 杂项·存档 未变
+            if (bi == 1)                               // 旧 杂项·搜索（cardCabinet）→ 战斗·杂项·cardCabinet
+            {
+                if (ci != 0 || ki != 0) return key;
+                return cabPi + "." + cabBi + "." + cabCi + "." + cabKi + "." + ri;
+            }
+            // 旧 2=flea / 3=trader / 4=manage → 新 1=flea / 2=trader / 3=manage
+            return pi + "." + (bi - 1) + "." + ci + "." + ki + "." + ri;
+        }
+
+        /// <summary>
+        /// 54a31073 -> 当前：自瞄子页重排为 NL Legitbot。
+        /// 旧 block1：col0 card0 行 0..7 = 启用/按键/部位/FOV/速度/距离/仅可见/忽略队友；
+        /// col1 card0 行 0..4 = 静默/自动开火/扳机/FOV圈/360。
+        /// 新结构只保留 启用、快捷键、命中优先级(原部位)、视野范围、自动开火、显示FOV，其余旧行放弃并回落新默认值。
+        /// </summary>
+        /// <summary>
+        /// e82d18a5 -> bc9690fd：战斗页子页签顺序改为 自瞄 / 暴力 / 杂项，blocks 同步重排；
+        /// 杂项页重新分为两列六卡：col0 = 角色增强 / 武器增强 / 治疗与防护，
+        /// col1 = 装填与搜索 / 投掷与交互 / 快捷行动。自动键和隐藏齿轮行按旧行 key 搬新坐标。
+        /// </summary>
+        static string RemapCombatMiscKey(string key)
+        {
+            var parts = key.Split('.');
+            if (parts.Length != 5) return key;
+            int pi, bi, ci, ki, ri;
+            if (!int.TryParse(parts[0], NumberStyles.None, Inv, out pi)
+                || !int.TryParse(parts[1], NumberStyles.None, Inv, out bi)
+                || !int.TryParse(parts[2], NumberStyles.None, Inv, out ci)
+                || !int.TryParse(parts[3], NumberStyles.None, Inv, out ki)
+                || !int.TryParse(parts[4], NumberStyles.None, Inv, out ri))
+                return key;
+            if (pi != 0) return key;                 // 其它页面坐标未变
+            if (bi == 1) return "0.0." + ci + "." + ki + "." + ri;   // 旧自瞄 block1 -> 新 block0
+            if (bi == 2) return "0.1." + ci + "." + ki + "." + ri;   // 旧暴力 block2 -> 新 block1
+            if (bi != 0) return key;                 // 以下处理旧杂项 block0 -> 新 block2
+            const string np = "0.2.";
+            if (ci == 0)
+            {
+                if (ki == 0)                         // 旧 通用 cardCombatMisc（14 行）
+                {
+                    if (ri == 0 || ri == 1 || ri == 2) return np + "0.0." + ri;   // cNoRecoil / cReload / svStam
+                    if (ri >= 3 && ri <= 11) return np + "1.0." + (ri - 3);       // alOn + 8 个隐藏 al* -> 装填与搜索
+                    if (ri == 12) return np + "1.2.0";                            // exNow -> 快捷行动
+                    if (ri == 13) return np + "0.0.3";                            // bushOn -> 角色增强第 4 行
+                }
+                else if (ki == 1 && ri >= 0 && ri <= 2) return np + "1.2." + (ri + 1);  // wAirDrop / wMortar / wTrain
+            }
+            else if (ci == 1)
+            {
+                if (ki == 0 && ri >= 0 && ri <= 3) return np + "0.1." + ri;       // cardWeaponEnh 原位搬到 col0
+                if (ki == 1 && ri >= 0 && ri <= 2) return np + "0.2." + ri;       // cardHealEnh
+                if (ki == 2 && ri == 0) return np + "0.2.3";                      // psOn -> 治疗与防护第 4 行
+                if (ki == 3)                                                      // cardCombatExtra
+                {
+                    if (ri == 0) return np + "1.1.0";                             // qtOn
+                    if (ri == 1) return np + "1.1.13";                            // osOn -> 投掷与交互最后
+                    if (ri == 2) return np + "1.1.1";                             // gnWarnOn
+                    if (ri == 3) return np + "1.1.2";                             // gnArcOn
+                    if (ri >= 4 && ri <= 13) return np + "1.1." + (ri - 1);       // 10 个隐藏 gn*
+                }
+                if (ki == 4 && ri >= 0 && ri <= 2) return np + "1.0." + (ri + 9); // cardSearchEnh
+                if (ki == 5 && ri >= 0 && ri <= 4) return np + "1.0." + (ri + 12); // cardCabinet
+            }
+            return key;
+        }
+
+        static string RemapLegitAimKey(UiSchema s, string key)
+        {
+            var parts = key.Split('.');
+            if (parts.Length != 5) return key;
+            int pi, bi, ci, ki, ri;
+            if (!int.TryParse(parts[0], NumberStyles.None, Inv, out pi)
+                || !int.TryParse(parts[1], NumberStyles.None, Inv, out bi)
+                || !int.TryParse(parts[2], NumberStyles.None, Inv, out ci)
+                || !int.TryParse(parts[3], NumberStyles.None, Inv, out ki)
+                || !int.TryParse(parts[4], NumberStyles.None, Inv, out ri))
+                return key;
+            if (pi != 0 || bi != 1 || ki != 0 || ci > 1) return key;
+            string tk = null;
+            if (ci == 0)
+            {
+                switch (ri)
+                {
+                    case 0: tk = "aiOn"; break;
+                    case 1: tk = "aiKey"; break;
+                    case 2: tk = "aiPrio"; break;
+                    case 3: tk = "aiFov"; break;
+                    default: return "";                 // 旧速度/距离/仅可见/忽略队友已废弃
+                }
+            }
+            else
+            {
+                switch (ri)
+                {
+                    case 1: tk = "aiAutoFire"; break;
+                    case 3: tk = "aiDrawFov"; break;
+                    default: return "";                 // 旧静默/扳机/360 已废弃
+                }
+            }
+            string found = FindRowCoord(s, tk);
+            return found ?? "";
+        }
+
+        static string FindRowCoord(UiSchema s, string rowKey)
+        {
+            for (int pi = 0; pi < s.Pages.Count; pi++)
+            {
+                var pg = s.Pages[pi];
+                for (int bi = 0; bi < pg.Blocks.Count; bi++)
+                {
+                    var bl = pg.Blocks[bi];
+                    for (int ci = 0; ci < bl.Cols.Count; ci++)
+                    {
+                        var col = bl.Cols[ci];
+                        for (int ki = 0; ki < col.Count; ki++)
+                        {
+                            var card = col[ki];
+                            for (int ri = 0; ri < card.Rows.Count; ri++)
+                                if (card.Rows[ri].Key == rowKey)
+                                    return pi + "." + bi + "." + ci + "." + ki + "." + ri;
+                        }
+                    }
+                }
+            }
+            return null;
         }
 
         static RowDef Find(UiSchema s, string key)
@@ -520,8 +1043,50 @@ namespace Gamesense.UI
                     return true;
 
                 case RowKind.Combo:
+                    if (r.Key == "aiKey")
+                    {
+                        if (string.IsNullOrEmpty(v)) { r.BindKey = ""; return true; }
+                        // 旧版 aiKey 是固定选项下拉：0=右键 1=左键 2=左Shift 3=左Alt 4=始终
+                        if (v.Length == 1 && v[0] >= '0' && v[0] <= '4')
+                        {
+                            switch (v[0])
+                            {
+                                case '0': r.BindKey = "Mouse1"; break;
+                                case '1': r.BindKey = "Mouse0"; break;
+                                case '2': r.BindKey = "LeftShift"; break;
+                                case '3': r.BindKey = "LeftAlt"; break;
+                                default: r.BindKey = ""; break;
+                            }
+                            return true;
+                        }
+                        r.BindKey = v;
+                        return true;
+                    }
                     if (r.Multi)
                     {
+                        // 旧版 aiPart（5 位：头/颈/胸/骨盆/大腿）→ 新版 12 位 aiPrio。
+                        if (r.Key == "aiPrio" && !string.IsNullOrEmpty(v) && v.Length == 5)
+                        {
+                            for (int i = 0; i < r.Checked.Count; i++) r.Checked[i] = false;
+                            if (r.Checked.Count >= 12)
+                            {
+                                r.Checked[0] = v[0] == '1';                       // Head
+                                if (v[1] == '1') r.Checked[1] = true;             // Neck -> Upper chest
+                                r.Checked[2] = v[2] == '1';                       // Spine3 -> Chest
+                                r.Checked[5] = v[3] == '1';                       // Pelvis
+                                if (v[4] == '1') { r.Checked[8] = true; r.Checked[9] = true; } // Thigh -> both thighs
+                            }
+                            return true;
+                        }
+                        // 旧版 aiPart 是单选 idx（0=头/1=颈/...），新 schema 改成多选位串；
+                        // 短数字（"0".."4"）按旧单选迁移成只勾对应那一项，避免整项变成全不选。
+                        if (r.Key == "aiPart" && !string.IsNullOrEmpty(v) && v.Length <= 2
+                            && int.TryParse(v, NumberStyles.Integer, Inv, out int oldIdx))
+                        {
+                            int oi = r.Opts.Count == 0 ? 0 : Mathf.Clamp(oldIdx, 0, r.Opts.Count - 1);
+                            for (int i = 0; i < r.Checked.Count; i++) r.Checked[i] = (i == oi);
+                            return true;
+                        }
                         for (int i = 0; i < r.Checked.Count; i++)
                             r.Checked[i] = i < v.Length && v[i] == '1';
                         return true;

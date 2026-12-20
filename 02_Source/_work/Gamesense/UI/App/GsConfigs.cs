@@ -59,8 +59,8 @@ namespace Gamesense.UI
                 case "load":          return zh ? "加载" : "Load";
                 case "save":          return zh ? "保存" : "Save";
                 case "restore":       return zh ? "恢复" : "Restore";
-                case "modified":      return zh ? "修改时间:" : "Modified:";
-                case "author":        return zh ? "作者:" : "Author:";
+                case "modified":      return zh ? "最后修改:" : "Modified:";
+                case "author":        return zh ? "创建者:" : "Creator:";
                 case "defaultName":   return zh ? "默认配置" : "Default";
                 case "namePrefix":    return zh ? "配置" : "Config";
                 case "favTag":        return zh ? "★ 收藏" : "★ Fav";
@@ -83,6 +83,12 @@ namespace Gamesense.UI
                 case "miFav":         return zh ? "收藏" : "Add to favourites";
                 case "miUnfav":       return zh ? "取消收藏" : "Remove from favourites";
                 case "miDelete":      return zh ? "删除" : "Delete";
+                case "renameTitle":   return zh ? "重命名配置" : "Rename config";
+                case "renamePh":      return zh ? "输入新的配置名称…" : "Enter a new config name…";
+                case "renameOk":      return zh ? "确认" : "Confirm";
+                case "cancel":        return zh ? "取消" : "Cancel";
+                case "renameEmpty":   return zh ? "名称不能为空。" : "Name cannot be empty.";
+                case "renameExists":  return zh ? "同名配置已存在，请换一个名字。" : "A config with that name already exists.";
             }
             return k;
         }
@@ -108,7 +114,8 @@ namespace Gamesense.UI
             for (int i = 0; i < names.Count; i++) _items.Add(MakeItem(names[i]));
             bool hasDef = false;
             for (int i = 0; i < _items.Count; i++) if (_items[i].Def) { hasDef = true; break; }
-            if (!hasDef) _items.Insert(0, MakeItem(GsConfigIO.DefaultName));   // 磁盘上还没有就摆一条占位，点保存即生成
+            // 一份 cfg 都没有时才摆 default 占位；默认配置被改名后不要又冒出一行假默认
+            if (!hasDef && _items.Count == 0) _items.Insert(0, MakeItem(GsConfigIO.DefaultName));
             // 保持「当前用的是哪份」：启动时 GsBootstrap 已经把 gs_last_cfg 写进 Cur，
             // 这里如果无脑取 _items[0] 会把它冲掉，顶栏保存就会落到另一份文件上。
             _cur = _items[0].Id;
@@ -120,27 +127,31 @@ namespace Gamesense.UI
         CfgItem MakeItem(string id)
         {
             bool def = id == GsConfigIO.DefaultName;
-            return new CfgItem
+            var it = new CfgItem
             {
                 Id = id,
                 Name = def ? GsConfigIO.DefaultName : id,   // Id 就是文件名，显示名直接用它
-                Author = "best user",
-                Mtime = StampNow(),
-                Ts = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds(),
                 Fav = false,
                 Def = def
             };
+            ApplyMeta(it);
+            return it;
+        }
+
+        /// <summary>从磁盘刷新创建者与最后修改时间（不覆盖收藏 / 选中状态）。</summary>
+        void ApplyMeta(CfgItem it)
+        {
+            if (it == null) return;
+            string au; DateTime mt;
+            GsConfigIO.ReadMeta(it.Id, out au, out mt);
+            it.Author = au;
+            it.Mtime = GsUser.FmtTime(mt);
+            try { it.Ts = new DateTimeOffset(mt).ToUnixTimeMilliseconds(); }
+            catch { it.Ts = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds(); }
         }
 
         /// <summary>顶栏「保存」要写哪一份 —— 存当前在配置页选中的那个。</summary>
         public static string Cur = GsConfigIO.DefaultName;
-
-        static string StampNow()
-        {
-            var d = DateTime.Now;
-            return d.Day.ToString("00") + "." + d.Month.ToString("00") + " "
-                   + d.Hour.ToString("00") + ":" + d.Minute.ToString("00");
-        }
 
         void BuildUI()
         {
@@ -150,7 +161,13 @@ namespace Gamesense.UI
             Btn(root, "btnSave", 0f, 0f, 78f, BarH, L("save"), false, () =>
             {
                 bool ok = GsConfigIO.Save(GsConfigs.Cur);
-                if (ok) { PlayerPrefs.SetString("gs_last_cfg", GsConfigs.Cur); PlayerPrefs.Save(); }
+                if (ok)
+                {
+                    PlayerPrefs.SetString("gs_last_cfg", GsConfigs.Cur); PlayerPrefs.Save();
+                    for (int i = 0; i < _items.Count; i++)
+                        if (_items[i].Id == _cur) { ApplyMeta(_items[i]); break; }
+                    Render();
+                }
                 GsNotify.Notify(L("title"), ok ? L("savedMsg") : GsI18n.T("cfgSaveFail", "Save failed."));
             });
 
@@ -174,6 +191,7 @@ namespace Gamesense.UI
                     GsNotify.Notify(L("title"), GsI18n.T("cfgSaveFail", "Save failed."));
                     return;
                 }
+                ApplyMeta(it);      // 创建者 / 文件最后修改时间以刚落盘的文件为准
                 _items.Add(it);
                 _cur = it.Id;
                 Cur = _cur;
@@ -334,10 +352,18 @@ namespace Gamesense.UI
             bd.type = Image.Type.Sliced;
             bd.raycastTarget = false;
 
-            // 名称
+            // 名称（点名字文字也能直接改名）
             string nmText = it.Def ? L("defaultName") : it.Name;
             var nm = GsUI.TxtIn(rt, "nm", nmText, 14.5f, GsTheme.Text, TextAlignmentOptions.Left,
-                                PadX, 12f, 220f, RowH - 12f - 20f);
+                                PadX, 10f, 220f, RowH - 10f - 21f);
+            if (_view == 0)
+            {
+                nm.raycastTarget = true;
+                var nmPtr = GsUI.Pointer(nm);
+                nmPtr.ClickE = _ => Rename(it);
+                nmPtr.Enter = () => { if (nm != null) nm.color = GsTheme.AccentHi; };
+                nmPtr.Exit = () => { if (nm != null) nm.color = GsTheme.Text; };
+            }
 
             // 收藏标记
             if (it.Fav)
@@ -349,14 +375,17 @@ namespace Gamesense.UI
                 GsUI.TxtIn(tag.rectTransform, "t", L("favTag"), 10.5f, GsTheme.Accent, TextAlignmentOptions.Center);
             }
 
-            // meta：修改时间 / 作者
-            var meta = GsUI.TxtIn(rt, "meta", "", 11.5f, new Color(1f, 1f, 1f, 0.40f),
-                                  TextAlignmentOptions.Left, PadX, 37f, 220f, RowH - 37f - 15f);
+            // meta：创建者 / 最后修改时间。
+            // TxtIn 最后四个参数是左/上/右/下内边距：顶部 35 起、高度给足 18px，
+            // 之前高度只剩 15px 被 TMP 的 Ellipsis 判定放不下整行，直接整行不显示。
+            var meta = GsUI.TxtIn(rt, "meta", "", 11.5f, new Color(1f, 1f, 1f, 0.55f),
+                                  TextAlignmentOptions.Left, PadX, 34f, 220f, RowH - 34f - 20f);
             meta.richText = true;
+            meta.overflowMode = TextOverflowModes.Ellipsis;
             string acc = "#" + ColorUtility.ToHtmlStringRGB(GsTheme.Accent);
             string soft = "#" + ColorUtility.ToHtmlStringRGB(GsTheme.TextSoft);
-            meta.text = "<color=" + acc + ">" + L("modified") + "</color> <color=" + soft + ">" + it.Mtime + "</b></color>"
-                        + "    <color=" + acc + ">" + L("author") + "</color> <color=" + soft + ">" + it.Author + "</color>";
+            meta.text = "<color=" + acc + ">" + L("author") + "</color> <color=" + soft + ">" + Esc(it.Author) + "</color>"
+                        + "    <color=" + acc + ">" + L("modified") + "</color> <color=" + soft + ">" + Esc(it.Mtime) + "</color>";
 
             float rx = W - PadX;
 
@@ -415,8 +444,8 @@ namespace Gamesense.UI
             else
                 items.Add(new GsOptItem { Text = L("miSave"), Click = () => SaveCfg(it) });
 
-            items.Add(new GsOptItem { Text = L("miCopy"), Click = () => Dup(it) });
-            items.Add(new GsOptItem { Text = L("miRename"), Click = () => Rename(it) });
+            items.Add(new GsOptItem { Text = L("miCopy"), Click = () => { GsPopup.Hide(); Dup(it); } });
+            items.Add(new GsOptItem { Text = L("miRename"), Click = () => { GsPopup.HideNow(); Rename(it); } });
             items.Add(new GsOptItem
             {
                 Text = it.Fav ? L("miUnfav") : L("miFav"),
@@ -434,24 +463,23 @@ namespace Gamesense.UI
 
         void Dup(CfgItem it)
         {
-            var nm = it.Name + " copy";
+            var nm = (it.Def ? L("defaultName") : it.Name) + " copy";
             var c = new CfgItem
             {
                 Id = GsConfigIO.SafeName(nm),
                 Name = nm,
-                Author = it.Author,
-                Mtime = StampNow(),
-                Ts = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds(),
                 Fav = false,
                 Def = false
             };
             // 复制出来的是一份真实文件，内容是「此刻界面上的状态」（Save 走的是当前控件值，
-            // 不是 it 对应的那份磁盘内容 —— 和 NL 的 Duplicate 行为一致）
+            // 不是 it 对应的那份磁盘内容 —— 和 NL 的 Duplicate 行为一致）；
+            // 新文件的创建者记当前用户名，修改时间按刚写的文件算。
             if (!GsConfigIO.Save(c.Id))
             {
                 GsNotify.Notify(L("title"), GsI18n.T("cfgSaveFail", "Save failed."));
                 return;
             }
+            ApplyMeta(c);
             _items.Add(c);
             Render();
             GsNotify.Notify(L("title"), L("copiedMsg") + c.Name);
@@ -459,23 +487,51 @@ namespace Gamesense.UI
 
         void Rename(CfgItem it)
         {
-            if (it.Def) return;
-            var oldId = it.Id;
-            var nm = NextName();
-            var newId = GsConfigIO.SafeName(nm);
-            // 文件名跟着改，否则界面上叫「配置 2」，磁盘上还是老名字，两边对不上
-            if (!GsConfigIO.Rename(oldId, newId))
-            {
-                GsNotify.Notify(L("title"), GsI18n.T("cfgRenameFail", "Rename failed."));
-                return;
-            }
-            it.Id = newId;
-            it.Name = nm;
-            it.Mtime = StampNow();
-            it.Ts = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
-            if (_cur == oldId) { _cur = newId; Cur = newId; }
-            Render();
-            GsNotify.Notify(L("title"), L("renamedMsg") + it.Name);
+            string shown = it.Def ? L("defaultName") : it.Name;
+            GsPrompt.ShowOnMain(L("renameTitle"), shown,
+                L("renameOk"), L("cancel"), L("renamePh"), nm =>
+                {
+                    nm = (nm ?? "").Trim();
+                    if (nm.Length == 0)
+                    {
+                        GsNotify.Notify(L("title"), L("renameEmpty"));
+                        return;
+                    }
+                    if (nm == shown) return;      // 没改就不动
+                    var oldId = it.Id;
+                    var newId = GsConfigIO.SafeName(nm);
+                    // 只改了大小写 / 首尾空白之类，磁盘文件名不变，只更新显示名
+                    if (string.Equals(newId, oldId, StringComparison.OrdinalIgnoreCase))
+                    {
+                        it.Name = nm;
+                        Render();
+                        return;
+                    }
+                    if (GsConfigIO.Exists(newId))
+                    {
+                        GsNotify.Notify(L("title"), L("renameExists"));
+                        return;
+                    }
+                    // 文件名跟着改（default 也允许改），否则界面上叫新名字，磁盘上还是老名字，两边对不上
+                    if (!GsConfigIO.Rename(oldId, newId))
+                    {
+                        GsNotify.Notify(L("title"), GsI18n.T("cfgRenameFail", "Rename failed."));
+                        return;
+                    }
+                    it.Id = newId;
+                    it.Name = nm;
+                    it.Def = newId == GsConfigIO.DefaultName;
+                    ApplyMeta(it);      // 改名不改文件修改时间；创建者沿用文件头
+                    if (_cur == oldId)
+                    {
+                        _cur = newId;
+                        Cur = newId;
+                        PlayerPrefs.SetString("gs_last_cfg", newId);
+                        PlayerPrefs.Save();
+                    }
+                    Render();
+                    GsNotify.Notify(L("title"), L("renamedMsg") + (it.Def ? L("defaultName") : it.Name));
+                });
         }
 
         void Del(CfgItem it)
@@ -489,7 +545,14 @@ namespace Gamesense.UI
             _items.Remove(it);
             it.DeletedAt = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
             _trash.Add(it);
-            if (_cur == it.Id && _items.Count > 0) { _cur = _items[0].Id; Cur = _cur; }
+            if (_items.Count == 0)
+            {
+                var ph = MakeItem(GsConfigIO.DefaultName);
+                _items.Add(ph);
+                _cur = ph.Id;
+                Cur = _cur;
+            }
+            else if (_cur == it.Id) { _cur = _items[0].Id; Cur = _cur; }
             Render();
             GsNotify.Notify(L("title"), L("deletedMsg") + it.Name);
         }
@@ -503,10 +566,12 @@ namespace Gamesense.UI
             bool ok = GsConfigIO.Save(it.Id);
             if (ok)
             {
+                ApplyMeta(it);
                 _cur = it.Id;
                 Cur = it.Id;
                 PlayerPrefs.SetString("gs_last_cfg", it.Id);
                 PlayerPrefs.Save();
+                Render();
             }
             GsNotify.Notify(L("title"), ok ? L("savedMsg") : GsI18n.T("cfgSaveFail", "Save failed."));
         }
@@ -537,16 +602,23 @@ namespace Gamesense.UI
         {
             // Id 现在直接取显示名洗出来的结果：文件叫「配置 1.cfg」，玩家在资源管理器里认得出
             var nm = NextName();
-            return new CfgItem
+            var it = new CfgItem
             {
                 Id = GsConfigIO.SafeName(nm),
                 Name = nm,
-                Author = "best user",
-                Mtime = StampNow(),
-                Ts = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds(),
                 Fav = false,
                 Def = false
             };
+            it.Author = GsUser.Name;
+            it.Mtime = GsUser.FmtTime(DateTime.Now);
+            it.Ts = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
+            return it;
+        }
+
+        static string Esc(string s)
+        {
+            if (string.IsNullOrEmpty(s)) return "";
+            return s.Replace("&", "&amp;").Replace("<", "&lt;").Replace(">", "&gt;");
         }
 
         string NextName()
@@ -558,7 +630,25 @@ namespace Gamesense.UI
             return L("namePrefix") + " " + n;
         }
 
-        /// 语言切换后由 GsWindow 重建，这里留一个显式刷新入口
+        /// <summary>重新扫一遍 cfg 目录：外部新增/删除、保存后的修改时间都靠这里回到界面。</summary>
+        public void RefreshFromDisk()
+        {
+            if (_listRt == null) return;
+            _items.Clear();
+            var names = GsConfigIO.List();
+            for (int i = 0; i < names.Count; i++) _items.Add(MakeItem(names[i]));
+            bool hasDef = false;
+            for (int i = 0; i < _items.Count; i++) if (_items[i].Def) { hasDef = true; break; }
+            if (!hasDef && _items.Count == 0) _items.Insert(0, MakeItem(GsConfigIO.DefaultName));
+
+            bool found = false;
+            for (int i = 0; i < _items.Count; i++)
+                if (_items[i].Id == Cur) { _cur = Cur; found = true; break; }
+            if (!found && _items.Count > 0) { _cur = _items[0].Id; Cur = _cur; }
+            Render();
+        }
+
+        /// <summary>语言切换后由 GsWindow 重建，这里留一个显式刷新入口</summary>
         public void RefreshLang()
         {
             _sortPrev.text = _sort == 0 ? L("sortModified") : _sort == 1 ? L("sortName") : L("sortAuthor");

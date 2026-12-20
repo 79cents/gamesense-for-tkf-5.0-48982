@@ -262,5 +262,47 @@ namespace Gamesense.UI
             _cache[key] = sp;
             return sp;
         }
+
+        /// 程序化齿轮图标（8 齿 + 中心孔），避免字体缺字时 "⚙" 渲染成小圆点
+        public static Sprite GearIcon(int size = 48)
+        {
+            if (size < 12) size = 12;
+            string key = "gear" + size;
+            if (_cache.TryGetValue(key, out var s) && s != null) return s;
+
+            var tex = new Texture2D(size, size, TextureFormat.RGBA32, false);
+            tex.hideFlags = HideFlags.HideAndDontSave;
+            tex.filterMode = FilterMode.Bilinear;
+            tex.wrapMode = TextureWrapMode.Clamp;
+
+            var px = new Color32[size * size];
+            float c = size * 0.5f;
+            float rBase = size * 0.285f;
+            float rTip = size * 0.435f;
+            float rHole = size * 0.115f;
+            for (int y = 0; y < size; y++)
+            {
+                for (int x = 0; x < size; x++)
+                {
+                    float dx = x + 0.5f - c, dy = y + 0.5f - c;
+                    float r = Mathf.Sqrt(dx * dx + dy * dy);
+                    float th = Mathf.Atan2(dy, dx);
+                    // 8 个齿：cos(8θ) 的尖峰处外扩到齿顶
+                    float k = Mathf.Clamp01(Mathf.Cos(th * 8f));
+                    k = k * k; k = k * k;                 // ^4，让齿宽窄一些
+                    float outer = rBase + (rTip - rBase) * k;
+                    float aOut = Mathf.Clamp01(outer - r + 0.5f);
+                    float aIn = Mathf.Clamp01(r - rHole + 0.5f);
+                    float a = aOut * aIn;
+                    px[y * size + x] = new Color32(255, 255, 255, (byte)(Mathf.Clamp01(a) * 255f));
+                }
+            }
+            tex.SetPixels32(px);
+            tex.Apply();
+            var sp = Sprite.Create(tex, new Rect(0, 0, size, size), new Vector2(0.5f, 0.5f), 100f);
+            sp.hideFlags = HideFlags.HideAndDontSave;
+            _cache[key] = sp;
+            return sp;
+        }
     }
 }

@@ -16,7 +16,7 @@ $tabIds  = @($j.tabs | ForEach-Object { $_.page })
 Write-Output ("   tabs : {0}" -f ($tabIds -join ', '))
 Write-Output ("   pages: {0}" -f ($pageIds -join ', '))
 # 这些页是硬编码在 C# 里单独建的，不在 schema 中
-$codeOnly = @('configs')
+$codeOnly = @('configs', 'scripts')
 foreach ($t in $tabIds) {
     if ($pageIds -notcontains $t -and $codeOnly -notcontains $t) {
         Write-Output "   [ERROR] tab '$t' 没有对应页，也没有 C# 兜底实现 -> 点开必然空白"
@@ -24,7 +24,18 @@ foreach ($t in $tabIds) {
     }
 }
 foreach ($t in ($tabIds | Where-Object { $codeOnly -contains $_ })) {
-    $impl = Select-String -LiteralPath (Join-Path $root 'App\GsWindow.cs') -Pattern ('id\s*[!=]=\s*"' + $t + '"') -Quiet
+    $winCandidates = @(
+        (Join-Path $root 'App\GsWindow.cs'),
+        'D:\Gamesense\02_Source\_work\Gamesense\UI\App\GsWindow.cs'
+    )
+    $impl = $false
+    foreach ($wc in $winCandidates) {
+        if ((Test-Path -LiteralPath $wc) -and
+            (Select-String -LiteralPath $wc -Pattern ('id\s*[!=]=\s*"' + $t + '"') -Quiet)) {
+            $impl = $true
+            break
+        }
+    }
     if (-not $impl) {
         Write-Output "   [ERROR] '$t' 被列为 codeOnly，但 GsWindow 里没有对应分支 -> 空白"
         $bad++

@@ -64,9 +64,15 @@ namespace Gamesense.UI
         static readonly Il2CppSystem.Collections.Generic.List<Item> _itemsBuf =
             new Il2CppSystem.Collections.Generic.List<Item>();
 
-        // 战后结算界面生命周期：Show 时置真；Close 后延迟 0.6 秒隐藏，避免界面切换瞬间闪烁
+        // 战后结算界面生命周期：Show 时登记界面实例；Close 后延迟 0.6 秒隐藏，避免界面切换瞬间闪烁
+        // 另外逐帧检查登记的结算界面是否还 active：有些结算界面不调用 Close 而是直接销毁/隐藏，
+        // 只靠 Close 补丁会让“本局最终收益”一直卡在主菜单上。
         static bool _endActive;
         static float _endHideAt;
+        static float _endSeenAt;
+        static float _nextEndScan;
+        static bool _endHadView;
+        static readonly List<Component> _endViews = new List<Component>();
         static string _lastText;
 
         static bool CfgOn => GsVars.B("rvOn", true);
@@ -125,15 +131,40 @@ namespace Gamesense.UI
             catch (Exception e) { Debug.LogWarning("[Gamesense] 战局收益挂载失败：" + e.Message); }
         }
 
-        static void EndScreenShowPostfix()
+        static Component AsComponent(object inst)
+        {
+            if (inst == null) return null;
+            try
+            {
+                var c = inst as Component;
+                if (c != null) return c;
+                var il = inst as Il2CppObjectBase;
+                if (il != null) return il.TryCast<Component>();
+            }
+            catch { }
+            return null;
+        }
+
+        static void EndScreenShowPostfix(object __instance)
         {
             _endActive = true;
             _endHideAt = 0f;
+            _endSeenAt = Time.unscaledTime;
+            _nextEndScan = 0f;
+            var comp = AsComponent(__instance);
+            if (comp != null)
+            {
+                _endHadView = true;
+                if (!_endViews.Contains(comp)) _endViews.Add(comp);
+            }
         }
 
-        static void EndScreenClosePostfix()
+        static void EndScreenClosePostfix(object __instance)
         {
-            if (_endActive) _endHideAt = Time.unscaledTime + 0.6f;
+            var comp = AsComponent(__instance);
+            if (comp != null) _endViews.Remove(comp);
+            if (_endActive && (!_endHadView || _endViews.Count == 0))
+                _endHideAt = Time.unscaledTime + 0.6f;
         }
 
         static void Build()
@@ -263,10 +294,48 @@ namespace Gamesense.UI
                 _baseUnique.Clear();
             }
 
-            if (_endActive && _endHideAt > 0f && now >= _endHideAt)
+            if (_endActive)
             {
-                _endActive = false;
-                _endHideAt = 0f;
+                if (_endHideAt > 0f)
+                {
+                    if (now >= _endHideAt)
+                    {
+                        _endActive = false;
+                        _endHideAt = 0f;
+                        _endHadView = false;
+                        _endViews.Clear();
+                    }
+                }
+                else if (now - _endSeenAt > 0.4f && now >= _nextEndScan)
+                {
+                    _nextEndScan = now + 0.2f;
+                    bool anyAlive = false;
+                    for (int i = _endViews.Count - 1; i >= 0; i--)
+                    {
+                        var c = _endViews[i];
+                        bool alive = false;
+                        try { alive = c != null && c.gameObject != null && c.gameObject.activeInHierarchy; }
+                        catch { }
+                        if (!alive) _endViews.RemoveAt(i);
+                        else anyAlive = true;
+                    }
+                    if (_endHadView)
+                    {
+                        // 登记过的结算界面全部不在了（被销毁/隐藏且没走 Close）→ “本局最终收益”随界面一起收起
+                        if (!anyAlive && _endViews.Count == 0)
+                        {
+                            _endActive = false;
+                            _endHideAt = 0f;
+                            _endHadView = false;
+                        }
+                    }
+                    else if (now - _endSeenAt > 20f)
+                    {
+                        // 极端兜底：没拿到界面实例时最多保留 20 秒，避免又卡在主菜单
+                        _endActive = false;
+                        _endHideAt = 0f;
+                    }
+                }
             }
 
             bool custom = IsCustomPos();
@@ -340,6 +409,10 @@ namespace Gamesense.UI
             _hasResult = false;
             _endActive = false;
             _endHideAt = 0f;
+            _endSeenAt = 0f;
+            _nextEndScan = 0f;
+            _endHadView = false;
+            _endViews.Clear();
             _nextCalc = 0f;
             _nextBaseTry = Time.unscaledTime + 0.5f;
             _baseStack.Clear();

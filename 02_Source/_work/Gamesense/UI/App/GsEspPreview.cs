@@ -1,8 +1,14 @@
-// GsEspPreview.cs — 透视绘制页右侧的「交互式 ESP 预览」侧窗
-// 对应 index.html 的 .esp-side：300x500 独立浮窗，只在 players 页出现，
-// 贴在主窗口右缘外 18px、上沿下 30px，随主窗口拖动。
-// 结构：顶栏(齿轮/标题/帮助) + 预览台(角色图 + 24 个可开关的绘制标记 + 骨骼) + 底栏(管理元素)
+// GsEspPreview.cs — 透视绘制页右侧的「交互式 ESP 预览」侧窗（实时 3D 版）
+//   · 舞台是真实离屏 3D 场景（GsPreviewStage）：直接克隆游戏内真实人物模型（原骨骼 + 原 Animator 动画），左侧一堵 3D 砖墙
+//   · 墙后/墙外骨骼与头圈按可见/不可见颜色区分
+//   · 人物上色直接套用 Gamesense/Chams：墙后自动走不可见色（ZTest Always 透视），墙外走可见色并被墙遮挡
+//   · 关闭人物上色时模型走不透明材质，同样被墙正常挡住
+//   · 2D 方框 / 骨骼 / 头圈 / 血条 / 血量数字 / 弹药条 / 名称 / 距离武器 / 护甲头盔 逐帧按 3D 关节投影
+//   · 所有开关 / 颜色 / 滑条实时读取真实 GsVars 配置，和游戏内 ESP 完全同一套 key
+//   · 不再内置静态图片人物、假骨骼、尸体预览
 using System.Collections.Generic;
+using System.Globalization;
+using System.Text;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
@@ -11,82 +17,192 @@ namespace Gamesense.UI
 {
     public class GsEspPreview : MonoBehaviour
     {
-        // ---------- 尺寸（照 CSS） ----------
-        const float W = 300f, H = 500f, BarH = 40f, FootH = 42f;
-        const float StageH = H - BarH - FootH;          // 418，正好等于骨骼 SVG 的 viewBox 高
-        const float GapX = 18f, OffY = 30f;             // 相对主窗口的偏移（ESP_GAP / ESP_DY）
-        const float ModelW = 236f, ModelBottom = 12f;
-        const float FlagsRight = 34f, FlagsTop = 48f;    // .mk-flags{right:34px;top:48px}
+        // ---------- 尺寸 ----------
+        const float W = 300f, H = 558f, BarH = 40f, FootH = 42f;
+        const float StageH = H - BarH - FootH;          // 476
+        const float GapX = 18f, OffY = 30f;
 
         static GsEspPreview _inst;
         static RectTransform _win;
         static bool _onPage;
-        static bool _winVisible = true;      // 主窗关掉时整块预览也要跟着收
-        static RectTransform _avoid;         // 设置窗占着侧位时要让开它，而不是把自己藏起来
+        static bool _winVisible = true;
+        static RectTransform _avoid;
 
-        RectTransform _root, _box, _stage, _marks, _pop, _tip, _manage;
-        CanvasGroup _cg;
-        TextMeshProUGUI _title;
+        RectTransform _root, _box, _stage, _ov, _tip, _manage;
+        TextMeshProUGUI _title, _wallLabel;
         bool _built;
-        bool _popOpen, _tipOpen, _manageOpen;
+        bool _tipOpen, _manageOpen;
 
-        // ---------- 标记清单（照 ESP_GROUPS：[id, 英文, 中文, 分组]） ----------
-        static readonly string[][] Tags =
+        GsPreviewStage _stage3D;
+        bool _stageOk, _stageTried;
+        RectTransform _viewRt;
+        RawImage _viewRaw;
+
+        // ---------- 实时 3D 覆盖层元件（一次创建，逐帧更新位置） ----------
+        Image _fill;
+        Image[] _b2 = new Image[4], _bc = new Image[8], _b3 = new Image[12], _bo = new Image[4];
+        Image[] _skel = new Image[16];
+        Image[] _skelDot = new Image[9];
+        Image[] _headRing = new Image[12];
+        Image _hpBg, _hpFill, _ammoBg, _ammoFill;
+        TextMeshProUGUI _ovName, _ovSub, _ovHp, _ovGear;
+
+        const float DemoHpRatio = 0.72f;
+
+        // 管理元素（只保留真实存在的开关，按 NL 紧凑分类）
+        static readonly string[][] Controls =
         {
-            new[]{"box",     "Box",         "方框",     "0"},
-            new[]{"name",    "Name",        "名称",     "0"},
-            new[]{"hp",      "Health",      "生命值",   "0"},
-            new[]{"hpbar",   "Health bar",  "血条",     "0"},
-            new[]{"ammo",    "Ammo",        "弹药条",   "0"},
-            new[]{"bone",    "Skeleton",    "骨骼",     "0"},
+            // 主要
+            new[]{"box",         "Box",           "方框",     "0", "eBox"},
+            new[]{"name",        "Name",          "名称",     "0", "pName"},
+            new[]{"role",        "Faction",       "阵营",     "0", "pRoleTag"},
+            new[]{"dist",        "Distance",      "距离",     "0", "pDist"},
+            new[]{"hpbar",       "Health bar",    "血条",     "0", "pHealth"},
+            new[]{"hpnum",       "HP number",     "血量数字", "0", "pHealthNum"},
+            new[]{"ammo",        "Ammo",          "弹药条",   "0", "eAmmoBar"},
+            new[]{"weapon",      "Weapon",        "武器",     "0", "eWeapon"},
+            new[]{"bone",        "Skeleton",      "骨骼",     "0", "pSkeleton"},
+            new[]{"head",        "Head circle",   "头圈",     "0", "eHead"},
+            new[]{"armor",       "Armor",         "护甲",     "0", "eArmor"},
+            new[]{"helmet",      "Helmet",        "头盔",     "0", "eHelmet"},
 
-            new[]{"armor",   "Armor",       "护甲",     "1"},
-            new[]{"helmet",  "Helmet",      "头盔",     "1"},
-            new[]{"blind",   "Blind",       "致盲",     "1"},
-            new[]{"scope",   "Scoped",      "开镜",     "1"},
-            new[]{"reload",  "Reload",      "换弹",     "1"},
-            new[]{"pin",     "Pin pulled",  "已拉环",   "1"},
-            new[]{"gl",      "Launcher",    "榴弹",     "1"},
-            new[]{"looting", "Looting",     "搜刮中",   "1"},
-            new[]{"crouch",  "Crouch",      "蹲伏",     "1"},
-            new[]{"prone",   "Prone",       "趴下",     "1"},
-            new[]{"occluded","Occluded",    "被遮挡",   "1"},
-            new[]{"bleeding","Bleeding",    "出血",     "1"},
-            new[]{"delay",   "Delay",       "延迟",     "1"},
-            new[]{"money",   "Money",       "金钱",     "1"},
+            // 模型
+            new[]{"chams",       "Player chams",  "人物上色", "1", "eChams"},
+            new[]{"corpseChams", "Corpse chams",  "尸体上色", "1", "eCorpseChams"},
+            new[]{"onlyVis",     "Visible only",  "仅可见",   "1", "eVisibleOnly"},
 
-            new[]{"iname",   "Item name",   "物品名称", "2"},
-            new[]{"icon",    "Icon",        "图标",     "2"},
-            new[]{"nade",    "Grenade",     "手雷",     "2"},
-            new[]{"keycard", "Keycard",     "钥匙卡",   "2"},
+            // 其它
+            new[]{"loot",        "Loot",          "物资",     "2", "lEsp"},
+            new[]{"corpse",      "Corpse box",    "尸体方框", "2", "eCorpse"},
+            new[]{"fill",        "Fill",          "填充",     "2", "eFill"},
+            new[]{"outline",     "Outer outline", "外描边",   "2", "pOutline"},
         };
 
-        static readonly string[] GroupTitleZh = { "主要", "标记", "物品" };
-        static readonly string[] GroupTitleEn = { "Main", "Markers", "Items" };
+        static readonly string[] GroupTitleZh = { "主要", "模型", "其它" };
+        static readonly string[] GroupTitleEn = { "Main", "Model", "Extra" };
+        const int GroupCount = 3;
 
-        // 齿轮下拉的 5 行（espA1..espA5）
-        static readonly string[][] AnimRows =
+        // 3D 骨骼连线表（关节索引：0 HeadTop 1 Head 2 Neck 3 Spine3 4 Spine1 5 Pelvis
+        //   6 LUpperArm 7 LForearm 8 LPalm 9 RUpperArm 10 RForearm 11 RPalm
+        //   12 LThigh 13 LShin 14 LFoot 15 RThigh 16 RShin 17 RFoot）
+        static readonly int[] SkelSegA = { 1, 2, 3, 4, 3, 6, 7, 3, 9, 10, 5, 12, 13, 5, 15, 16 };
+        static readonly int[] SkelSegB = { 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17 };
+        static readonly int[] SkelDotIdx = { 1, 3, 5, 7, 10, 13, 16, 8, 11 };
+        Transform[] _joints;
+
+        // ---------- 配置快照 ----------
+        class Snap
         {
-            new[]{"elem",  "Element animation",     "元素动画"},
-            new[]{"sleep", "Dormant animation",     "休眠动画"},
-            new[]{"death", "Death animation",       "死亡动画"},
-            new[]{"interp","Dormant interpolation", "休眠插值"},
-            new[]{"dpi",   "Global DPI scale",      "全局 DPI 缩放"},
-        };
-
-        static readonly Dictionary<string, bool> TagOn = new Dictionary<string, bool>();
-        static readonly Dictionary<string, bool> AnimOn = new Dictionary<string, bool>();
-
-        static bool TagState(string id)
-        {
-            if (TagOn.TryGetValue(id, out var v)) return v;
-            return true;   // 默认全开，跟网页 cfg.espTags[id] !== false 一致
+            public bool pEsp, boxOn, factionCol, fill, outline, visibleOnly;
+            public bool nameOn, roleOn, distOn, hpOn, hpNumOn, skelOn, headOn, weaponOn, ammoBarOn, armorOn, helmetOn;
+            public bool eChams, chNoOccl, chShowVis, chShowHid;
+            public float fillOpacity, thick, font, chBright, chFill, chOutline, chPulse;
+            public int boxStyle, chStyle;
+            public Color boxCol, occlCol, chVis, chHid;
         }
 
-        static bool AnimState(string id)
+        Snap _s = new Snap();
+
+        static bool CfgB(string key, bool def) { try { return GsVars.B(key, def); } catch { return def; } }
+        static float CfgF(string key, float def) { try { return GsVars.F(key, def); } catch { return def; } }
+        static int CfgI(string key, int def) { try { return GsVars.I(key, def); } catch { return def; } }
+        static string CfgOpt(string key, string def) { try { return GsVars.Opt(key, def); } catch { return def; } }
+        static string CfgCol(string key, string def) { try { return GsVars.Col(key, def); } catch { return def; } }
+
+        static Color ParseHex(string hex, Color def)
         {
-            if (AnimOn.TryGetValue(id, out var v)) return v;
-            return true;
+            try
+            {
+                if (!string.IsNullOrEmpty(hex))
+                {
+                    if (hex[0] != '#') hex = "#" + hex;
+                    Color c;
+                    if (ColorUtility.TryParseHtmlString(hex, out c)) return c;
+                }
+            }
+            catch { }
+            return def;
+        }
+
+        static Color ScavColor => new Color(0.95f, 0.82f, 0.30f, 1f);
+
+        static Snap ReadSnap()
+        {
+            var s = new Snap();
+            s.pEsp = CfgB("pEsp", true);
+            s.boxOn = CfgB("eBox", true);
+            int boxStyle = 1;
+            string boxStyleOpt = CfgOpt("eBoxStyle", "2D Box");
+            if (string.Equals(boxStyleOpt, "Off", System.StringComparison.OrdinalIgnoreCase)) boxStyle = 0;
+            else if (boxStyleOpt.IndexOf("3D", System.StringComparison.OrdinalIgnoreCase) >= 0) boxStyle = 2;
+            else if (boxStyleOpt.IndexOf("Corner", System.StringComparison.OrdinalIgnoreCase) >= 0) boxStyle = 3;
+            s.boxStyle = boxStyle;
+            s.factionCol = CfgB("eFactionCol", false);
+            s.fill = CfgB("eFill", false);
+            s.fillOpacity = Mathf.Clamp(CfgF("eFillOpacity", 18f), 0f, 100f);
+            s.thick = Mathf.Max(1f, CfgF("eThick", 1f));
+            s.outline = CfgB("pOutline", false);
+            s.visibleOnly = CfgB("eVisibleOnly", false);
+
+            s.nameOn = CfgB("pName", true);
+            s.roleOn = CfgB("pRoleTag", true);
+            s.distOn = CfgB("pDist", true);
+            s.weaponOn = CfgB("eWeapon", true);
+            s.ammoBarOn = CfgB("eAmmoBar", true);
+            s.hpOn = CfgB("pHealth", true);
+            s.hpNumOn = CfgB("pHealthNum", true);
+            s.skelOn = CfgB("pSkeleton", true);
+            s.headOn = CfgB("eHead", true);
+            s.font = Mathf.Clamp(CfgF("eFontSize", 12f), 8f, 20f);
+            s.armorOn = CfgB("eArmor", true);
+            s.helmetOn = CfgB("eHelmet", true);
+
+            s.eChams = CfgB("eChams", true);
+            s.chStyle = Mathf.Clamp(CfgI("chStyle", 2), 0, 3);
+            s.chBright = Mathf.Clamp(CfgF("chBright", 120f), 0f, 300f);
+            s.chFill = Mathf.Clamp(CfgF("chFill", 85f), 0f, 100f);
+            s.chOutline = Mathf.Clamp(CfgF("chOutline", 45f), 0f, 100f);
+            s.chPulse = Mathf.Clamp(CfgF("chPulse", 3f), 0.5f, 10f);
+            s.chNoOccl = CfgB("chNoOccl", false);
+            s.chShowVis = CfgB("chShowVis", true);
+            s.chShowHid = CfgB("chShowHid", true);
+
+            s.boxCol = ParseHex(CfgCol("pColor", "#4DA3FF"), new Color(0.30f, 0.64f, 1f, 1f));
+            s.occlCol = ParseHex(CfgCol("pOcclColor", "#A78BFA"), new Color(0.65f, 0.55f, 0.98f, 1f));
+            s.chVis = ParseHex(CfgCol("chVisColor", "#4DA3FF"), new Color(0.30f, 0.64f, 1f, 1f));
+            s.chHid = ParseHex(CfgCol("chHidColor", "#B14DFF"), new Color(0.69f, 0.30f, 1f, 1f));
+            return s;
+        }
+
+        static string BuildSig(Snap s)
+        {
+            var sb = new StringBuilder(160);
+            sb.Append(s.pEsp ? '1' : '0').Append(s.boxOn ? '1' : '0').Append(s.boxStyle)
+              .Append(s.factionCol ? '1' : '0').Append(s.fill ? '1' : '0').Append((int)s.fillOpacity)
+              .Append(((int)(s.thick * 10f)).ToString(CultureInfo.InvariantCulture))
+              .Append(s.outline ? '1' : '0').Append(s.visibleOnly ? '1' : '0')
+              .Append(s.nameOn ? '1' : '0').Append(s.roleOn ? '1' : '0').Append(s.distOn ? '1' : '0')
+              .Append(s.weaponOn ? '1' : '0').Append(s.ammoBarOn ? '1' : '0')
+              .Append(s.hpOn ? '1' : '0').Append(s.hpNumOn ? '1' : '0')
+              .Append(s.skelOn ? '1' : '0').Append(s.headOn ? '1' : '0').Append((int)s.font)
+              .Append(s.armorOn ? '1' : '0').Append(s.helmetOn ? '1' : '0')
+              .Append(s.eChams ? '1' : '0').Append(s.chStyle)
+              .Append((int)s.chBright).Append((int)s.chFill).Append((int)s.chOutline)
+              .Append(((int)(s.chPulse * 10f)).ToString(CultureInfo.InvariantCulture))
+              .Append(s.chNoOccl ? '1' : '0')
+              .Append(s.chShowVis ? '1' : '0').Append(s.chShowHid ? '1' : '0')
+              .Append(ColorUtility.ToHtmlStringRGBA(s.boxCol))
+              .Append(ColorUtility.ToHtmlStringRGBA(s.occlCol))
+              .Append(ColorUtility.ToHtmlStringRGBA(s.chVis))
+              .Append(ColorUtility.ToHtmlStringRGBA(s.chHid));
+            return sb.ToString();
+        }
+
+        static void SetCfgBool(string key, bool v)
+        {
+            var row = GsVars.Get(key);
+            if (row != null) { row.On = v; row.Value = v; }
+            try { GsHotkeys.SyncSwitch(key, v); } catch { }
         }
 
         // ---------- 对外接口 ----------
@@ -104,7 +220,6 @@ namespace Gamesense.UI
             }
         }
 
-        /// 主窗口建好后把它的 RectTransform 交进来，侧窗靠它算位置
         public static void Attach(RectTransform win)
         {
             _win = win;
@@ -114,26 +229,25 @@ namespace Gamesense.UI
             Place();
         }
 
-        /// 页签切换：只有「透视绘制」(players) 页显示整窗
         public static void SetPage(string pageId)
         {
             bool on = pageId == "players";
             if (on == _onPage) return;
             _onPage = on;
-            if (_inst != null) _inst.RefreshVisible();
-            if (!on && _inst != null) _inst.CloseLayers();
+            if (_inst != null)
+            {
+                _inst.RefreshVisible();
+                if (on && _inst._built) _inst.RefreshIfChanged(true);
+            }
             Place();
         }
 
-        /// 设置窗打开时不隐藏预览，只把位置让开（两者都该留在屏幕上）
         public static void SetAvoid(RectTransform avoid)
         {
             _avoid = avoid;
             if (_inst != null) { _inst.RefreshVisible(); _inst.DoPlace(); }
         }
 
-        /// 主窗显示 / 隐藏：预览挂在常驻节点上，不跟着主窗一起 SetActive，
-        /// 所以关菜单时它不会自己消失，必须在这里显式收掉。
         public static void SetWinVisible(bool v)
         {
             _winVisible = v;
@@ -141,17 +255,15 @@ namespace Gamesense.UI
             if (v) Place();
         }
 
-        /// 主窗口拖动后重算位置
         public static void Place()
         {
             if (_inst != null && _inst._built) _inst.DoPlace();
         }
 
-        /// Esc 链：先收浮层，返回 true 表示这次 Esc 被吃掉
         public static bool CloseTopLayer()
         {
             if (_inst == null || !_inst._built) return false;
-            if (_inst._popOpen || _inst._tipOpen || _inst._manageOpen)
+            if (_inst._tipOpen || _inst._manageOpen)
             {
                 _inst.CloseLayers();
                 return true;
@@ -159,28 +271,72 @@ namespace Gamesense.UI
             return false;
         }
 
-        /// 语言切换时重画文字
         public static void RebuildText()
         {
             if (_inst == null || !_inst._built) return;
             _inst.RebuildPanels();
-            _inst.RebuildMarks();
+            _inst._s = ReadSnap();
+            _inst.ApplyStage(_inst._s);
+            _inst._sig = BuildSig(_inst._s);
         }
 
+        string _sig = "";
+        float _sigNext;
+
+        // 大厅/藏身处使用游戏原生 PlayerModelView 加载真实角色；战局内没有可借用的模型池时，
+        // 舞台会自动退到内置 3D 人体兜底，所以战局内也照常显示预览侧窗。
         bool Visible => _onPage && _winVisible;
 
         void RefreshVisible()
         {
             if (!_built || _box == null) return;
             bool v = Visible;
-            _box.gameObject.SetActive(v);
-            if (!v) CloseLayers();
+            if (_box.gameObject.activeSelf != v) _box.gameObject.SetActive(v);
+            if (v)
+            {
+                EnsureStage();
+                RefreshIfChanged(true);
+            }
+            else CloseLayers();
+            if (_stageOk && _stage3D != null)
+            {
+                if (v)
+                {
+                    _stage3D.SetWall(true);
+                    _stage3D.ShowFor("esp");
+                }
+                else _stage3D.HideFor("esp");
+            }
+        }
+
+        void EnsureStage()
+        {
+            if (_stageTried) return;
+            _stageTried = true;
+            try
+            {
+                _stage3D = GsPreviewStage.Shared;
+                _stageOk = _stage3D.Texture != null;
+            }
+            catch (System.Exception e)
+            {
+                _stageOk = false;
+                Debug.LogWarning("[Gamesense] 3D 预览舞台创建失败：" + e.Message);
+            }
+            if (_stageOk && _stage3D != null)
+            {
+                if (_viewRaw != null)
+                {
+                    _viewRaw.texture = _stage3D.Texture;
+                    _viewRaw.enabled = true;
+                }
+                ApplyStage(_s);
+            }
         }
 
         void CloseLayers()
         {
-            _popOpen = _tipOpen = _manageOpen = false;
-            if (_pop != null) _pop.gameObject.SetActive(false);
+            _tipOpen = _manageOpen = false;
             if (_tip != null) _tip.gameObject.SetActive(false);
             if (_manage != null) _manage.gameObject.SetActive(false);
         }
@@ -191,35 +347,26 @@ namespace Gamesense.UI
 
             float s = GsUI.UiScale;
             if (s <= 0.0001f) return;
-            var screen = GsUI.CanvasSize(_root);   // 屏幕宽高
-            float cvW = screen.x / s, cvH = screen.y / s;   // 画布本地尺寸
+            var screen = GsUI.CanvasSize(_root);
+            float cvW = screen.x / s, cvH = screen.y / s;
 
-            // 主窗在 GsCanvas(8000)、预览在 GsEspCanvas(8900)，两张画布都是
-            // 「ScreenSpaceOverlay + 全屏 + 中心锚定 + 同一个 scaleFactor」，
-            // 本地单位完全等价 —— 直接用主窗的 anchoredPosition 推右缘 / 顶缘。
-            // 不再跨画布取世界四角：lossyScale 和 localToWorldMatrix 在缩放刚变的那一帧
-            // 还没刷新，拿旧矩阵算新位置，预览就会歪到不相干的地方。
             Vector2 wpos = _win.anchoredPosition;
-            float rightLocal = cvW * 0.5f + wpos.x + GsTheme.WinW * 0.5f;   // 主窗右缘（从画布左缘算）
-            float topLocal = cvH * 0.5f - wpos.y - GsTheme.WinH * 0.5f;    // 主窗顶缘（从画布顶算）
+            float rightLocal = cvW * 0.5f + wpos.x + GsTheme.WinW * 0.5f;
+            float topLocal = cvH * 0.5f - wpos.y - GsTheme.WinH * 0.5f;
 
-            // 默认：左缘贴主窗右缘外 GapX，上沿比主窗顶再低 OffY
             float xLocal = rightLocal + GapX / s;
             float yLocal = topLocal + OffY / s;
 
-            // 设置窗开着且横向会压到它时，整块往下让到它的底边外 12px，
-            // 而不是像原来那样直接把预览藏掉（那样一开设置透视预览就没了）。
             if (_avoid != null && _avoid.gameObject.activeInHierarchy)
             {
                 Vector2 apos = _avoid.anchoredPosition;
-                var arect = _avoid.rect;                                     // 设置窗是中心锚定，rect 原点在 pivot
-                float aLeft = cvW * 0.5f + apos.x - arect.width * 0.5f;      // 设置窗左缘
-                float aBottom = cvH * 0.5f - apos.y + arect.height * 0.5f;   // 设置窗底边
+                var arect = _avoid.rect;
+                float aLeft = cvW * 0.5f + apos.x - arect.width * 0.5f;
+                float aBottom = cvH * 0.5f - apos.y + arect.height * 0.5f;
                 if (xLocal + W > aLeft + 8f && yLocal < aBottom + 8f)
                     yLocal = aBottom + 12f;
             }
 
-            // 伸出画布时贴边留 8px
             if (xLocal + W > cvW - 8f) xLocal = cvW - 8f - W;
             if (xLocal < 8f) xLocal = 8f;
             if (yLocal + H > cvH - 8f) yLocal = cvH - 8f - H;
@@ -236,9 +383,7 @@ namespace Gamesense.UI
             _root = (RectTransform)cv.transform;
 
             _box = GsUI.Place(_root, "esp", 40f, 40f, W, H);
-            _cg = _box.gameObject.AddComponent<CanvasGroup>();
 
-            // 外框：1px 白 10% 边框 + 圆角 7 + #0A0C12 底
             var bd = GsUI.Img(_box, "bd", GsTheme.WhiteA(0.10f));
             var brt = bd.rectTransform;
             brt.anchorMin = Vector2.zero; brt.anchorMax = Vector2.one;
@@ -256,16 +401,15 @@ namespace Gamesense.UI
             BuildStage();
             BuildFoot();
 
-            // 浮层容器：默认关闭，点顶栏/底栏再开
-            _pop = GsUI.Place(_box, "pop", 9f, 44f, W - 18f, 10f);
-            _pop.gameObject.SetActive(false);
             _tip = GsUI.Place(_box, "tip", W - 9f - 238f, 44f, 238f, 10f);
             _tip.gameObject.SetActive(false);
             _manage = GsUI.Place(_box, "manage", 0f, H - 10f, W, 10f);
             _manage.gameObject.SetActive(false);
 
             RebuildPanels();
-            RebuildMarks();
+            _s = ReadSnap();
+            _sig = BuildSig(_s);
+            ApplyStage(_s);
 
             _box.gameObject.SetActive(false);
             GsI18n.Changed += OnLangChanged;
@@ -274,96 +418,132 @@ namespace Gamesense.UI
         void OnDestroy()
         {
             GsI18n.Changed -= OnLangChanged;
+            _stage3D = null;
+            GsPreviewStage.DisposeShared();
         }
 
         void OnLangChanged()
         {
-            if (!_built) return;
-            RebuildText();
+            if (_built) RebuildText();
         }
 
         void RebuildPanels()
         {
-            BuildPop();
             BuildTip();
             BuildManage();
             if (_title != null) _title.text = T("交互式 ESP 预览", "Interactive ESP Preview");
+            if (_wallLabel != null) _wallLabel.text = T("墙后", "BEHIND WALL");
         }
 
         string T(string zh, string en) => GsFonts.Sanitize(GsI18n.IsZh ? zh : en);
 
         void BuildBar()
         {
-            // .esp-bar：40 高、左右 9、gap 8
             var bar = GsUI.Place(_box, "bar", 0f, 0f, W, BarH);
+            _title = GsUI.Txt(bar, "title", 13f, 0f, 180f, BarH,
+                              T("交互式 ESP 预览", "Interactive ESP Preview"),
+                              13f, Color.white, TextAlignmentOptions.Left);
+            GsUI.Txt(bar, "live", W - 84f, 0f, 52f, BarH, "LIVE 3D", 8.5f,
+                     new Color(0.35f, 0.92f, 0.55f, 0.85f), TextAlignmentOptions.Right);
 
-            // 齿轮 26x26（左），点击开下拉
-            var gearHit = GsUI.Place(bar, "gearHit", 9f, (BarH - 26f) * 0.5f, 26f, 26f);
-            var gImg = GsUI.Img(gearHit, "gbg", GsTheme.WhiteA(0f));
-            var girt = gImg.rectTransform;
-            girt.anchorMin = Vector2.zero; girt.anchorMax = Vector2.one;
-            girt.offsetMin = Vector2.zero; girt.offsetMax = Vector2.zero;
-            gImg.raycastTarget = true;
-            var gPtr = gearHit.gameObject.AddComponent<GsPointer>();
-            gPtr.ClickE = _ => Toggle(ref _popOpen, _pop, "pop");
-            GsUI.Txt(gearHit, "g", 0f, 0f, 26f, 26f, "⚙", 13.5f, GsTheme.WhiteA(0.78f),
-                     TextAlignmentOptions.Center);
-
-            // 标题靠右，帮助按钮再靠外（.esp-title 的 margin-left:auto + gap 6）
-            float qx = W - 9f - 14f;
-            var q = GsUI.Place(bar, "q", qx, (BarH - 14f) * 0.5f, 14f, 14f);
+            float qx = W - 26f;
+            var q = GsUI.Place(bar, "q", qx, (BarH - 15f) * 0.5f, 15f, 15f);
             var qImg = q.gameObject.AddComponent<Image>();
-            qImg.sprite = GsSprites.Ring(14, 1);
+            qImg.sprite = GsSprites.Ring(15, 1);
             qImg.color = GsTheme.WhiteA(0.55f);
             qImg.raycastTarget = true;
             var qPtr = q.gameObject.AddComponent<GsPointer>();
             qPtr.ClickE = _ => Toggle(ref _tipOpen, _tip, "tip");
-            GsUI.Txt(q, "qm", 0f, 0f, 14f, 14f, "?", 9f, Color.white, TextAlignmentOptions.Center);
-
-            float titleW = 150f;
-            _title = GsUI.Txt(bar, "title", qx - 6f - titleW, 0f, titleW, BarH,
-                              T("交互式 ESP 预览", "Interactive ESP Preview"),
-                              13f, Color.white, TextAlignmentOptions.Right);
+            GsUI.Txt(q, "qm", 0f, 0f, 15f, 15f, "?", 9.5f, Color.white, TextAlignmentOptions.Center);
         }
 
         void BuildStage()
         {
             _stage = GsUI.Place(_box, "stage", 0f, BarH, W, StageH);
 
-            // 底色 + 中心径向微光（近似 CSS 的 radial-gradient）
-            var stg = GsUI.Img(_stage, "sbg", GsTheme.Hex("#080A0F"));
+            var stg = GsUI.Img(_stage, "sbg", GsTheme.Hex("#0B0E14"));
             var srt = stg.rectTransform;
             srt.anchorMin = Vector2.zero; srt.anchorMax = Vector2.one;
             srt.offsetMin = Vector2.zero; srt.offsetMax = Vector2.zero;
             stg.raycastTarget = false;
-            var glow = GsUI.Img(_stage, "sglow", GsTheme.WhiteA(0.035f));
-            var glr = glow.rectTransform;
-            glr.anchorMin = Vector2.zero; glr.anchorMax = Vector2.one;
-            glr.offsetMin = Vector2.zero; glr.offsetMax = Vector2.zero;
-            glow.sprite = GsSprites.Radial(128);
-            glow.raycastTarget = false;
 
-            // 角色图：236 宽，底部距 12，水平居中
-            float mh = ModelW * 383f / 250f;
-            var go = GsUI.Place(_stage, "model", (W - ModelW) * 0.5f, StageH - ModelBottom - mh, ModelW, mh);
-            var mi = go.gameObject.AddComponent<Image>();
-            mi.color = new Color(1f, 1f, 1f, 0f);   // 先透明：没加载到图时不能留一块白底压在预览台上
-            mi.raycastTarget = false;
-            // 插件版从 dll 嵌入资源解 PNG（预览版是 Resources.Load，游戏里没有 Unity 工程）
-            mi.sprite = GsRes.ModelSprite;
-            mi.preserveAspect = true;
-            mi.raycastTarget = false;
+            // 3D 舞台延迟到真正需要显示预览时再创建（战局内不创建，只建占位底图）
+            _viewRt = GsUI.Rect(_stage, "view3d");
+            _viewRt.anchorMin = Vector2.zero; _viewRt.anchorMax = Vector2.one;
+            _viewRt.offsetMin = Vector2.zero; _viewRt.offsetMax = Vector2.zero;
+            _viewRaw = _viewRt.gameObject.AddComponent<RawImage>();
+            _viewRaw.texture = null;
+            _viewRaw.color = Color.white;
+            _viewRaw.raycastTarget = false;
+            _viewRaw.enabled = false;
 
-            // 绘制层（inset 0，所有标记相对它定位），不参与射线
-            _marks = GsUI.Place(_stage, "marks", 0f, 0f, W, StageH);
-            var mcan = _marks.gameObject.AddComponent<CanvasGroup>();
-            mcan.blocksRaycasts = false;
-            mcan.interactable = false;
+            // 右侧与上下轻微压暗，给 2D 文字留出对比度
+            var shade = GsUI.Img(_stage, "shade", GsTheme.WhiteA(0f));
+            shade.raycastTarget = false;
+            shade.gameObject.SetActive(false);
+
+            _wallLabel = GsUI.Txt(_stage, "wl", 10f, 8f, 90f, 12f,
+                                  T("墙后", "BEHIND WALL"), 8.5f, GsTheme.WhiteA(0.40f),
+                                  TextAlignmentOptions.Left);
+
+            _ov = GsUI.Place(_stage, "ov", 0f, 0f, W, StageH);
+            BuildOverlay();
+        }
+
+        Image MakeSeg(Transform p, string n)
+        {
+            var rt = GsUI.Place(p, n, 0f, 0f, 10f, 1f);
+            rt.pivot = new Vector2(0f, 0.5f);
+            var img = rt.gameObject.AddComponent<Image>();
+            img.sprite = GsSprites.White;
+            img.raycastTarget = false;
+            img.color = new Color(1f, 1f, 1f, 0f);
+            return img;
+        }
+
+        Image MakeDot(Transform p, string n)
+        {
+            var rt = GsUI.Place(p, n, 0f, 0f, 4f, 4f);
+            var img = rt.gameObject.AddComponent<Image>();
+            img.sprite = GsSprites.Circle(12);
+            img.raycastTarget = false;
+            img.color = new Color(1f, 1f, 1f, 0f);
+            return img;
+        }
+
+        void BuildOverlay()
+        {
+            _fill = GsUI.Img(_ov, "fill", 0f, 0f, 10f, 10f, new Color(1f, 1f, 1f, 0f));
+            for (int i = 0; i < _bo.Length; i++) _bo[i] = MakeSeg(_ov, "bo" + i);
+            for (int i = 0; i < _b2.Length; i++) _b2[i] = MakeSeg(_ov, "b2_" + i);
+            for (int i = 0; i < _bc.Length; i++) _bc[i] = MakeSeg(_ov, "bc" + i);
+            for (int i = 0; i < _b3.Length; i++) _b3[i] = MakeSeg(_ov, "b3_" + i);
+
+            for (int i = 0; i < _skel.Length; i++) _skel[i] = MakeSeg(_ov, "sk" + i);
+            for (int i = 0; i < _skelDot.Length; i++) _skelDot[i] = MakeDot(_ov, "skd" + i);
+            for (int i = 0; i < _headRing.Length; i++) _headRing[i] = MakeSeg(_ov, "hr" + i);
+
+            _hpBg = GsUI.Img(_ov, "hpbg", 0f, 0f, 3f, 10f, new Color(0f, 0f, 0f, 0.62f));
+            _hpFill = GsUI.Img(_ov, "hpfill", 0f, 0f, 3f, 10f, new Color(0.34f, 0.92f, 0.50f, 1f));
+            _ammoBg = GsUI.Img(_ov, "ammobg", 0f, 0f, 10f, 2f, new Color(1f, 1f, 1f, 0.16f));
+            _ammoFill = GsUI.Img(_ov, "ammofill", 0f, 0f, 10f, 2f, new Color(0.3f, 0.64f, 1f, 0.82f));
+
+            _ovName = GsUI.Txt(_ov, "name", 0f, 0f, 10f, 15f, "", 11.5f, Color.white, TextAlignmentOptions.Center);
+            _ovSub = GsUI.Txt(_ov, "sub", 0f, 0f, 10f, 14f, "", 10.5f, Color.white, TextAlignmentOptions.Center);
+            _ovHp = GsUI.Txt(_ov, "hpnum", 0f, 0f, 30f, 14f, "72", 11f, Color.white, TextAlignmentOptions.Right);
+            _ovGear = GsUI.Txt(_ov, "gear", 0f, 0f, 40f, 30f, "", 9.5f, Color.white, TextAlignmentOptions.Left);
+            Shadow(_ovName); Shadow(_ovSub); Shadow(_ovHp); Shadow(_ovGear);
+
+            _joints = new Transform[]
+            {
+                null, null, null, null, null, null,
+                null, null, null, null, null, null,
+                null, null, null, null, null, null,
+            };
         }
 
         void BuildFoot()
         {
-            // .esp-foot：42 高、居中、gap 6、顶部 1px 分隔
             var foot = GsUI.Place(_box, "foot", 0f, H - FootH, W, FootH);
             var hit = GsUI.Img(foot, "fh", GsTheme.WhiteA(0f));
             var hrt = hit.rectTransform;
@@ -386,45 +566,19 @@ namespace Gamesense.UI
                      12.5f, GsTheme.WhiteA(0.84f), TextAlignmentOptions.Left);
         }
 
-        // ---------- 齿轮下拉：5 个动画开关 ----------
-        void BuildPop()
-        {
-            GsUI.DestroyChildren(_pop);
-            float pad = 4f, rowH = 38f;
-            float iw = W - 18f - pad * 2f;
-            _pop.sizeDelta = new Vector2(W - 18f, pad * 2f + AnimRows.Length * rowH);
-
-            var bd = GsUI.Img(_pop, "bd", GsTheme.WhiteA(0.08f));
-            var brt = bd.rectTransform;
-            brt.anchorMin = Vector2.zero; brt.anchorMax = Vector2.one;
-            brt.offsetMin = Vector2.zero; brt.offsetMax = Vector2.zero;
-            bd.sprite = GsSprites.RoundRect(6); bd.type = Image.Type.Sliced;
-            bd.raycastTarget = true;
-
-            var bg = GsUI.Img(_pop, "bg", GsTheme.Hex("#0B0E15"));
-            var grt = bg.rectTransform;
-            grt.anchorMin = Vector2.zero; grt.anchorMax = Vector2.one;
-            grt.offsetMin = new Vector2(1f, 1f); grt.offsetMax = new Vector2(-1f, -1f);
-            bg.sprite = GsSprites.RoundRect(5); bg.type = Image.Type.Sliced;
-            bg.raycastTarget = true;
-
-            for (int i = 0; i < AnimRows.Length; i++)
-            {
-                var def = AnimRows[i];
-                var row = GsUI.Place(_pop, "row_" + def[0], pad, pad + i * rowH, iw, rowH);
-                GsUI.Txt(row, "l", 10f, 0f, iw - 20f - GsTheme.SwitchW - 8f, rowH,
-                         T(def[2], def[1]), 12.5f, GsTheme.WhiteA(0.90f), TextAlignmentOptions.Left);
-                string id = def[0];
-                GsSwitch.Create(row, iw - 10f - GsTheme.SwitchW, rowH * 0.5f - GsTheme.SwitchH * 0.5f,
-                                AnimState(id), v => AnimOn[id] = v);
-            }
-        }
-
         // ---------- 帮助卡 ----------
         void BuildTip()
         {
             GsUI.DestroyChildren(_tip);
-            float h = 10f + 17f + 7f + 3f * 22.4f + 10f;
+            string[] lines =
+            {
+                T("· 左侧 3D 砖墙后：不可见色透视显示", "· Behind the 3D wall: hidden color"),
+                T("· 墙外：可见色并按正常遮挡绘制", "· In front of the wall: visible color"),
+                T("· 人物实时播放待机 / 行走 / 举枪动作", "· Live idle / walk / aim animation"),
+                T("· 骨骼与方框逐帧跟随 3D 关节投影", "· Skeleton & box follow 3D joints"),
+                T("· 底部按钮直接开关真实 ESP 选项", "· Bottom pills toggle real options"),
+            };
+            float h = 10f + 17f + 7f + lines.Length * 20.5f + 10f;
             _tip.sizeDelta = new Vector2(238f, h);
 
             var bd = GsUI.Img(_tip, "bd", GsTheme.WhiteA(0.08f));
@@ -443,43 +597,35 @@ namespace Gamesense.UI
 
             GsUI.Txt(_tip, "t", 12f, 10f, 214f, 17f, T("预览帮助", "Preview help"), 12f, Color.white,
                      TextAlignmentOptions.Left);
-
-            string[] lines =
-            {
-                T("· 按住 M1 移动元素", "· Hold M1 to move elements"),
-                T("· 使用 M2 编辑元素选项", "· Use M2 to edit element options"),
-                T("· 滚轮调整大小", "· Wheel to resize"),
-            };
             for (int i = 0; i < lines.Length; i++)
-                GsUI.Txt(_tip, "l" + i, 12f, 34f + i * 22.4f, 214f, 20f, lines[i], 11.5f,
+                GsUI.Txt(_tip, "l" + i, 12f, 34f + i * 20.5f, 216f, 18f, lines[i], 10.8f,
                          GsTheme.WhiteA(0.60f), TextAlignmentOptions.Left);
         }
 
-        // ---------- 管理元素面板 ----------
+        // ---------- 管理元素面板（绑定真实配置） ----------
         void BuildManage()
         {
             GsUI.DestroyChildren(_manage);
 
             float padH = 12f, padB = 14f, headH = 34f;
             float avail = W - padH * 2f;
-            const float tagFs = 12f, tagPadH = 7f, tagH = 21f, gap = 6f;
+            const float tagFs = 11.5f, tagPadH = 6f, tagH = 21f, gap = 5f;
 
-            // 先把标签流式排一遍，才知道面板要多高
             var px = new List<float>();
             var py = new List<float>();
             var porder = new List<int>();
-            var titleY = new float[3];
+            var titleY = new float[GroupCount];
             float y = 0f;
-            for (int g = 0; g < 3; g++)
+            for (int g = 0; g < GroupCount; g++)
             {
-                y += (g == 0 ? 0f : 8f);   // .em-group{margin:8px 0 6px}
+                y += (g == 0 ? 0f : 7f);
                 titleY[g] = y;
-                y += 17f + 6f;             // 组标题行 + 下间距
+                y += 16f + 5f;
                 float x = 0f;
-                for (int i = 0; i < Tags.Length; i++)
+                for (int i = 0; i < Controls.Length; i++)
                 {
-                    if (Tags[i][3][0] - '0' != g) continue;
-                    string label = T(Tags[i][2], Tags[i][1]);
+                    if (Controls[i][3][0] - '0' != g) continue;
+                    string label = T(Controls[i][2], Controls[i][1]);
                     float tw = Mathf.Max(30f, GsUI.TextW(label, tagFs) + tagPadH * 2f);
                     if (x > 0f && x + tw > avail) { x = 0f; y += tagH + gap; }
                     px.Add(x); py.Add(y); porder.Add(i);
@@ -489,7 +635,7 @@ namespace Gamesense.UI
             }
             float h = headH + y + padB;
             _manage.sizeDelta = new Vector2(W, h);
-            _manage.anchoredPosition = new Vector2(0f, -(H - h));   // bottom:0
+            _manage.anchoredPosition = new Vector2(0f, -(H - h));
 
             var bd = GsUI.Img(_manage, "bd", GsTheme.WhiteA(0.07f));
             var brt = bd.rectTransform;
@@ -519,187 +665,403 @@ namespace Gamesense.UI
             GsUI.Txt(xg, "xm", 0f, 0f, 20f, 19f, "✕", 11f, GsTheme.WhiteA(0.55f),
                      TextAlignmentOptions.Center);
 
-            // 组标题用测量阶段记下的 y，和标签保持同一套坐标，不会各自漂
-            for (int g = 0; g < 3; g++)
-                GsUI.Txt(_manage, "g" + g, padH, headH + titleY[g], avail, 17f,
-                         T(GroupTitleZh[g], GroupTitleEn[g]), 11.5f, GsTheme.WhiteA(0.40f),
+            for (int g = 0; g < GroupCount; g++)
+                GsUI.Txt(_manage, "g" + g, padH, headH + titleY[g], avail, 16f,
+                         T(GroupTitleZh[g], GroupTitleEn[g]), 11f, GsTheme.WhiteA(0.40f),
                          TextAlignmentOptions.Left);
 
             for (int k = 0; k < porder.Count; k++)
             {
                 int idx = porder[k];
-                string label = T(Tags[idx][2], Tags[idx][1]);
+                var def = Controls[idx];
+                string label = T(def[2], def[1]);
                 float tw = Mathf.Max(30f, GsUI.TextW(label, tagFs) + tagPadH * 2f);
-                string id = Tags[idx][0];
-                bool on = TagState(id);
+                string id = def[0];
+                string key = def[4];
+                bool on = CfgB(key, false);
 
                 var tag = GsUI.Panel(_manage, "tag_" + id, padH + px[k], headH + py[k], tw, tagH,
                                      on ? GsTheme.AccentA(0.58f) : GsTheme.WhiteA(0.07f), 4);
                 tag.raycastTarget = true;
                 var tholder = tag.rectTransform.parent as RectTransform;
                 var tp = tag.gameObject.AddComponent<GsPointer>();
-                string capt = id;
                 var timg = tag;
+                TextMeshProUGUI tlabel = GsUI.TxtIn(tholder, "tl", label, tagFs,
+                                                    on ? Color.white : GsTheme.WhiteA(0.36f),
+                                                    TextAlignmentOptions.Center, 0f, 0f, 0f, 0f);
+                string capt = key;
                 tp.ClickE = _ =>
                 {
-                    bool nv = !TagState(capt);
-                    TagOn[capt] = nv;
+                    bool nv = !CfgB(capt, false);
+                    SetCfgBool(capt, nv);
                     timg.color = nv ? GsTheme.AccentA(0.58f) : GsTheme.WhiteA(0.07f);
-                    RebuildMarks();
+                    if (tlabel != null) tlabel.color = nv ? Color.white : GsTheme.WhiteA(0.36f);
+                    _sig = "";
+                    RefreshIfChanged(true);
                 };
-                GsUI.TxtIn(tholder, "tl", label, tagFs, on ? Color.white : GsTheme.WhiteA(0.36f),
-                           TextAlignmentOptions.Center, 0f, 0f, 0f, 0f);
             }
 
             _manage.gameObject.SetActive(_manageOpen);
         }
 
-        // ---------- 绘制层：按开关状态重建 ----------
-        void RebuildMarks()
+        // ---------- 配置刷新 / 舞台同步 ----------
+        void Update()
         {
-            if (_marks == null) return;
-            GsUI.DestroyChildren(_marks);
+            if (!_built) return;
 
-            // 方框 .mk-box：left 28 top 44 244x318，1px 白 82%，外圈再套 1px 黑
-            if (TagState("box"))
+            if (_box == null || !_box.gameObject.activeInHierarchy) return;
+
+            if (Time.unscaledTime >= _sigNext)
             {
-                GsUI.Panel(_marks, "mkbox_o", 27f, 43f, 246f, 320f, Color.clear, 2,
-                           new Color(0f, 0f, 0f, 0.55f), 1f).raycastTarget = false;
-                GsUI.Panel(_marks, "mkbox", 28f, 44f, 244f, 318f, Color.clear, 2,
-                           GsTheme.WhiteA(0.82f), 1f).raycastTarget = false;
-            }
-
-            // 名称：居中，top 25
-            if (TagState("name"))
-                Shadow(GsUI.Txt(_marks, "mkname", 0f, 25f, W, 15f, "Ahmed", 11.5f, Color.white,
-                                TextAlignmentOptions.Center));
-
-            // 血量数字：left 8 top 26
-            if (TagState("hp"))
-                Shadow(GsUI.Txt(_marks, "mkhp", 8f, 26f, 40f, 15f, "68", 11.5f, Color.white,
-                                TextAlignmentOptions.Left));
-
-            // 血条 .mk-hpbar：left 17 top 44 3x318，底 13% 白，填充 68% 绿 + 外发光
-            if (TagState("hpbar"))
-            {
-                GsUI.Panel(_marks, "hpbg", 17f, 44f, 3f, 318f, GsTheme.WhiteA(0.13f), 1).raycastTarget = false;
-                float hh = 318f * 0.68f;
-                GsUI.Panel(_marks, "hpglow", 15.5f, 44f + 318f - hh, 6f, hh,
-                           new Color(77f / 255f, 208f / 255f, 122f / 255f, 0.30f), 2).raycastTarget = false;
-                GsUI.Panel(_marks, "hpfill", 17f, 44f + 318f - hh, 3f, hh,
-                           GsTheme.Hex("#4DD07A"), 1).raycastTarget = false;
-            }
-
-            // 弹药条 .mk-ammo：left 28 top 366 244x2，70% 白 78%
-            if (TagState("ammo"))
-            {
-                GsUI.Panel(_marks, "ammobg", 28f, 366f, 244f, 2f, GsTheme.WhiteA(0.14f), 1).raycastTarget = false;
-                GsUI.Panel(_marks, "ammo", 28f, 366f, 244f * 0.70f, 2f, GsTheme.WhiteA(0.78f), 1).raycastTarget = false;
-            }
-
-            // 骨骼：SVG viewBox 0 0 300 418
-            if (TagState("bone")) BuildSkeleton();
-
-            // 右侧标记列：right 34 top 48，只排开着的项，行高 14.3
-            float fy = FlagsTop;
-            float colW = W - FlagsRight;
-            for (int i = 0; i < Tags.Length; i++)
-            {
-                string id = Tags[i][0];
-                if (Tags[i][3][0] - '0' != 1 || !TagState(id)) continue;
-                string txt;
-                bool num = id == "delay" || id == "money";
-                if (id == "delay") txt = "42ms";
-                else if (id == "money") txt = "₽ 12.4k";
-                else txt = T(Tags[i][2], Tags[i][1]);
-                Shadow(GsUI.Txt(_marks, "fl_" + id, 0f, fy, colW, 14f, txt,
-                                num ? 10.5f : 11f, GsTheme.WhiteA(0.92f), TextAlignmentOptions.Right));
-                fy += 14.3f;
-            }
-
-            // 底部物品行：top 375，整体居中，只排开着的项，项间 6px
-            var names = new List<string>();
-            var colors = new List<Color>();
-            var widths = new List<float>();
-            if (TagState("icon")) { names.Add("\u25A0"); colors.Add(GsTheme.Hex("#E8C86A")); widths.Add(8f); }
-            if (TagState("iname")) { names.Add("Salewa"); colors.Add(Color.white); widths.Add(GsUI.TextW("Salewa", 11f)); }
-            if (TagState("nade")) { string s = T("手雷", "Nade"); names.Add(s); colors.Add(GsTheme.WhiteA(0.90f)); widths.Add(GsUI.TextW(s, 11f)); }
-            if (TagState("keycard")) { string s = T("钥匙卡", "Keycard"); names.Add(s); colors.Add(GsTheme.WhiteA(0.90f)); widths.Add(GsUI.TextW(s, 11f)); }
-
-            if (names.Count > 0)
-            {
-                float total = 0f;
-                for (int i = 0; i < widths.Count; i++) total += widths[i] + (i > 0 ? 6f : 0f);
-                float x = (W - total) * 0.5f;
-                for (int i = 0; i < names.Count; i++)
+                _sigNext = Time.unscaledTime + 0.05f;
+                var s = ReadSnap();
+                string sig = BuildSig(s);
+                if (sig != _sig)
                 {
-                    if (i > 0) x += 6f;
-                    if (names[i] == "\u25A0")
-                    {
-                        GsUI.Panel(_marks, "mkic", x, 378.5f, 7f, 7f, colors[i], 1).raycastTarget = false;
-                    }
-                    else
-                    {
-                        Shadow(GsUI.Txt(_marks, "mkt" + i, x, 375f, widths[i] + 6f, 15f, names[i],
-                                        11f, colors[i], TextAlignmentOptions.Left));
-                    }
-                    x += widths[i];
+                    _sig = sig;
+                    _s = s;
+                    ApplyStage(s);
+                    if (_manageOpen) BuildManage();
                 }
             }
-        }
 
-        // SVG 骨骼：头(椭圆) + 12 段折线 + 8 个关节圆点
-        void BuildSkeleton()
-        {
-            Color sc = new Color(198f / 255f, 140f / 255f, 108f / 255f, 0.92f);
-
-            var head = GsUI.Place(_marks, "sk_head", 150f - 20f, 108f - 24f, 40f, 48f);
-            var hi = head.gameObject.AddComponent<Image>();
-            hi.sprite = GsSprites.Ring(40, 1);
-            hi.color = sc;
-            hi.raycastTarget = false;
-
-            Seg(150f, 132f, 150f, 150f, sc);   // 颈
-            Seg(122f, 154f, 178f, 154f, sc);   // 肩
-            Seg(122f, 154f, 110f, 205f, sc);   // 左上臂
-            Seg(110f, 205f, 120f, 246f, sc);   // 左小臂
-            Seg(178f, 154f, 190f, 205f, sc);   // 右上臂
-            Seg(190f, 205f, 180f, 246f, sc);   // 右小臂
-            Seg(150f, 150f, 150f, 254f, sc);   // 脊柱
-            Seg(132f, 264f, 168f, 264f, sc);   // 骨盆
-            Seg(132f, 264f, 128f, 320f, sc);   // 左大腿
-            Seg(128f, 320f, 130f, 388f, sc);   // 左小腿
-            Seg(168f, 264f, 172f, 320f, sc);   // 右大腿
-            Seg(172f, 320f, 170f, 388f, sc);   // 右小腿
-
-            float[] jx = { 122f, 178f, 110f, 190f, 132f, 168f, 128f, 172f };
-            float[] jy = { 154f, 154f, 205f, 205f, 264f, 264f, 320f, 320f };
-            float[] jd = { 4.4f, 4.4f, 4f, 4f, 4.4f, 4.4f, 3.6f, 3.6f };
-            for (int i = 0; i < jx.Length; i++)
+            if (_stageOk && _stage3D != null)
             {
-                var d = GsUI.Place(_marks, "sk_j" + i, jx[i] - jd[i] * 0.5f, jy[i] - jd[i] * 0.5f, jd[i], jd[i]);
-                var im = d.gameObject.AddComponent<Image>();
-                im.sprite = GsSprites.Circle(Mathf.Max(3, Mathf.RoundToInt(jd[i] * 4f)));
-                im.color = sc;
-                im.raycastTarget = false;
+                _stage3D.Tick(Time.unscaledDeltaTime);
+                UpdateOverlay(_s, Time.unscaledTime);
             }
         }
 
-        // 两点之间画一条 1.2px 的线（旋转矩形，pivot 落在起点）
-        void Seg(float x1, float y1, float x2, float y2, Color c)
+        void RefreshIfChanged(bool force)
         {
-            float dx = x2 - x1, dy = y2 - y1;
-            float len = Mathf.Sqrt(dx * dx + dy * dy);
-            if (len < 0.01f) return;
-            var rt = GsUI.Place(_marks, "sk_seg", 0f, 0f, len, 1.2f);
-            rt.pivot = new Vector2(0f, 0.5f);                      // 左边缘垂直中点 = 线段起点
-            rt.anchoredPosition = new Vector2(x1, -y1);
-            // 局部 y 轴朝上，而 SVG 的 y 朝下，所以纵向分量要取负
-            rt.localRotation = Quaternion.Euler(0f, 0f, Mathf.Atan2(-dy, dx) * Mathf.Rad2Deg);
-            var im = rt.gameObject.AddComponent<Image>();
-            im.color = c;
-            im.raycastTarget = false;
+            if (!_built || _box == null || !_box.gameObject.activeInHierarchy) return;
+            var s = ReadSnap();
+            string sig = BuildSig(s);
+            if (force || sig != _sig)
+            {
+                _sig = sig;
+                _s = s;
+                ApplyStage(s);
+                if (_manageOpen) BuildManage();
+            }
         }
+
+        void ApplyStage(Snap s)
+        {
+            if (_stageOk && _stage3D != null)
+            {
+                _stage3D.SetWall(true);
+                _stage3D.ApplyChams(s.eChams, s.chVis, s.chHid, s.chStyle, s.chBright, s.chFill, s.chOutline, s.chPulse, s.chNoOccl,
+                    s.chShowVis, s.chShowHid);
+            }
+        }
+
+        // ---------- 逐帧 2D 覆盖层 ----------
+        static void Show(Graphic g, bool on)
+        {
+            if (g != null && g.gameObject.activeSelf != on) g.gameObject.SetActive(on);
+        }
+
+        static void SetRect(RectTransform rt, float x, float y, float w, float h)
+        {
+            if (rt == null) return;
+            rt.anchoredPosition = new Vector2(x, -y);
+            rt.sizeDelta = new Vector2(w, h);
+        }
+
+        static void SetSeg(Image img, Vector2 a, Vector2 b, float thick, Color c)
+        {
+            if (img == null) return;
+            if (thick <= 0.02f || c.a <= 0.004f) { Show(img, false); return; }
+            float dx = b.x - a.x, dy = b.y - a.y;
+            float len = Mathf.Sqrt(dx * dx + dy * dy);
+            if (len < 0.15f) { Show(img, false); return; }
+            Show(img, true);
+            var rt = img.rectTransform;
+            rt.anchoredPosition = new Vector2(a.x, -a.y);
+            rt.sizeDelta = new Vector2(len + thick * 0.4f, thick);
+            rt.localRotation = Quaternion.Euler(0f, 0f, Mathf.Atan2(-dy, dx) * Mathf.Rad2Deg);
+            img.color = c;
+        }
+
+        void HideAllOverlay()
+        {
+            Show(_fill, false);
+            for (int i = 0; i < _bo.Length; i++) Show(_bo[i], false);
+            for (int i = 0; i < _b2.Length; i++) Show(_b2[i], false);
+            for (int i = 0; i < _bc.Length; i++) Show(_bc[i], false);
+            for (int i = 0; i < _b3.Length; i++) Show(_b3[i], false);
+            for (int i = 0; i < _skel.Length; i++) Show(_skel[i], false);
+            for (int i = 0; i < _skelDot.Length; i++) Show(_skelDot[i], false);
+            for (int i = 0; i < _headRing.Length; i++) Show(_headRing[i], false);
+            Show(_hpBg, false); Show(_hpFill, false);
+            Show(_ammoBg, false); Show(_ammoFill, false);
+            Show(_ovName, false); Show(_ovSub, false); Show(_ovHp, false); Show(_ovGear, false);
+        }
+
+        void UpdateOverlay(Snap s, float time)
+        {
+            if (!s.pEsp) { HideAllOverlay(); return; }
+            if (_stage3D == null || !_stage3D.HasModel) { HideAllOverlay(); return; }
+
+            // 收集关节投影，求包围盒
+            _joints[0] = _stage3D.HeadTop; _joints[1] = _stage3D.Head; _joints[2] = _stage3D.Neck;
+            _joints[3] = _stage3D.Spine3; _joints[4] = _stage3D.Spine1; _joints[5] = _stage3D.Pelvis;
+            _joints[6] = _stage3D.LUpperArm; _joints[7] = _stage3D.LForearm; _joints[8] = _stage3D.LPalm;
+            _joints[9] = _stage3D.RUpperArm; _joints[10] = _stage3D.RForearm; _joints[11] = _stage3D.RPalm;
+            _joints[12] = _stage3D.LThigh; _joints[13] = _stage3D.LShin; _joints[14] = _stage3D.LFoot;
+            _joints[15] = _stage3D.RThigh; _joints[16] = _stage3D.RShin; _joints[17] = _stage3D.RFoot;
+
+            var proj = _projBuf;
+            float minX = 9999f, minY = 9999f, maxX = -9999f, maxY = -9999f;
+            for (int i = 0; i < 18; i++)
+            {
+                Vector2 p;
+                if (_joints[i] != null && _stage3D.Project(_joints[i], out p))
+                {
+                    proj[i] = p;
+                    if (p.x < minX) minX = p.x;
+                    if (p.x > maxX) maxX = p.x;
+                    if (p.y < minY) minY = p.y;
+                    if (p.y > maxY) maxY = p.y;
+                }
+                else proj[i] = new Vector2(-1000f, -1000f);
+            }
+
+            float padX = 9f, padTop = 8f, padBot = 7f;
+            float bx = Mathf.Clamp(minX - padX, 6f, W - 10f);
+            float by = Mathf.Clamp(minY - padTop, 6f, StageH - 20f);
+            float br = Mathf.Clamp(maxX + padX, bx + 12f, W - 6f);
+            float bb = Mathf.Clamp(maxY + padBot, by + 24f, StageH - 4f);
+            float bw = br - bx, bh = bb - by;
+
+            Color baseCol = s.factionCol ? ScavColor : s.boxCol;
+            Color boxCol = baseCol;
+            Color hidCol = s.visibleOnly ? baseCol : ((s.eChams && s.chShowHid) ? s.chHid : s.occlCol);
+            Color visCol = (s.eChams && s.chShowVis) ? s.chVis : baseCol;
+            float thick = Mathf.Max(1.1f, s.thick);
+
+            // ---- 方框填充 ----
+            if (s.boxOn && s.boxStyle != 0 && s.fill && s.fillOpacity > 0.5f)
+            {
+                Show(_fill, true);
+                SetRect(_fill.rectTransform, bx, by, bw, bh);
+                Color fc = boxCol; fc.a = Mathf.Clamp01(s.fillOpacity / 100f * 0.85f);
+                _fill.color = fc;
+            }
+            else Show(_fill, false);
+
+            // ---- 外描边 ----
+            if (s.boxOn && s.boxStyle != 0 && s.outline)
+            {
+                Color oc = boxCol; oc.a = 0.40f;
+                float o = 3f, t = 1.15f;
+                SetSeg(_bo[0], new Vector2(bx - o, by - o), new Vector2(br + o, by - o), t, oc);
+                SetSeg(_bo[1], new Vector2(br + o, by - o), new Vector2(br + o, bb + o), t, oc);
+                SetSeg(_bo[2], new Vector2(br + o, bb + o), new Vector2(bx - o, bb + o), t, oc);
+                SetSeg(_bo[3], new Vector2(bx - o, bb + o), new Vector2(bx - o, by - o), t, oc);
+            }
+            else for (int i = 0; i < 4; i++) Show(_bo[i], false);
+
+            // ---- 方框 ----
+            for (int i = 0; i < _b2.Length; i++) Show(_b2[i], false);
+            for (int i = 0; i < _bc.Length; i++) Show(_bc[i], false);
+            for (int i = 0; i < _b3.Length; i++) Show(_b3[i], false);
+            if (s.boxOn && s.boxStyle != 0)
+            {
+                if (s.boxStyle == 3)
+                {
+                    float cx = Mathf.Min(20f, bw * 0.30f), cy = Mathf.Min(24f, bh * 0.22f);
+                    SetSeg(_bc[0], new Vector2(bx, by), new Vector2(bx + cx, by), thick, boxCol);
+                    SetSeg(_bc[1], new Vector2(bx, by), new Vector2(bx, by + cy), thick, boxCol);
+                    SetSeg(_bc[2], new Vector2(br - cx, by), new Vector2(br, by), thick, boxCol);
+                    SetSeg(_bc[3], new Vector2(br, by), new Vector2(br, by + cy), thick, boxCol);
+                    SetSeg(_bc[4], new Vector2(bx, bb), new Vector2(bx + cx, bb), thick, boxCol);
+                    SetSeg(_bc[5], new Vector2(bx, bb - cy), new Vector2(bx, bb), thick, boxCol);
+                    SetSeg(_bc[6], new Vector2(br - cx, bb), new Vector2(br, bb), thick, boxCol);
+                    SetSeg(_bc[7], new Vector2(br, bb - cy), new Vector2(br, bb), thick, boxCol);
+                }
+                else if (s.boxStyle == 2)
+                {
+                    float dx = 9f, dy = -9f;
+                    Color bc = boxCol; bc.a *= 0.68f;
+                    float t = Mathf.Max(1f, thick * 0.9f);
+                    SetSeg(_b3[0], new Vector2(bx, by), new Vector2(br, by), t, boxCol);
+                    SetSeg(_b3[1], new Vector2(br, by), new Vector2(br, bb), t, boxCol);
+                    SetSeg(_b3[2], new Vector2(br, bb), new Vector2(bx, bb), t, boxCol);
+                    SetSeg(_b3[3], new Vector2(bx, bb), new Vector2(bx, by), t, boxCol);
+                    SetSeg(_b3[4], new Vector2(bx + dx, by + dy), new Vector2(br + dx, by + dy), t, bc);
+                    SetSeg(_b3[5], new Vector2(br + dx, by + dy), new Vector2(br + dx, bb + dy), t, bc);
+                    SetSeg(_b3[6], new Vector2(br + dx, bb + dy), new Vector2(bx + dx, bb + dy), t, bc);
+                    SetSeg(_b3[7], new Vector2(bx + dx, bb + dy), new Vector2(bx + dx, by + dy), t, bc);
+                    SetSeg(_b3[8], new Vector2(bx, by), new Vector2(bx + dx, by + dy), t, bc);
+                    SetSeg(_b3[9], new Vector2(br, by), new Vector2(br + dx, by + dy), t, bc);
+                    SetSeg(_b3[10], new Vector2(br, bb), new Vector2(br + dx, bb + dy), t, bc);
+                    SetSeg(_b3[11], new Vector2(bx, bb), new Vector2(bx + dx, bb + dy), t, bc);
+                }
+                else
+                {
+                    SetSeg(_b2[0], new Vector2(bx, by), new Vector2(br, by), thick, boxCol);
+                    SetSeg(_b2[1], new Vector2(br, by), new Vector2(br, bb), thick, boxCol);
+                    SetSeg(_b2[2], new Vector2(br, bb), new Vector2(bx, bb), thick, boxCol);
+                    SetSeg(_b2[3], new Vector2(bx, bb), new Vector2(bx, by), thick, boxCol);
+                }
+            }
+
+            // ---- 骨骼 ----
+            if (s.skelOn)
+            {
+                float st = Mathf.Max(1.15f, thick * 0.92f);
+                for (int i = 0; i < 16; i++)
+                {
+                    int ia = SkelSegA[i], ib = SkelSegB[i];
+                    Vector2 pa = proj[ia], pb = proj[ib];
+                    if (pa.x < -900f || pb.x < -900f) { Show(_skel[i], false); continue; }
+                    bool hid = false;
+                    if (!s.visibleOnly)
+                    {
+                        var ta = _joints[ia]; var tb = _joints[ib];
+                        hid = ta != null && tb != null &&
+                              GsPreviewStage.IsBehindWall(ta.position) && GsPreviewStage.IsBehindWall(tb.position);
+                    }
+                    Color sc = hid ? hidCol : visCol;
+                    sc.a = 0.94f;
+                    SetSeg(_skel[i], pa, pb, st, sc);
+                }
+                for (int i = 0; i < _skelDot.Length; i++)
+                {
+                    int ji = SkelDotIdx[i];
+                    Vector2 p = proj[ji];
+                    var tr = _joints[ji];
+                    if (p.x < -900f || tr == null) { Show(_skelDot[i], false); continue; }
+                    bool hid = !s.visibleOnly && GsPreviewStage.IsBehindWall(tr.position);
+                    Color dc = hid ? hidCol : visCol; dc.a = 0.96f;
+                    Show(_skelDot[i], true);
+                    var rt = _skelDot[i].rectTransform;
+                    rt.sizeDelta = new Vector2(3.6f, 3.6f);
+                    rt.anchoredPosition = new Vector2(p.x - 1.8f, -(p.y - 1.8f));
+                    _skelDot[i].color = dc;
+                }
+            }
+            else
+            {
+                for (int i = 0; i < _skel.Length; i++) Show(_skel[i], false);
+                for (int i = 0; i < _skelDot.Length; i++) Show(_skelDot[i], false);
+            }
+
+            // ---- 头圈 ----
+            if (s.headOn && _stage3D.Head != null && _stage3D.HeadTop != null)
+            {
+                Vector3 wc = Vector3.Lerp(_stage3D.Head.position, _stage3D.HeadTop.position, 0.55f);
+                Vector2 pc, pt;
+                if (_stage3D.ProjectPos(wc, out pc) && _stage3D.ProjectPos(_stage3D.HeadTop.position, out pt))
+                {
+                    float rad = Mathf.Clamp(Vector2.Distance(pc, pt) * 1.06f, 5f, 26f);
+                    bool hid = !s.visibleOnly && GsPreviewStage.IsBehindWall(wc);
+                    Color hc = hid ? hidCol : visCol; hc.a = 0.95f;
+                    float ht = Mathf.Max(1.1f, thick * 0.85f);
+                    for (int i = 0; i < 12; i++)
+                    {
+                        float a0 = i * (Mathf.PI * 2f / 12f);
+                        float a1 = (i + 1) * (Mathf.PI * 2f / 12f);
+                        Vector2 p0 = new Vector2(pc.x + Mathf.Cos(a0) * rad, pc.y + Mathf.Sin(a0) * rad);
+                        Vector2 p1 = new Vector2(pc.x + Mathf.Cos(a1) * rad, pc.y + Mathf.Sin(a1) * rad);
+                        SetSeg(_headRing[i], p0, p1, ht, hc);
+                    }
+                }
+                else for (int i = 0; i < 12; i++) Show(_headRing[i], false);
+            }
+            else for (int i = 0; i < 12; i++) Show(_headRing[i], false);
+
+            // ---- 血条 ----
+            if (s.hpOn)
+            {
+                Show(_hpBg, true); Show(_hpFill, true);
+                float hx = bx - 9f;
+                SetRect(_hpBg.rectTransform, hx, by, 2.8f, bh);
+                float hh = bh * DemoHpRatio;
+                SetRect(_hpFill.rectTransform, hx, by + bh - hh, 2.8f, hh);
+                Color hc = DemoHpRatio <= 0.30f ? new Color(0.96f, 0.32f, 0.32f, 1f)
+                         : DemoHpRatio <= 0.60f ? new Color(0.98f, 0.80f, 0.28f, 1f)
+                         : new Color(0.34f, 0.92f, 0.50f, 1f);
+                _hpFill.color = hc;
+            }
+            else { Show(_hpBg, false); Show(_hpFill, false); }
+
+            // ---- 血量数字 ----
+            if (s.hpNumOn)
+            {
+                Show(_ovHp, true);
+                float hx = bx - 9f - 32f;
+                SetRect(_ovHp.rectTransform, hx, by + bh * 0.5f - 8f, 30f, 16f);
+                _ovHp.fontSize = Mathf.Clamp(s.font - 1f, 8f, 16f);
+                _ovHp.color = boxCol;
+                _ovHp.text = ((int)(DemoHpRatio * 100f)).ToString();
+            }
+            else Show(_ovHp, false);
+
+            // ---- 名称 / 阵营 ----
+            var topParts = new List<string>(2);
+            if (s.roleOn) topParts.Add("[SCAV]");
+            if (s.nameOn) topParts.Add("Ahmed");
+            if (topParts.Count > 0)
+            {
+                Show(_ovName, true);
+                SetRect(_ovName.rectTransform, bx - 46f, by - 18f, bw + 92f, 16f);
+                _ovName.fontSize = Mathf.Clamp(s.font - 0.5f, 9f, 16f);
+                _ovName.color = boxCol;
+                _ovName.text = string.Join(" ", topParts.ToArray());
+            }
+            else Show(_ovName, false);
+
+            // ---- 弹药条 ----
+            if (s.ammoBarOn)
+            {
+                Show(_ammoBg, true); Show(_ammoFill, true);
+                float ay = bb + 3f;
+                SetRect(_ammoBg.rectTransform, bx, ay, bw, 2f);
+                SetRect(_ammoFill.rectTransform, bx, ay, bw * 0.72f, 2f);
+                _ammoBg.color = new Color(1f, 1f, 1f, 0.16f);
+                Color ac = boxCol; ac.a = 0.82f;
+                _ammoFill.color = ac;
+            }
+            else { Show(_ammoBg, false); Show(_ammoFill, false); }
+
+            // ---- 底部：距离 / 武器 ----
+            var subParts = new List<string>(2);
+            if (s.distOn) subParts.Add("12m");
+            if (s.weaponOn) subParts.Add("AK-74M");
+            if (subParts.Count > 0)
+            {
+                Show(_ovSub, true);
+                SetRect(_ovSub.rectTransform, bx - 50f, bb + 8f, bw + 100f, 15f);
+                _ovSub.fontSize = Mathf.Clamp(s.font - 1.5f, 8.5f, 15f);
+                _ovSub.color = boxCol;
+                _ovSub.text = string.Join(" · ", subParts.ToArray());
+            }
+            else Show(_ovSub, false);
+
+            // ---- 护甲 / 头盔（框右侧紧凑两行） ----
+            if ((s.armorOn || s.helmetOn) && bx + bw + 40f <= W)
+            {
+                string line = "";
+                if (s.armorOn) line += T("甲4 85%", "A4 85%");
+                if (s.helmetOn) line += (line.Length > 0 ? "\n" : "") + T("盔3 64%", "H3 64%");
+                if (line.Length > 0)
+                {
+                    Show(_ovGear, true);
+                    float gx = br + 5f;
+                    SetRect(_ovGear.rectTransform, gx, by + 2f, Mathf.Max(26f, W - gx - 3f), 28f);
+                    _ovGear.fontSize = Mathf.Clamp(s.font - 2f, 8f, 12f);
+                    _ovGear.color = boxCol;
+                    _ovGear.text = line;
+                }
+                else Show(_ovGear, false);
+            }
+            else Show(_ovGear, false);
+        }
+
+        readonly Vector2[] _projBuf = new Vector2[18];
 
         static void Shadow(TextMeshProUGUI tx)
         {
@@ -711,17 +1073,17 @@ namespace Gamesense.UI
             m.SetColor(ShaderUtilities.ID_OutlineColor, new Color(0f, 0f, 0f, 0.95f));
         }
 
-        // ---------- 浮层开关（同一时刻只开一个） ----------
+        // ---------- 浮层开关 ----------
         void Toggle(ref bool flag, RectTransform layer, string which)
         {
             bool willOpen = !flag;
-            _popOpen = _tipOpen = _manageOpen = false;
-            if (_pop != null) _pop.gameObject.SetActive(false);
+            _tipOpen = _manageOpen = false;
             if (_tip != null) _tip.gameObject.SetActive(false);
             if (_manage != null) _manage.gameObject.SetActive(false);
             if (!willOpen) return;
 
             flag = true;
+            if (which == "manage") BuildManage();
             layer.gameObject.SetActive(true);
             layer.SetAsLastSibling();
 
@@ -730,8 +1092,7 @@ namespace Gamesense.UI
             cg.alpha = 0f;
 
             var rt = layer;
-            Vector2 end = rt.anchoredPosition;                     // manage 是 bottom:0 已经对好
-            // .esp-pop / .esp-tip 从 -7px 落下，.esp-manage 从 +16px 升起（局部 y 朝上，升起=起始 y 更大）
+            Vector2 end = rt.anchoredPosition;
             float from = which == "manage" ? 16f : -7f;
             GsTween.Run("esp_" + which, 0f, 1f, which == "manage" ? 0.19f : 0.17f, t =>
             {

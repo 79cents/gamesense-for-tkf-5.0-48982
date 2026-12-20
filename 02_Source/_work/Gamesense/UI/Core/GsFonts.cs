@@ -32,8 +32,10 @@ namespace Gamesense.UI
         /// <summary>字体来源，日志用。</summary>
         public static string Source { get; private set; }
 
-        const int SamplingSize = 64;
-        const int AtlasSize = 1024;
+        // 48 采样对界面字号（9~22）已经足够清晰；2048 图集 + 多图集支持避免中文用满后
+        // 掉进 TMP 全局 fallback（那里挂着坏的 SimSun 资产，字会变成宋体并狂刷警告）。
+        const int SamplingSize = 48;
+        const int AtlasSize = 2048;
 
         static readonly string[] CjkFiles =
         {
@@ -72,6 +74,7 @@ namespace Gamesense.UI
                             cjk.fallbackFontAssetTable.Add(sym);
                     }
                     _main = cjk;
+                    Prewarm(cjk);
                     return _main;
                 }
 
@@ -168,6 +171,40 @@ namespace Gamesense.UI
             return null;
         }
 
+        // 预先把 schema 与少量代码内写死文案的字符加入图集：
+        // 避免第一次显示某段文字时才现场补字（多图集切换瞬间掉到坏 fallback 的风险）。
+        static void Prewarm(TMP_FontAsset fa)
+        {
+            if (fa == null) return;
+            try
+            {
+                string schema = GsRes.Text("ui_schema.json") ?? "";
+                const string extra =
+                    "交互式 ESP 预览 墙后 头部 上胸 胸 下胸 腹 骨盆 右臂 左臂 右大腿 左大腿 右脚 左脚";
+                var seen = new System.Collections.Generic.HashSet<char>();
+                var sb = new System.Text.StringBuilder(schema.Length + extra.Length);
+                for (int pass = 0; pass < 2; pass++)
+                {
+                    string src = pass == 0 ? schema : extra;
+                    for (int i = 0; i < src.Length; i++)
+                    {
+                        char c = src[i];
+                        if (c < 0x20 || c == 0x7F) continue;
+                        if (seen.Add(c)) sb.Append(c);
+                    }
+                }
+                string s = sb.ToString();
+                string missing;
+                bool ok = fa.TryAddCharacters(s, out missing, false);
+                Debug.Log("[Gamesense] 字体预热：" + s.Length + " 个字符，结果=" + ok +
+                          "，缺字=" + (missing != null ? missing.Length : 0));
+            }
+            catch (System.Exception e)
+            {
+                Debug.LogWarning("[Gamesense] 字体预热失败：" + e.Message);
+            }
+        }
+
         /// <summary>
         /// 从字体文件建动态资产。两种 render mode 各试一次 —— 它们内部走的
         /// TextCore native 路径不完全相同，一个被裁剪不代表另一个也不行。
@@ -182,10 +219,12 @@ namespace Gamesense.UI
                 try
                 {
                     var fa = TMP_FontAsset.CreateFontAsset(
-                        path, 0, sampling, padding, modes[i], atlas, atlas);
+                        path, 0, sampling, padding, modes[i], atlas, atlas,
+                        AtlasPopulationMode.Dynamic, true);
 
                     if (fa == null) continue;
                     fa.atlasPopulationMode = AtlasPopulationMode.Dynamic;
+                    try { fa.isMultiAtlasTexturesEnabled = true; } catch { }
                     fa.name = "Gs_" + System.IO.Path.GetFileNameWithoutExtension(path);
                     Debug.Log("[Gamesense] 字体已建：" + path + "（" + modes[i] + "）");
                     return fa;

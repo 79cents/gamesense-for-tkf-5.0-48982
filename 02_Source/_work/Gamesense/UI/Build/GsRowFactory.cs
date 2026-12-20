@@ -240,8 +240,20 @@ namespace Gamesense.UI
                 {
                     right -= GsTheme.DotSize;
                     Color c = GsTheme.Accent;
-                    GsTheme.TryHex(r.Bg, out c);
-                    GsMisc.Dot(rt, right, cy, c, () => onChanged?.Invoke(r));
+                    string hex0 = !string.IsNullOrEmpty(r.Col) ? r.Col : "#4DA3FF";
+                    GsTheme.TryHex(hex0, out c);
+                    Image dotImg = null;
+                    dotImg = GsMisc.Dot(rt, right, cy, c, () =>
+                    {
+                        GsColorPop.Show(r.Col, hex =>
+                        {
+                            r.Col = hex;
+                            Color nc;
+                            if (dotImg != null && GsTheme.TryHex(hex, out nc)) dotImg.color = nc;
+                            GsAutoSave.Mark();
+                            onChanged?.Invoke(r);
+                        });
+                    });
                     right -= gap;
                     break;
                 }
@@ -329,8 +341,11 @@ namespace Gamesense.UI
             {
                 right -= GsTheme.GearSize;
                 var rr = r;
-                GsMisc.Gear(rt, right, cy, () =>
+                RectTransform gAnchor = null;
+                gAnchor = GsMisc.Gear(rt, right, cy, () =>
                 {
+                    // 弹层贴着齿轮按钮弹出（NL 同款），不是跟着鼠标乱飘
+                    GsGearPop.NextAnchor = gAnchor;
                     // 轴行：齿轮和右侧 › 打开同一个轴配置窗
                     if (!string.IsNullOrEmpty(rr.Axis)) onAxis?.Invoke(rr);
                     else onGear?.Invoke(rr);

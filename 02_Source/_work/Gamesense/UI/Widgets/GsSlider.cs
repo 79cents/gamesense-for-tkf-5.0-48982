@@ -18,6 +18,8 @@ namespace Gamesense.UI
         RectTransform _trackRt, _fillRt, _dotRt;
         Image _fill, _dot;
         TextMeshProUGUI _valTxt;
+        TMP_InputField _valIn;
+        bool _pendingSelectAll;
         float _prevVal;
         float _sentVal;
         bool _edgeHit;
@@ -83,13 +85,68 @@ namespace Gamesense.UI
             s._dot = dot;
             s._dotRt = drt;
 
-            // 数值框
+            // 数值框：可点击直接输入数字（回车或点别处提交），单位作为后缀保留显示
             var vbox = GsUI.Panel(rt, "val", sliderW + gap, (rowH - 23f) * 0.5f,
                                   valW, 23f, GsTheme.Field, 4, GsTheme.Border, 1f);
             var vrt = vbox.rectTransform.parent as RectTransform;
-            var vtxt = GsUI.TxtIn(vrt, "txt", "", GsTheme.FsSliderVal, GsTheme.Text, TextAlignmentOptions.Center);
-            s._valTxt = vtxt;
+            float unitPad = string.IsNullOrEmpty(s.Unit) ? 0f
+                : Mathf.Clamp(3f + s.Unit.Length * 5f, 6f, Mathf.Max(6f, valW - 18f));
+            if (!string.IsNullOrEmpty(s.Unit))
+            {
+                var ut = GsUI.TxtIn(vrt, "unit", s.Unit, 9.5f, GsTheme.TextSoft,
+                                     TextAlignmentOptions.Right, 0f, 0f, 4f, 0f);
+                ut.raycastTarget = false;
+            }
 
+            var inRt = GsUI.Fill(vrt, "input", 1f, 1f, unitPad, 1f);
+            var inBg = inRt.gameObject.AddComponent<Image>();
+            inBg.color = new Color(0f, 0f, 0f, 0.001f);
+            inBg.raycastTarget = true;
+
+            var areaRt = GsUI.Fill(inRt, "textArea", 0f, 0f, 0f, 0f);
+            areaRt.gameObject.AddComponent<RectMask2D>();
+
+            var txRt = GsUI.Fill(areaRt, "text", 0f, 0f, 0f, 0f);
+            var tx = txRt.gameObject.AddComponent<TextMeshProUGUI>();
+            tx.font = GsFonts.Main;
+            tx.fontSize = GsTheme.FsSliderVal;
+            tx.color = GsTheme.Text;
+            tx.alignment = TextAlignmentOptions.Center;
+            tx.raycastTarget = true;
+            tx.richText = false;
+            tx.enableWordWrapping = false;
+            tx.overflowMode = TextOverflowModes.Overflow;
+            tx.text = "";
+
+            var ph = GsUI.TxtIn(areaRt, "ph", "", GsTheme.FsSliderVal, GsTheme.TextDisabled,
+                                 TextAlignmentOptions.Center);
+            ph.raycastTarget = false;
+
+            // 关键：AddComponent 前先关掉，配好字段再打开，避免 TMP_InputField 在 OnEnable 里撞空引用
+            inRt.gameObject.SetActive(false);
+            var inf = inRt.gameObject.AddComponent<TMP_InputField>();
+            inf.textViewport = areaRt;
+            inf.textComponent = tx;
+            inf.placeholder = ph;
+            inf.fontAsset = GsFonts.Main;
+            inf.caretWidth = 1;
+            inf.customCaretColor = true;
+            inf.caretColor = GsTheme.Accent;
+            inf.selectionColor = new Color(GsTheme.Accent.r, GsTheme.Accent.g, GsTheme.Accent.b, 0.28f);
+            inf.contentType = IsInt(s.Min, s.Max) ? TMP_InputField.ContentType.IntegerNumber
+                                              : TMP_InputField.ContentType.DecimalNumber;
+            inf.lineType = TMP_InputField.LineType.SingleLine;
+            var self = s;
+            inf.onSelect.AddListener(_ =>
+            {
+                self._pendingSelectAll = true;
+                self._prevVal = self.Val;
+            });
+            inf.onEndEdit.AddListener(txt => self.CommitInput(txt));
+            inRt.gameObject.SetActive(true);
+
+            s._valIn = inf;
+            s._valTxt = tx;
             s._prevVal = s.Val;
             s._sentVal = s.Val;
             s.ApplyVisual(s.Val, false);
@@ -192,9 +249,63 @@ namespace Gamesense.UI
                 _dotRt.anchoredPosition = new Vector2(targetW, 0f);
             }
 
-            if (_valTxt != null)
-                _valTxt.text = Fmt(v) + Unit;
+            if (_valTxt != null && !(_valIn != null && _valIn.isFocused))
+            {
+                if (_valIn != null) _valIn.SetTextWithoutNotify(Fmt(v));
+                else _valTxt.text = Fmt(v) + Unit;
+            }
             _prevVal = v;
+        }
+
+        void Update()
+        {
+            // 点进数值框后下一帧全选，直接敲数字即可覆盖旧值
+            if (_pendingSelectAll && _valIn != null)
+            {
+                if (_valIn.isFocused)
+                {
+                    _pendingSelectAll = false;
+                    string t = _valIn.text ?? "";
+                    _valIn.selectionAnchorPosition = 0;
+                    _valIn.selectionFocusPosition = t.Length;
+                    _valIn.caretPosition = t.Length;
+                }
+                else if (Time.frameCount % 30 == 0) _pendingSelectAll = false;
+            }
+        }
+
+        void SetValText(string raw)
+        {
+            if (_valIn != null) _valIn.SetTextWithoutNotify(raw ?? "");
+            else if (_valTxt != null) _valTxt.text = (raw ?? "") + Unit;
+        }
+
+        /// <summary>手动输入提交：解析数字、取整、夹到 [Min,Max]，越界闪红提示并写回。</summary>
+        void CommitInput(string raw)
+        {
+            string t = (raw ?? "").Trim().Replace(",", ".");
+            if (t.EndsWith(".", StringComparison.Ordinal)) t = t.Substring(0, t.Length - 1);
+            float v;
+            if (string.IsNullOrEmpty(t) ||
+                !float.TryParse(t, System.Globalization.NumberStyles.Float,
+                                System.Globalization.CultureInfo.InvariantCulture, out v) ||
+                float.IsNaN(v) || float.IsInfinity(v))
+            {
+                SetValText(Fmt(Val));
+                return;
+            }
+            bool clamped = false, upper = false;
+            if (v < Min) { v = Min; clamped = true; upper = false; }
+            else if (v > Max) { v = Max; clamped = true; upper = true; }
+            if (IsInt(Min, Max)) v = Mathf.Round(v);
+            v = Mathf.Clamp(v, Min, Max);
+            _prevVal = v;
+            Val = v;
+            _sentVal = v;
+            ApplyVisual(v, false);
+            SetValText(Fmt(v));
+            Changed?.Invoke(v);
+            if (clamped) FlashClamp(upper);
         }
 
         public static string Fmt(float v, float lo = 1f, float hi = 100f)

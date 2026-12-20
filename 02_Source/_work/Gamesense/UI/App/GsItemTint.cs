@@ -337,6 +337,55 @@ namespace Gamesense.UI
             return TemplatePrice(item, tid);
         }
 
+        /// <summary>
+        /// 供 ESP 战利品显示：整件价值 = 本体模板价 + 组合物品内已安装配件/插板/弹匣等全部附加价值。
+        /// 与物品背景分档时的 full 口径一致，单件不乘堆叠数。
+        /// </summary>
+        public static double ItemFullPrice(Item item)
+        {
+            if (item == null) return 0.0;
+            if (_prices.Count == 0 && Time.unscaledTime >= _nextFetchAt) FetchPrices();
+            string tid = null;
+            try { tid = item.StringTemplateId; } catch { }
+            double full = TemplatePrice(item, tid);
+            try
+            {
+                var comp = item as CompoundItem;
+                if (comp != null)
+                {
+                    double extra = 0.0;
+                    int parts = 0, nodes = 0;
+                    SumContainerItems(comp, 1, ref extra, ref parts, ref nodes);
+                    full += extra;
+                }
+            }
+            catch { }
+            return full;
+        }
+
+        /// <summary>
+        /// 供 ESP 战利品标记复用同一套分档规则（子弹按穿深，其余按单格价），
+        /// 不依赖"物品背景"开关是否打开。返回 -1 表示无价格/无法分档。
+        /// </summary>
+        public static int EspTier(Item item, out bool banned)
+        {
+            banned = false;
+            if (item == null) return -1;
+            try { EnsureCache(); } catch { }
+            try { banned = IsFleaBanned(item); } catch { banned = false; }
+            string tid = null;
+            try { tid = item.StringTemplateId; } catch { }
+            try { return GetTier(item, tid); } catch { return -1; }
+        }
+
+        /// <summary>ESP 档位颜色：与物品背景同一份 6 档色板（跟随配置）。</summary>
+        public static Color EspTierColor(int tier)
+        {
+            try { EnsureCache(); } catch { }
+            if (tier >= 0 && tier < 6) return _cols[tier];
+            return new Color(0.89f, 0.89f, 0.89f, 1f);
+        }
+
         static double ChildUnitPrice(Item item)
         {
             if (item == null) return 0.0;

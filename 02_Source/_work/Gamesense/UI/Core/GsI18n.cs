@@ -28,6 +28,7 @@ namespace Gamesense.UI
             { "Vision", "视觉" },
             { "Crosshair", "准星" },
             { "Misc", "杂项" },
+            { "Scripts", "JS 加载器" },
             { "Configs", "配置" },
             { "Settings", "设置" },
             { "Language", "语言" },

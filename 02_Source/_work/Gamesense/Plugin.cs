@@ -21,7 +21,7 @@ namespace Gamesense
     {
         public const string Guid = "com.gamesense.tarkov";
         public const string Author = "79c1nt";
-        public const string Version = "0.4.8";
+        public const string Version = "0.4.9";
 
         public static ManualLogSource LogSource;
 
@@ -135,9 +135,16 @@ namespace Gamesense
             try { Gamesense.UI.GsFlea.Install(_harmony); }
             catch (System.Exception e) { LogSource.LogWarning("[Gamesense] 跳蚤快捷上架挂载异常：" + e.Message); }
 
-            // 视觉：FOV 覆盖 + 第三人称（第三人称不需要补丁，走相机组件）
+            // 视觉：FOV 覆盖（第三人称不需要补丁，走相机组件）
             try { Gamesense.UI.GsVisual.Install(_harmony); }
             catch (System.Exception e) { LogSource.LogWarning("[Gamesense] 视觉 FOV 挂载异常：" + e.Message); }
+
+            // 视觉环境：客户端时间 / 天气雾效 / 天空亮度 / 后处理
+            try { Gamesense.UI.GsEnv.Install(_harmony); }
+            catch (System.Exception e) { LogSource.LogWarning("[Gamesense] 视觉环境挂载异常：" + e.Message); }
+
+            // 启动即预加载模型/后处理 Shader bundle，进战局无需等待
+            try { Gamesense.UI.GsChams.Init(); } catch { }
 
             // 搜索增强：尸体自动搜索 + 搜索时右键菜单
             try { Gamesense.UI.GsSearchEnh.Install(_harmony); }

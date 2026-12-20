@@ -15,6 +15,7 @@ namespace Gamesense.UI
         RectTransform _box, _mask;
         CanvasGroup _cg;
         int _session;
+        public static RectTransform NextAnchor;   // 最近一次点击的齿轮按钮，Show 时用来定位弹层
 
         public static GsGearPop Inst
         {
@@ -58,8 +59,12 @@ namespace Gamesense.UI
             g._box.SetAsLastSibling();
             GsUI.DestroyChildren(g._box);
 
-            float pad = 6f, rowH = 30f;
-            float w = 280f;
+            var anchor = NextAnchor;
+            NextAnchor = null;
+            if (key == "itemTint") { BuildItemTint(g, specs, anchor); return; }
+
+            float pad = 8f, rowH = 31f;
+            float w = 260f;
             float h = pad * 2f + specs.Count * rowH;
             g._box.sizeDelta = new Vector2(w, h);
             g._box.anchorMin = g._box.anchorMax = new Vector2(0f, 1f);
@@ -86,11 +91,11 @@ namespace Gamesense.UI
                 var bound = GsVars.Get(sp.K);
                 var row = GsUI.Place(g._box, "r" + i, pad, pad + i * rowH, innerW, rowH);
                 string label = GsI18n.T(sp.K, sp.K);
-                var lab = GsUI.TxtIn(row, "l", label, 12.5f, GsTheme.Text, TextAlignmentOptions.Left,
+                var lab = GsUI.TxtIn(row, "l", label, 13f, GsTheme.TextSoft, TextAlignmentOptions.Left,
                                      0f, 0f, 0f, 0f);
                 var lrt = lab.rectTransform;
                 lrt.anchorMin = new Vector2(0f, 0f); lrt.anchorMax = new Vector2(0f, 1f);
-                lrt.offsetMin = new Vector2(0f, 0f); lrt.offsetMax = new Vector2(120f, 0f);
+                lrt.offsetMin = new Vector2(0f, 0f); lrt.offsetMax = new Vector2(96f, 0f);
                 float cy = rowH * 0.5f;
                 float right = innerW;
 
@@ -123,8 +128,17 @@ namespace Gamesense.UI
                             sp.V = bound.Col;
                         if (sp.Sw)
                         {
+                            // 行内开关可绑定到隐藏 Switch 行（swk），初值/修改都读写那一行，随 cfg 存取
+                            var swRow = !string.IsNullOrEmpty(sp.SwKey) ? GsVars.Get(sp.SwKey) : null;
+                            bool swInit = swRow != null ? swRow.On : sp.On;
                             right -= GsTheme.SwitchW;
-                            GsSwitch.Create(row, right, cy - GsTheme.SwitchH * 0.5f, sp.On, v => { sp.On = v; GsAutoSave.Mark(); });
+                            GsSwitch.Create(row, right, cy - GsTheme.SwitchH * 0.5f, swInit,
+                                v =>
+                                {
+                                    sp.On = v;
+                                    if (swRow != null) { swRow.On = v; swRow.Value = v; }
+                                    GsAutoSave.Mark();
+                                });
                             right -= 7f;
                         }
                         if (!string.IsNullOrEmpty(sp.V2))
@@ -269,27 +283,46 @@ namespace Gamesense.UI
                 }
             }
 
-            // 定位：贴光标右下 4px，越界就翻到光标另一侧 / 夹回屏幕内。
-            // 尺寸统一走 GsUI.CanvasSize（Overlay 下等于屏幕像素），将来画布加减缩放这里不用跟着改。
-            var mouse = Input.mousePosition;
+            PlaceGearPop(g, w, h, anchor);
+        }
+
+        /// <summary>定位 + 弹入动画：贴齿轮按钮右侧，右边放不下翻到左侧；纵向与按钮顶部对齐并夹回屏内。</summary>
+        static void PlaceGearPop(GsGearPop g, float w, float h, RectTransform anchor)
+        {
             var cv = GsUI.CanvasSize((RectTransform)g._box.parent);
             float s = GsUI.ScaleOf(g._box.parent);      // 菜单缩放：本地尺寸 → 屏幕像素
             float ws = w * s, hs = h * s;
 
-            float x = mouse.x + 4f;
-            if (x + ws > cv.x - 4f) x = mouse.x - ws - 4f;      // 右边放不下，翻到光标左侧
-            x = Mathf.Clamp(x, 4f, Mathf.Max(4f, cv.x - ws - 4f));
+            float x, y;
+            if (anchor != null)
+            {
+                Vector2 aTop = RectTransformUtility.WorldToScreenPoint(null, anchor.TransformPoint(new Vector3(0.5f, 1f, 0f)));
+                float aL = RectTransformUtility.WorldToScreenPoint(null, anchor.TransformPoint(new Vector3(0f, 0.5f, 0f))).x;
+                float aR = RectTransformUtility.WorldToScreenPoint(null, anchor.TransformPoint(new Vector3(1f, 0.5f, 0f))).x;
+                float gapPx = 6f * s;
+                x = aR + gapPx;
+                if (x + ws > cv.x - 4f) x = aL - ws - gapPx;
+                x = Mathf.Clamp(x, 4f, Mathf.Max(4f, cv.x - ws - 4f));
+                y = aTop.y + 6f;
+                y = Mathf.Clamp(y, Mathf.Min(hs + 4f, cv.y - 4f), Mathf.Max(4f, cv.y - 4f));
+            }
+            else
+            {
+                var mouse = Input.mousePosition;
+                x = mouse.x + 4f;
+                if (x + ws > cv.x - 4f) x = mouse.x - ws - 4f;
+                x = Mathf.Clamp(x, 4f, Mathf.Max(4f, cv.x - ws - 4f));
 
-            float y = mouse.y - 4f;                             // 顶边贴光标上 4px，向下展开
-            if (y - hs < 4f) y = hs + 4f;                       // 下方放不下，抬到屏幕底上方
-            float yMin = Mathf.Min(hs + 4f, cv.y - 4f);
-            float yMax = Mathf.Max(4f, cv.y - 4f);
-            y = Mathf.Clamp(y, Mathf.Min(yMin, yMax), yMax);
+                y = mouse.y - 4f;
+                if (y - hs < 4f) y = hs + 4f;
+                float yMin0 = Mathf.Min(hs + 4f, cv.y - 4f);
+                float yMax0 = Mathf.Max(4f, cv.y - 4f);
+                y = Mathf.Clamp(y, Mathf.Min(yMin0, yMax0), yMax0);
+            }
 
             g._box.position = new Vector3(x, y, 0f);
 
             g._cg.alpha = 0f;
-            // popIn：淡入 + 从上方 4px 落下，和下拉弹层同一套
             var gBase = g._box.localPosition;
             GsTween.Run("gear_in", 0f, 1f, GsTheme.TPopIn, t =>
             {
@@ -299,6 +332,216 @@ namespace Gamesense.UI
             {
                 if (g._box != null) g._box.localPosition = gBase;
             });
+        }
+
+        static GearSpec FindSpec(List<GearSpec> specs, string k)
+        {
+            for (int i = 0; i < specs.Count; i++)
+                if (specs[i].K == k) return specs[i];
+            return null;
+        }
+
+        /// <summary>物品背景分档着色专用布局：档位颜色 3×2、不透明度、价格/穿深档线双列、黑名单开关与禁售色并排。</summary>
+        static void BuildItemTint(GsGearPop g, List<GearSpec> specs, RectTransform anchor)
+        {
+            float pad = 10f, w = 460f, innerW = w - pad * 2f;
+            g._box.anchorMin = g._box.anchorMax = new Vector2(0f, 1f);
+            g._box.pivot = new Vector2(0f, 1f);
+
+            var bd = GsUI.Img(g._box, "bd", GsTheme.PopupBorder);
+            var brt = bd.rectTransform;
+            brt.anchorMin = Vector2.zero; brt.anchorMax = Vector2.one;
+            brt.offsetMin = Vector2.zero; brt.offsetMax = Vector2.zero;
+            bd.sprite = GsSprites.RoundRect(6); bd.type = Image.Type.Sliced;
+
+            var bg = GsUI.Img(g._box, "bg", GsTheme.PopupBg);
+            var grt = bg.rectTransform;
+            grt.anchorMin = Vector2.zero; grt.anchorMax = Vector2.one;
+            grt.offsetMin = new Vector2(1, 1); grt.offsetMax = new Vector2(-1, -1);
+            bg.sprite = GsSprites.RoundRect(5); bg.type = Image.Type.Sliced;
+            bg.raycastTarget = true;
+
+            float y = pad;
+            AddSectionHeader(g._box, "secChip", pad, y, innerW, "档位配色");
+            y += 20f;
+
+            const float cgap = 8f, chipH = 27f;
+            float cellW = (innerW - cgap * 2f) / 3f;
+            for (int i = 0; i < 6; i++)
+            {
+                var sp = FindSpec(specs, "ibC" + (i + 1));
+                if (sp == null) continue;
+                float cx = pad + (i % 3) * (cellW + cgap);
+                float cy = y + (i / 3) * (chipH + 3f);
+                var cell = GsUI.Place(g._box, "ic" + i, cx, cy, cellW, chipH);
+                BuildGearControl(cell, sp, GsVars.Get(sp.K), cellW, chipH, cellW - GsTheme.DotSize - 8f);
+            }
+            y += chipH * 2f + 3f + 8f;
+            AddDivider(g._box, "sep0", pad, y, innerW);
+            y += 9f;
+
+            var alpha = FindSpec(specs, "ibAlpha");
+            if (alpha != null)
+            {
+                var r = GsUI.Place(g._box, "rAlpha", pad, y, innerW, 29f);
+                BuildGearControl(r, alpha, GsVars.Get(alpha.K), innerW, 29f, 96f);
+                y += 29f + 7f;
+            }
+            AddDivider(g._box, "sep1", pad, y, innerW);
+            y += 9f;
+
+            const float colGap = 10f;
+            float colW = (innerW - colGap) / 2f;
+            AddSectionHeader(g._box, "secPrice", pad, y, colW, "价格档线");
+            AddSectionHeader(g._box, "secPen", pad + colW + colGap, y, colW, "穿深档线");
+            y += 19f;
+            const float lineH = 29f;
+            for (int i = 0; i < 5; i++)
+            {
+                var spP = FindSpec(specs, "ibP" + (i + 1));
+                var spN = FindSpec(specs, "ibN" + (i + 1));
+                string shortLabel = "第 " + (i + 1) + " 档";
+                if (spP != null)
+                {
+                    var r = GsUI.Place(g._box, "rP" + i, pad, y, colW, lineH);
+                    BuildGearControl(r, spP, GsVars.Get(spP.K), colW, lineH, colW - 143f - 6f, shortLabel);
+                }
+                if (spN != null)
+                {
+                    var r = GsUI.Place(g._box, "rN" + i, pad + colW + colGap, y, colW, lineH);
+                    BuildGearControl(r, spN, GsVars.Get(spN.K), colW, lineH, colW - 143f - 6f, shortLabel);
+                }
+                y += lineH;
+            }
+            y += 6f;
+            AddDivider(g._box, "sep2", pad, y, innerW);
+            y += 9f;
+
+            var ban = FindSpec(specs, "ibBan");
+            if (ban != null)
+            {
+                var r = GsUI.Place(g._box, "rBan", pad, y, colW, lineH);
+                BuildGearControl(r, ban, GsVars.Get(ban.K), colW, lineH, colW - GsTheme.SwitchW - 8f);
+            }
+            var banCol = FindSpec(specs, "ibBanCol");
+            if (banCol != null)
+            {
+                var r = GsUI.Place(g._box, "rBanCol", pad + colW + colGap, y, colW, lineH);
+                BuildGearControl(r, banCol, GsVars.Get(banCol.K), colW, lineH, colW - GsTheme.DotSize - 8f);
+            }
+            y += lineH;
+
+            float h = y + pad;
+            g._box.sizeDelta = new Vector2(w, h);
+            PlaceGearPop(g, w, h, anchor);
+        }
+
+        static void AddSectionHeader(RectTransform box, string name, float x, float y, float w, string text)
+        {
+            GsUI.Panel(box, name + "b", x, y + 3f, 3f, 11f, GsTheme.Accent, 1);
+            var tx = GsUI.Txt(box, name, x + 8f, y, w - 8f, 17f, text, 11.5f, GsTheme.TextSoft, TextAlignmentOptions.Left);
+            tx.fontStyle = FontStyles.Bold;
+        }
+
+        static void AddDivider(RectTransform box, string name, float x, float y, float w)
+        {
+            GsUI.Panel(box, name, x, y, w, 1f, new Color(1f, 1f, 1f, 0.07f), 0);
+        }
+
+        /// <summary>单行齿轮控件：标签 + 右侧控件（开关/色点/滑条/下拉/音频/按键/动作）。</summary>
+        static void BuildGearControl(RectTransform row, GearSpec sp, RowDef bound, float innerW, float rowH,
+                                     float labelW, string labelOverride = null)
+        {
+            string label = string.IsNullOrEmpty(labelOverride) ? GsI18n.T(sp.K, sp.K) : labelOverride;
+            var lab = GsUI.TxtIn(row, "l", label, 13f, GsTheme.TextSoft, TextAlignmentOptions.Left,
+                                 0f, 0f, 0f, 0f);
+            var lrt = lab.rectTransform;
+            lrt.anchorMin = new Vector2(0f, 0f); lrt.anchorMax = new Vector2(0f, 1f);
+            lrt.offsetMin = new Vector2(0f, 0f); lrt.offsetMax = new Vector2(labelW, 0f);
+            float cy = rowH * 0.5f;
+            float right = innerW;
+
+            if (sp.Type == "multi")
+            {
+                float mw = 142f;
+                right -= mw;
+                GsCombo.Create(row, right, cy - 12f, mw, 24f, sp.Opts, 0, true, sp.Checked, "", "", null, null, true);
+                return;
+            }
+
+            if (sp.Type == "key")
+            {
+                float kw = 132f;
+                right -= kw;
+                GsKeyCap.Create(row, right, cy - 12f, kw, 24f, sp.Func, GsI18n.T(sp.K, sp.K));
+                return;
+            }
+
+            switch (sp.Kind)
+            {
+                case RowKind.Dot:
+                {
+                    if (bound != null && bound.Kind == RowKind.Dot && !string.IsNullOrEmpty(bound.Col))
+                        sp.V = bound.Col;
+                    if (sp.Sw)
+                    {
+                        var swRow = !string.IsNullOrEmpty(sp.SwKey) ? GsVars.Get(sp.SwKey) : null;
+                        bool swInit = swRow != null ? swRow.On : sp.On;
+                        right -= GsTheme.SwitchW;
+                        GsSwitch.Create(row, right, cy - GsTheme.SwitchH * 0.5f, swInit,
+                            v =>
+                            {
+                                sp.On = v;
+                                if (swRow != null) { swRow.On = v; swRow.Value = v; }
+                                GsAutoSave.Mark();
+                            });
+                        right -= 7f;
+                    }
+                    if (!string.IsNullOrEmpty(sp.V2))
+                    {
+                        right -= GsTheme.DotSize;
+                        Color c2 = GsTheme.Accent;
+                        GsTheme.TryHex(sp.V2, out c2);
+                        Image c2Img = null;
+                        c2Img = GsMisc.Dot(row, right, cy, c2, () => PickColor(sp, true, c2Img, bound), "dot2");
+                        right -= 7f;
+                    }
+                    right -= GsTheme.DotSize;
+                    Color c = GsTheme.Accent;
+                    GsTheme.TryHex(sp.V, out c);
+                    Image cImg = null;
+                    cImg = GsMisc.Dot(row, right, cy, c, () => PickColor(sp, false, cImg, bound), "dot");
+                    break;
+                }
+                case RowKind.Switch:
+                {
+                    right -= GsTheme.SwitchW;
+                    GsSwitch.Create(row, right, cy - GsTheme.SwitchH * 0.5f, bound != null ? bound.On : sp.B,
+                        v => { sp.B = v; if (bound != null) bound.On = v; GsAutoSave.Mark(); });
+                    break;
+                }
+                case RowKind.Combo:
+                {
+                    float cw = 118f;
+                    right -= cw;
+                    GsCombo.Create(row, right, cy - 12f, cw, 24f, sp.Opts, bound != null ? bound.Idx : sp.I, false,
+                        new List<bool>(), null, "", i2 => { sp.I = i2; if (bound != null) bound.Idx = i2; GsAutoSave.Mark(); }, null);
+                    break;
+                }
+                case RowKind.Slider:
+                {
+                    float vw = 40f;
+                    right -= vw;
+                    right -= 7f;
+                    float sw2 = Mathf.Min(96f, right);
+                    right -= sw2;
+                    float totalW = sw2 + 7f + vw;
+                    GsSlider.Create(row, innerW - totalW, cy - 12f, sw2, vw, 24f, 7f,
+                                    sp.Min, sp.Max, bound != null ? bound.Val : sp.N, sp.Unit,
+                                    v => { sp.N = v; if (bound != null) bound.Val = v; GsAutoSave.Mark(); });
+                    break;
+                }
+            }
         }
 
         public static void Hide()
