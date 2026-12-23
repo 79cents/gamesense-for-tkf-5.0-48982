@@ -163,7 +163,7 @@ namespace Gamesense.UI
                 bool ok = GsConfigIO.Save(GsConfigs.Cur);
                 if (ok)
                 {
-                    PlayerPrefs.SetString("gs_last_cfg", GsConfigs.Cur); PlayerPrefs.Save();
+                    GsPrefs.SetString("gs_last_cfg", GsConfigs.Cur); GsPrefs.Save();
                     for (int i = 0; i < _items.Count; i++)
                         if (_items[i].Id == _cur) { ApplyMeta(_items[i]); break; }
                     Render();
@@ -526,8 +526,8 @@ namespace Gamesense.UI
                     {
                         _cur = newId;
                         Cur = newId;
-                        PlayerPrefs.SetString("gs_last_cfg", newId);
-                        PlayerPrefs.Save();
+                        GsPrefs.SetString("gs_last_cfg", newId);
+                        GsPrefs.Save();
                     }
                     Render();
                     GsNotify.Notify(L("title"), L("renamedMsg") + (it.Def ? L("defaultName") : it.Name));
@@ -569,8 +569,8 @@ namespace Gamesense.UI
                 ApplyMeta(it);
                 _cur = it.Id;
                 Cur = it.Id;
-                PlayerPrefs.SetString("gs_last_cfg", it.Id);
-                PlayerPrefs.Save();
+                GsPrefs.SetString("gs_last_cfg", it.Id);
+                GsPrefs.Save();
                 Render();
             }
             GsNotify.Notify(L("title"), ok ? L("savedMsg") : GsI18n.T("cfgSaveFail", "Save failed."));
@@ -589,8 +589,8 @@ namespace Gamesense.UI
             int n = GsConfigIO.Load(it.Id);
             if (GsWindow.Instance != null) GsWindow.Instance.RebuildAll();
             Render();
-            PlayerPrefs.SetString("gs_last_cfg", it.Id);
-            PlayerPrefs.Save();
+            GsPrefs.SetString("gs_last_cfg", it.Id);
+            GsPrefs.Save();
             Debug.Log("[Gamesense] 载入配置 " + it.Id + "：" + n + " 项生效");
             GsNotify.Notify(L("title"), L("loadedMsg") + (it.Def ? L("defaultName") : it.Name));
         }

@@ -38,11 +38,22 @@ namespace Gamesense.UI
         static bool CfgSec => GsVars.B("qdpSec", true);
         static bool CfgTransfer => GsVars.B("qdpTrans", true);
 
-        static readonly List<RectTransform> _holders = new List<RectTransform>();
+        static readonly List<HolderInfo> _holders = new List<HolderInfo>();
         static ContainersPanel _panel;
         static float _nextScan;
         static float _nextFind;
-        static string _scanSig = "";
+        static int _lastMask = -1;
+        static bool _pendingRefresh;
+        static float _pendingAt;
+
+        class BtnBox { public CompoundItem Container; }
+        class HolderInfo
+        {
+            public EquipmentSlot Slot;
+            public Transform Parent;
+            public RectTransform Holder;
+            public BtnBox Box;
+        }
 
         public static void Init() { }
 
@@ -53,13 +64,21 @@ namespace Gamesense.UI
                 if (!CfgOn)
                 {
                     _panel = null;
-                    if (_holders.Count > 0) { ClearButtons(); _scanSig = ""; }
+                    if (_holders.Count > 0) ClearButtons();
                     return;
                 }
                 if (Time.unscaledTime >= _nextScan)
                 {
                     _nextScan = Time.unscaledTime + 0.25f;
                     ScanPanels();
+                }
+                // Show 后延迟复检一次：首次打开角色/仓库界面时面板可能还没完成激活或换绑。
+                // 只补齐缺失的按钮、复用已经挂好的按钮，不再销毁重建，避免闪烁。
+                if (_pendingRefresh && Time.unscaledTime >= _pendingAt)
+                {
+                    _pendingRefresh = false;
+                    var p = _panel;
+                    if (p != null && p.gameObject != null && p.gameObject.activeInHierarchy) EnsurePanel(p);
                 }
             }
             catch { }
@@ -90,111 +109,98 @@ namespace Gamesense.UI
         {
             try
             {
-                _scanSig = "";
                 _nextScan = 0f;
                 _panel = inRaid ? null : __instance;
-                if (!CfgOn || inRaid) { ClearButtons(); return; }
+                _pendingRefresh = !inRaid;
+                _pendingAt = Time.unscaledTime + 0.1f;
+                if (!CfgOn || inRaid) { ClearButtons(); _pendingRefresh = false; return; }
                 // 藏身处/仓库的 ContextType 不一定是 0/2，不做过滤；只排除战局
-                Rebuild(__instance);
+                EnsurePanel(__instance);
             }
             catch (Exception e) { Debug.LogWarning("[Gamesense] 快速归仓：注入按钮异常 " + e.Message); }
         }
 
-        // 每 0.25s 兜底扫描：Show 后缀时机/面板复用时也能自动补上按钮
+        // 每 0.25s 对账：面板被游戏换绑/重建时只补缺失的按钮，已有按钮原地复用。
+        // 面板切到后台（切页签）时绝对不清按钮，它们跟着父节点一起隐藏/显示，切回来立即还在。
         static void ScanPanels()
         {
             if (!CfgOn) return;
             if (GsWorld.InRaid)
             {
-                if (_holders.Count > 0) { ClearButtons(); _scanSig = ""; }
+                if (_holders.Count > 0 || _panel != null) { ClearButtons(); _panel = null; }
                 return;
             }
-            // 优先复用 ContainersPanel.Show 后缀记录的实例，藏身处关着仓库时不再每 0.25 秒全场景 FindObjectsOfType。
             var panel = _panel;
-            if (panel != null && (panel.gameObject == null || !panel.gameObject.activeInHierarchy))
+            bool active = panel != null && panel.gameObject != null && panel.gameObject.activeInHierarchy;
+            if (active)
             {
-                _panel = null;
-                panel = null;
+                EnsurePanel(panel);
+                return;
             }
-            if (panel == null)
+            // 当前面板只是隐藏就保留按钮；只有界面确实开着却找不到活动面板时才低频兜底查找
+            bool invOpen = false;
+            try { var mp = GsWorld.MainPlayer; invOpen = mp != null && mp.IsInventoryOpened; } catch { }
+            if (!invOpen || Time.unscaledTime < _nextFind) return;
+            _nextFind = Time.unscaledTime + 0.5f;
+            ContainersPanel found = null;
+            try
             {
-                if (_holders.Count > 0) { ClearButtons(); _scanSig = ""; }
-                // 兜底扫描只在仓库/背包界面打开时低频跑，避免藏身处挂机时反复扫全场景
-                bool invOpen = false;
-                try { var mp = GsWorld.MainPlayer; invOpen = mp != null && mp.IsInventoryOpened; } catch { }
-                if (!invOpen || Time.unscaledTime < _nextFind) return;
-                _nextFind = Time.unscaledTime + 1.5f;
-                try
+                var arr = UnityEngine.Object.FindObjectsOfType<ContainersPanel>(true);
+                if (arr != null)
                 {
-                    var arr = UnityEngine.Object.FindObjectsOfType<ContainersPanel>(true);
-                    if (arr != null)
+                    for (int i = 0; i < arr.Length; i++)
                     {
-                        for (int i = 0; i < arr.Length; i++)
-                        {
-                            var p = arr[i];
-                            if (p != null && p.gameObject.activeInHierarchy && p._slotViews != null)
-                            { panel = p; _panel = p; break; }
-                        }
+                        var p = arr[i];
+                        if (p != null && p.gameObject.activeInHierarchy && p._slotViews != null)
+                        { found = p; break; }
                     }
                 }
-                catch { }
-                if (panel == null) return;
             }
-            Rebuild(panel);
+            catch { }
+            if (found != null) { _panel = found; EnsurePanel(found); }
         }
 
-        static bool HoldersAlive()
+        static int CfgMask()
+        {
+            return (CfgRig ? 1 : 0) | (CfgPockets ? 2 : 0) | (CfgBackpack ? 4 : 0)
+                 | (CfgSec ? 8 : 0) | (CfgTransfer ? 16 : 0);
+        }
+
+        static void EnsurePanel(ContainersPanel panel)
+        {
+            if (panel == null || panel.gameObject == null || !panel.gameObject.activeInHierarchy || panel._slotViews == null) return;
+            int mask = CfgMask();
+            if (mask != _lastMask)
+            {
+                ClearButtons();
+                _lastMask = mask;
+            }
+            PruneDead();
+            EnsureSlot(panel, panel._slotViews, EquipmentSlot.TacticalVest, CfgRig);
+            EnsureSlot(panel, panel._slotViews, EquipmentSlot.Pockets, CfgPockets);
+            EnsureSlot(panel, panel._slotViews, EquipmentSlot.Backpack, CfgBackpack);
+            EnsureSlot(panel, panel._slotViews, EquipmentSlot.SecuredContainer, CfgSec);
+        }
+
+        static void PruneDead()
+        {
+            for (int i = _holders.Count - 1; i >= 0; i--)
+            {
+                var h = _holders[i];
+                if (h == null || h.Holder == null || h.Holder.gameObject == null || h.Parent == null)
+                    _holders.RemoveAt(i);
+            }
+        }
+
+        static HolderInfo FindHolder(Transform parent)
         {
             for (int i = 0; i < _holders.Count; i++)
             {
                 var h = _holders[i];
-                if (h != null && h.gameObject != null && h.gameObject.activeInHierarchy) return true;
+                if (h != null && h.Parent == parent && h.Holder != null && h.Holder.gameObject != null)
+                    return h;
             }
-            return false;
-        }
-
-        static void Rebuild(ContainersPanel panel)
-        {
-            if (panel == null || panel._slotViews == null) return;
-            string sig = BuildSig(panel);
-            if (sig == _scanSig && _holders.Count > 0 && HoldersAlive()) return;
-            ClearButtons();
-            _scanSig = sig;
-            Inject(panel, panel._slotViews, EquipmentSlot.TacticalVest, CfgRig);
-            Inject(panel, panel._slotViews, EquipmentSlot.Pockets, CfgPockets);
-            Inject(panel, panel._slotViews, EquipmentSlot.Backpack, CfgBackpack);
-            Inject(panel, panel._slotViews, EquipmentSlot.SecuredContainer, CfgSec);
-            Debug.Log("[Gamesense] 快速归仓：面板注入完成，按钮=" + _holders.Count);
-        }
-
-        static string BuildSig(ContainersPanel panel)
-        {
-            var sb = new System.Text.StringBuilder();
-            sb.Append(((long)panel.Pointer).ToString());
-            sb.Append(CfgRig ? '1' : '0'); sb.Append(CfgPockets ? '1' : '0');
-            sb.Append(CfgBackpack ? '1' : '0'); sb.Append(CfgSec ? '1' : '0');
-            sb.Append(CfgTransfer ? '1' : '0');
-            AppendSlotSig(sb, panel._slotViews, EquipmentSlot.TacticalVest);
-            AppendSlotSig(sb, panel._slotViews, EquipmentSlot.Pockets);
-            AppendSlotSig(sb, panel._slotViews, EquipmentSlot.Backpack);
-            AppendSlotSig(sb, panel._slotViews, EquipmentSlot.SecuredContainer);
-            return sb.ToString();
-        }
-
-        static void AppendSlotSig(System.Text.StringBuilder sb, Il2CppSystem.Collections.Generic.Dictionary<EquipmentSlot, SlotView> map, EquipmentSlot slot)
-        {
-            try
-            {
-                SlotView sv;
-                if (!map.TryGetValue(slot, out sv) || sv == null) { sb.Append("|x"); return; }
-                var siv = ResolveSiv(null, sv);
-                if (siv == null) { sb.Append("|s"); return; }
-                var gv = siv._containedGridsView;
-                sb.Append('|').Append(((long)siv.Pointer).ToString());
-                sb.Append(':').Append(gv != null ? ((long)gv.Pointer).ToString() : "0");
-                sb.Append(':').Append(siv._item != null ? ((long)siv._item.Pointer).ToString() : "0");
-            }
-            catch { sb.Append("|e"); }
+            return null;
         }
 
         static SearchableItemView ResolveSiv(ContainersPanel panel, SlotView sv)
@@ -230,7 +236,7 @@ namespace Gamesense.UI
             return null;
         }
 
-        static void Inject(ContainersPanel panel, Il2CppSystem.Collections.Generic.Dictionary<EquipmentSlot, SlotView> map, EquipmentSlot slot, bool enabled)
+        static void EnsureSlot(ContainersPanel panel, Il2CppSystem.Collections.Generic.Dictionary<EquipmentSlot, SlotView> map, EquipmentSlot slot, bool enabled)
         {
             if (!enabled) return;
             try
@@ -238,11 +244,7 @@ namespace Gamesense.UI
                 SlotView sv;
                 if (!map.TryGetValue(slot, out sv) || sv == null) return;
                 var siv = ResolveSiv(panel, sv);
-                if (siv == null)
-                {
-                    Debug.LogWarning("[Gamesense] 快速归仓：" + slot + " 槽位未找到 SearchableItemView");
-                    return;
-                }
+                if (siv == null) return;
                 var grids = siv._containedGridsView;
                 if (grids == null) grids = siv.GetComponentInChildren<ContainedGridsView>(true);
                 CompoundItem container = siv._item;
@@ -251,9 +253,48 @@ namespace Gamesense.UI
                     try { container = sv.Slot != null ? sv.Slot.ContainedItem as CompoundItem : null; } catch { }
                 }
                 if (grids == null || container == null) return;
-                CreateButtons(grids, container);
+                Transform parent = grids.transform;
+                if (parent == null) return;
+
+                var info = FindHolder(parent);
+                if (info == null)
+                {
+                    // 可能残留上一次未纳入列表的同名节点，先清掉再建
+                    try
+                    {
+                        var old = parent.Find("GsQuickButtons");
+                        if (old != null && old.gameObject != null) UnityEngine.Object.Destroy(old.gameObject);
+                    }
+                    catch { }
+                    info = CreateButtons(grids, container, slot);
+                    if (info == null) return;
+                }
+                else if (info.Box != null)
+                {
+                    // 槽位容器换了（比如换弹挂/背包），只更新目标引用，不重建按钮
+                    info.Box.Container = container;
+                }
+
+                var h = info.Holder;
+                if (h == null || h.gameObject == null) return;
+                if (!h.gameObject.activeSelf) h.gameObject.SetActive(true);
+                // 跟随父节点 UI 层；否则相机空间 Canvas 下可能被剔除不显示
+                int layer = parent.gameObject.layer;
+                if (h.gameObject.layer != layer) SetLayer(h, layer);
+                // 始终压在父节点其它子物体上面，避免网格单元格/遮罩后来盖住
+                if (h.GetSiblingIndex() != parent.childCount - 1) h.SetAsLastSibling();
             }
             catch (Exception e) { Debug.LogWarning("[Gamesense] 快速归仓：" + slot + " 异常 " + e.Message); }
+        }
+
+        static void SetLayer(Transform t, int layer)
+        {
+            try
+            {
+                t.gameObject.layer = layer;
+                for (int i = 0; i < t.childCount; i++) SetLayer(t.GetChild(i), layer);
+            }
+            catch { }
         }
 
         static void ClearButtons()
@@ -261,26 +302,22 @@ namespace Gamesense.UI
             for (int i = 0; i < _holders.Count; i++)
             {
                 var h = _holders[i];
-                if (h != null) { try { UnityEngine.Object.Destroy(h.gameObject); } catch { } }
+                if (h != null && h.Holder != null && h.Holder.gameObject != null)
+                {
+                    try { UnityEngine.Object.Destroy(h.Holder.gameObject); } catch { }
+                }
             }
             _holders.Clear();
+            _lastMask = -1;
         }
 
-        static void CreateButtons(ContainedGridsView gridsView, CompoundItem container)
+        static HolderInfo CreateButtons(ContainedGridsView gridsView, CompoundItem container, EquipmentSlot slot)
         {
             try
             {
-                if (gridsView == null) return;
+                if (gridsView == null) return null;
                 Transform parent = gridsView.transform;
-                if (parent == null) return;
-
-                // 清掉旧按钮（同容器切换/重开时可能残留同名节点）
-                try
-                {
-                    var old = parent.Find("GsQuickButtons");
-                    if (old != null) UnityEngine.Object.Destroy(old.gameObject);
-                }
-                catch { }
+                if (parent == null) return null;
 
                 float bw = 54f, bh = 24f, gap = 4f;
                 float totalW = CfgTransfer ? (bw * 2f + gap) : bw;
@@ -288,17 +325,20 @@ namespace Gamesense.UI
                 var holder = GsUI.Rect(parent, "GsQuickButtons");
                 var le = holder.gameObject.AddComponent<LayoutElement>();
                 le.ignoreLayout = true;
-                // 跟 LostMod 一样直接挂在 ContainedGridsView 内，位置贴容器网格右上角上方
+                // 直接挂在 ContainedGridsView 内，位置贴容器网格右上角上方
                 holder.anchorMin = holder.anchorMax = new Vector2(1f, 1f);
                 holder.pivot = new Vector2(1f, 0f);
                 holder.sizeDelta = new Vector2(totalW, bh);
                 holder.anchoredPosition = new Vector2(-4f, 4f);
 
-                MakeBtn(holder, GsI18n.IsZh ? "归仓" : "Store", 0f, bw, bh, () => DepositAll(container));
+                var box = new BtnBox { Container = container };
+                MakeBtn(holder, GsI18n.IsZh ? "归仓" : "Store", 0f, bw, bh, () => DepositAll(box.Container));
                 if (CfgTransfer)
-                    MakeBtn(holder, GsI18n.IsZh ? "转移" : "To Stash", bw + gap, bw, bh, () => TransferAll(container));
+                    MakeBtn(holder, GsI18n.IsZh ? "转移" : "To Stash", bw + gap, bw, bh, () => TransferAll(box.Container));
 
-                _holders.Add(holder);
+                SetLayer(holder, parent.gameObject.layer);
+                var info = new HolderInfo { Slot = slot, Parent = parent, Holder = holder, Box = box };
+                _holders.Add(info);
                 try
                 {
                     var prt = parent as RectTransform;
@@ -306,8 +346,9 @@ namespace Gamesense.UI
                               + " rect=" + (prt != null ? (prt.rect.width.ToString("0") + "x" + prt.rect.height.ToString("0")) : "?"));
                 }
                 catch { }
+                return info;
             }
-            catch (Exception e) { Debug.LogWarning("[Gamesense] 快速归仓：创建按钮异常 " + e.Message); }
+            catch (Exception e) { Debug.LogWarning("[Gamesense] 快速归仓：创建按钮异常 " + e.Message); return null; }
         }
 
         static void MakeBtn(RectTransform parent, string text, float x, float w, float h, Action act)

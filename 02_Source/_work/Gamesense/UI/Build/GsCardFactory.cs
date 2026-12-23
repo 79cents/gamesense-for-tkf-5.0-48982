@@ -131,6 +131,17 @@ namespace Gamesense.UI
 
             // 卡片说明已取消，仅在行上悬停提示
 
+            // 顶栏搜索也认卡片标题：搜「跳蚤」能直接留下跳蚤卡片里的行
+            if (inner != null)
+            {
+                string cardSearch = GsI18n.SearchText(card.Title, card.TitleText);
+                for (int k = 0; k < inner.childCount; k++)
+                {
+                    var rf = inner.GetChild(k).GetComponent<GsRowFilter>();
+                    if (rf != null) rf.Text += "\n" + cardSearch;
+                }
+            }
+
             return totalH;
         }
 

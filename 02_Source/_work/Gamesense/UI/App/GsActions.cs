@@ -83,6 +83,9 @@ namespace Gamesense.UI
 
                 // 视觉页：FOV 恢复默认；第三人称单独绑键
                 case "fovReset": GsVisual.ResetFov(); return;
+                case "hideoutMaterials": GsHideout.RequestMaterials(); return;
+                case "hideoutBuildNow": GsHideout.CompleteBuildNow(); return;
+                case "hideoutCraftNow": GsHideout.CompleteCraftNow(); return;
                 case "bindTp": GsKeybinds.OpenFor("tpToggle", r.Text, "Visual / Third Person"); return;
             }
 

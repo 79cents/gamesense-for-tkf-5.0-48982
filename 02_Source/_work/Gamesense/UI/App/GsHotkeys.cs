@@ -191,9 +191,13 @@ namespace Gamesense.UI
             {
                 if (e.Sw != null)
                 {
-                    e.Sw.Set(Convert.ToBoolean(v), true);
-                    if (e.Row != null) { e.Row.On = e.Sw.Value; e.Row.Value = e.Sw.Value; }
-                    if (e.Label != null) e.Label.color = e.Sw.Value ? GsTheme.Text : GsTheme.TextDisabled;
+                    bool nv = Convert.ToBoolean(v);
+                    var cb = e.Sw.Changed;
+                    e.Sw.Set(nv, true);
+                    if (e.Row != null) { e.Row.On = nv; e.Row.Value = nv; }
+                    if (e.Label != null) e.Label.color = nv ? GsTheme.Text : GsTheme.TextDisabled;
+                    // 热键拨开关要和鼠标点开关走同一条回调（页面互斥锁定、功能模块同步、自动保存）
+                    cb?.Invoke(nv);
                 }
                 else if (e.Sl != null)
                 {

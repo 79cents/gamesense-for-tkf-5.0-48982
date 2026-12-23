@@ -188,11 +188,12 @@ namespace Gamesense.UI
     {
         public const float Interval = 0.1f;
         public const float LootInterval = 0.25f;
-        public const float CorpseInterval = 0.2f;
+        public const float CorpseInterval = 0.5f;
 
         public static readonly List<EspEntity> Entities = new List<EspEntity>(64);
         public static readonly List<LootMark> Loot = new List<LootMark>(128);
         public static readonly List<CorpseMark> CorpseMarks = new List<CorpseMark>(32);
+        public static bool MapCorpsesWanted; // 地图/小地图正在显示：即使 ESP 尸体框关着也要扫描尸体
 
         public static bool InRaid { get; private set; }
         public static bool InHideout { get; private set; }
@@ -206,7 +207,17 @@ namespace Gamesense.UI
 
         static float _next;
         static float _nextLoot;
+        class CorpseCache
+        {
+            public PlayerBody Body;
+            public Vector3 BMin, BMax;
+            public bool HasBounds;
+            public EspKind Kind;
+            public string Role;
+        }
+        static readonly Dictionary<IntPtr, CorpseCache> _corpseCache = new Dictionary<IntPtr, CorpseCache>();
         static float _nextCorpse;
+        static float _corpseScanAt;
         static Player _me;
         static bool _lootWasActive;
         static IntPtr _worldPtr;
@@ -257,19 +268,15 @@ namespace Gamesense.UI
                 return;
             }
 
-            bool wantCorpse = false;
-            try { wantCorpse = GsVars.B("eCorpse", false) || GsVars.B("eCorpseChams", false); } catch { wantCorpse = false; }
+            bool espCorpse = false;
+            try { espCorpse = GsVars.B("eCorpse", false) || GsVars.B("eCorpseChams", false); } catch { espCorpse = false; }
+            bool wantCorpse = espCorpse || MapCorpsesWanted;
             if (wantCorpse)
             {
                 if (now >= _nextCorpse)
                 {
-                    _nextCorpse = now + CorpseInterval;
-                    try
-                    {
-                        GameWorld cw = Singleton<GameWorld>.Instance;
-                        if (cw != null) ScanCorpses(cw);
-                    }
-                    catch { }
+                    _nextCorpse = now + (espCorpse ? CorpseInterval : 0.5f);
+                    EnsureCorpseScan();
                 }
             }
             else if (CorpseMarks.Count > 0)
@@ -316,6 +323,7 @@ namespace Gamesense.UI
                 {
                     _worldPtr = wp;
                     _cache.Clear();
+                    _corpseCache.Clear();
                     _nextLoot = 0f;
                     _nextCorpse = 0f;
                 }
@@ -415,7 +423,12 @@ namespace Gamesense.UI
                     try { c.Pl = p.TryCast<Player>(); } catch { }
                     ReadMeta(c, p);
                     c.Bones = BindBones(p, root);
-                    c.NextHp = 0f; c.NextCombat = 0f; c.NextVis = 0f; c.NextGear = 0f;
+                    // 错开各玩家的重数据/射线相位，避免 20+ 敌人全部在同一帧爆发读取与 Linecast
+                    int phase = i % 10;
+                    c.NextHp = now + phase * 0.01f;
+                    c.NextCombat = now + ((phase + 3) % 10) * 0.01f;
+                    c.NextVis = now + ((phase + 5) % 10) * 0.01f;
+                    c.NextGear = now + phase * 0.1f;
                     if (ptr != IntPtr.Zero) _cache[ptr] = c;
                 }
                 else
@@ -487,10 +500,10 @@ namespace Gamesense.UI
                 e.IsAiming = c.IsAiming; e.IsSearching = c.IsSearching;
                 e.IsCrouching = c.IsCrouching; e.IsProne = c.IsProne; e.IsSprinting = c.IsSprinting;
 
-                // ---- 可见性 0.05s（20Hz），用当前帧骨骼位置做 3 条射线 ----
+                // ---- 可见性 0.1s（10Hz），用当前帧骨骼位置做 3 条射线；相位已错开 ----
                 if (hasCam && now >= c.NextVis)
                 {
-                    c.NextVis = now + 0.05f;
+                    c.NextVis = now + 0.10f;
                     Vector3 pv = (e.HasBones && e.Pelvis.sqrMagnitude > 0.01f) ? e.Pelvis : e.Feet + Vector3.up * 0.5f;
                     Vector3 hd = e.HeadCenter.sqrMagnitude > 0.01f ? e.HeadCenter : e.Head;
                     Vector3 ch = e.Chest.sqrMagnitude > 0.01f ? e.Chest : e.Feet + Vector3.up * 0.9f;
@@ -1036,6 +1049,20 @@ namespace Gamesense.UI
             catch { }
         }
 
+        public static void EnsureCorpseScan()
+        {
+            if (!InRaid) return;
+            float now = Time.unscaledTime;
+            if (now - _corpseScanAt < CorpseInterval) return;
+            _corpseScanAt = now;
+            try
+            {
+                GameWorld cw = Singleton<GameWorld>.Instance;
+                if (cw != null) ScanCorpses(cw);
+            }
+            catch { }
+        }
+
         static void ScanCorpses(GameWorld w)
         {
             CorpseMarks.Clear();
@@ -1064,33 +1091,52 @@ namespace Gamesense.UI
                     try { pos = c.transform.position; } catch { continue; }
                     if (pos.sqrMagnitude < 0.01f) continue;
 
-                    Vector3 bmin = pos - new Vector3(0.45f, 0.25f, 0.45f);
-                    Vector3 bmax = pos + new Vector3(0.45f, 0.45f, 0.45f);
-                    bool hasBounds = false;
-                    try
+                    IntPtr cptr = IntPtr.Zero;
+                    try { cptr = c.Pointer; } catch { }
+                    CorpseCache cc = null;
+                    if (cptr != IntPtr.Zero) _corpseCache.TryGetValue(cptr, out cc);
+                    if (cc == null || cc.Body != body)
                     {
-                        if (body != null)
+                        Vector3 bmin2 = pos - new Vector3(0.45f, 0.25f, 0.45f);
+                        Vector3 bmax2 = pos + new Vector3(0.45f, 0.45f, 0.45f);
+                        bool hasBounds2 = false;
+                        try
                         {
-                            var smrs = body.gameObject.GetComponentsInChildren<SkinnedMeshRenderer>(true);
-                            if (smrs != null)
+                            if (body != null)
                             {
-                                for (int j = 0; j < smrs.Length; j++)
+                                var smrs = body.gameObject.GetComponentsInChildren<SkinnedMeshRenderer>(true);
+                                if (smrs != null)
                                 {
-                                    var r = smrs[j];
-                                    if (r == null) continue;
-                                    if (!r.enabled || !r.gameObject.activeInHierarchy) continue;
-                                    var b = r.bounds;
-                                    if (b.size.sqrMagnitude < 0.0005f) continue;
-                                    // 过滤掉离尸首很远/大得离谱的包围盒（离屏根节点、未重置的 SkinnedMesh 等）
-                                    if (b.size.x > 3.2f || b.size.y > 3.2f || b.size.z > 3.2f) continue;
-                                    if ((b.center - pos).sqrMagnitude > 6.25f) continue;
-                                    if (!hasBounds) { bmin = b.min; bmax = b.max; hasBounds = true; }
-                                    else { bmin = Vector3.Min(bmin, b.min); bmax = Vector3.Max(bmax, b.max); }
+                                    for (int j = 0; j < smrs.Length; j++)
+                                    {
+                                        var r = smrs[j];
+                                        if (r == null) continue;
+                                        if (!r.enabled || !r.gameObject.activeInHierarchy) continue;
+                                        var b = r.bounds;
+                                        if (b.size.sqrMagnitude < 0.0005f) continue;
+                                        if (b.size.x > 3.2f || b.size.y > 3.2f || b.size.z > 3.2f) continue;
+                                        if ((b.center - pos).sqrMagnitude > 6.25f) continue;
+                                        if (!hasBounds2) { bmin2 = b.min; bmax2 = b.max; hasBounds2 = true; }
+                                        else { bmin2 = Vector3.Min(bmin2, b.min); bmax2 = Vector3.Max(bmax2, b.max); }
+                                    }
                                 }
                             }
                         }
+                        catch { }
+                        cc = new CorpseCache { Body = body, BMin = bmin2, BMax = bmax2, HasBounds = hasBounds2, Role = "Other" };
+                        try
+                        {
+                            string side = c.Side.ToString();
+                            if (side.IndexOf("Usec", StringComparison.OrdinalIgnoreCase) >= 0) { cc.Kind = EspKind.PmcUsec; cc.Role = "USEC"; }
+                            else if (side.IndexOf("Bear", StringComparison.OrdinalIgnoreCase) >= 0) { cc.Kind = EspKind.PmcBear; cc.Role = "BEAR"; }
+                            else if (side.IndexOf("Savage", StringComparison.OrdinalIgnoreCase) >= 0) { cc.Kind = EspKind.Scav; cc.Role = "SCAV"; }
+                            else { cc.Kind = EspKind.Other; cc.Role = side; }
+                        }
+                        catch { }
+                        if (cptr != IntPtr.Zero) _corpseCache[cptr] = cc;
                     }
-                    catch { }
+                    Vector3 bmin = cc.BMin, bmax = cc.BMax;
+                    bool hasBounds = cc.HasBounds;
 
                     // 包围盒太扁就撑开一点，至少能画个可读的框
                     Vector3 ext = bmax - bmin;
@@ -1109,19 +1155,9 @@ namespace Gamesense.UI
                         Dist = Vector3.Distance(MyPos, pos),
                         Visible = true,
                         Name = "",
-                        Role = "",
-                        Kind = EspKind.Other,
+                        Role = cc.Role ?? "Other",
+                        Kind = cc.Kind,
                     };
-
-                    try
-                    {
-                        string side = c.Side.ToString();
-                        if (side.IndexOf("Usec", StringComparison.OrdinalIgnoreCase) >= 0) { cm.Kind = EspKind.PmcUsec; cm.Role = "USEC"; }
-                        else if (side.IndexOf("Bear", StringComparison.OrdinalIgnoreCase) >= 0) { cm.Kind = EspKind.PmcBear; cm.Role = "BEAR"; }
-                        else if (side.IndexOf("Savage", StringComparison.OrdinalIgnoreCase) >= 0) { cm.Kind = EspKind.Scav; cm.Role = "SCAV"; }
-                        else { cm.Role = side; }
-                    }
-                    catch { }
 
                     if (hasCam)
                     {

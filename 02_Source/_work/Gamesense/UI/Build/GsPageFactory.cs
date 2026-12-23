@@ -102,6 +102,8 @@ namespace Gamesense.UI
                 });
             }
             if (i < Scrolls.Count && Scrolls[i] != null) Scrolls[i].ScrollToTop();
+            // 切子页签后重新套用顶栏搜索词，免得刚切过来的面板把所有行都露出来
+            GsWindow.ReapplyFilter();
         }
 
         public int Active => _active;
@@ -130,6 +132,8 @@ namespace Gamesense.UI
             }
             if (y > 0f) y -= GsTheme.CardGap;
             cd.Rt.sizeDelta = new Vector2(cd.W, y);
+            // 重建列里的行是新挂上 GsRowFilter 的，重建完立刻按当前搜索词过滤
+            GsWindow.ReapplyFilter();
         }
 
         void UpdateBlockScroll(int bi)

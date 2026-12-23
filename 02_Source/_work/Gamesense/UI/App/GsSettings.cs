@@ -118,10 +118,10 @@ namespace Gamesense.UI
         /// </summary>
         public static void ApplySavedPrefs()
         {
-            int si = Mathf.Clamp(PlayerPrefs.GetInt("gs_scale", 2), 0, Scales.Length - 1);
+            int si = Mathf.Clamp(GsPrefs.GetInt("gs_scale", 2), 0, Scales.Length - 1);
             GsUI.SetUiScale(Scales[si]);
 
-            int ai = Mathf.Clamp(PlayerPrefs.GetInt("gs_accent", 0), 0, Addr.Length - 1);
+            int ai = Mathf.Clamp(GsPrefs.GetInt("gs_accent", 0), 0, Addr.Length - 1);
             GsTheme.SetAccent(GsTheme.Hex(Addr[ai]));
         }
 
@@ -135,7 +135,7 @@ namespace Gamesense.UI
         {
             get
             {
-                int si = Mathf.Clamp(PlayerPrefs.GetInt("gs_scale", 2), 0, Scales.Length - 1);
+                int si = Mathf.Clamp(GsPrefs.GetInt("gs_scale", 2), 0, Scales.Length - 1);
                 return Scales[si];
             }
         }
@@ -145,7 +145,7 @@ namespace Gamesense.UI
         {
             get
             {
-                int ai = Mathf.Clamp(PlayerPrefs.GetInt("gs_accent", 0), 0, Addr.Length - 1);
+                int ai = Mathf.Clamp(GsPrefs.GetInt("gs_accent", 0), 0, Addr.Length - 1);
                 return Addr[ai];
             }
         }
@@ -162,7 +162,7 @@ namespace Gamesense.UI
                 float d = Mathf.Abs(Scales[i] - want);
                 if (d < bd) { bd = d; best = i; }
             }
-            PlayerPrefs.SetInt("gs_scale", best);
+            GsPrefs.SetInt("gs_scale", best);
             GsUI.SetUiScale(Scales[best]);
         }
 
@@ -175,7 +175,7 @@ namespace Gamesense.UI
             {
                 if (string.Equals(Addr[i], hex, System.StringComparison.OrdinalIgnoreCase))
                 {
-                    PlayerPrefs.SetInt("gs_accent", i);
+                    GsPrefs.SetInt("gs_accent", i);
                     GsTheme.SetAccent(GsTheme.Hex(Addr[i]));
                     return;
                 }
@@ -186,8 +186,8 @@ namespace Gamesense.UI
         {            _langIdx = GsI18n.IsZh ? 1 : 0;      // 语言以 GsI18n 为准，面板只是它的视图
             _anim = Mathf.Clamp(GsTween.Speed, 0.5f, 2f);
             // 界面缩放 / 强调色上次选过的要接着用，不能每次重开都回默认
-            _scaleIdx = Mathf.Clamp(PlayerPrefs.GetInt("gs_scale", _scaleIdx), 0, Scales.Length - 1);
-            _accentIdx = Mathf.Clamp(PlayerPrefs.GetInt("gs_accent", _accentIdx), 0, Addr.Length - 1);
+            _scaleIdx = Mathf.Clamp(GsPrefs.GetInt("gs_scale", _scaleIdx), 0, Scales.Length - 1);
+            _accentIdx = Mathf.Clamp(GsPrefs.GetInt("gs_accent", _accentIdx), 0, Addr.Length - 1);
             GsTheme.SetAccent(GsTheme.Hex(Addr[_accentIdx]));
             // 所有画布一起缩放（只改主窗那个 Canvas 会让设置窗/下拉/ESP 预览留在 100%）
             GsUI.SetUiScale(Scales[_scaleIdx]);
@@ -561,8 +561,8 @@ namespace Gamesense.UI
 
             _langIdx = i;
             GsI18n.SetLang(i == 1 ? "zh" : "en");
-            PlayerPrefs.SetString("gs_lang", GsI18n.Lang);
-            PlayerPrefs.Save();
+            GsPrefs.SetString("gs_lang", GsI18n.Lang);
+            GsPrefs.Save();
             GsPopup.Hide();
             RefreshLang();
             RefreshValues();
@@ -575,8 +575,8 @@ namespace Gamesense.UI
             _scaleIdx = Mathf.Clamp(i, 0, Scales.Length - 1);
             GsPopup.Hide();
             RefreshValues();
-            PlayerPrefs.SetInt("gs_scale", _scaleIdx);
-            PlayerPrefs.Save();
+            GsPrefs.SetInt("gs_scale", _scaleIdx);
+            GsPrefs.Save();
             // 所有画布一起改；改完主窗尺寸变了，靠它定位的两块浮窗要重新落位
             GsUI.SetUiScale(Scales[_scaleIdx]);
             GsEspPreview.Place();
@@ -590,8 +590,8 @@ namespace Gamesense.UI
         {
             _accentIdx = Mathf.Clamp(i, 0, Addr.Length - 1);
             GsTheme.SetAccent(GsTheme.Hex(Addr[_accentIdx]));
-            PlayerPrefs.SetInt("gs_accent", _accentIdx);
-            PlayerPrefs.Save();
+            GsPrefs.SetInt("gs_accent", _accentIdx);
+            GsPrefs.Save();
             ApplyAccentVisuals();
             if (GsWindow.Instance != null) GsWindow.Instance.RebuildAll();
             // accent 同样写在 cfg 首部

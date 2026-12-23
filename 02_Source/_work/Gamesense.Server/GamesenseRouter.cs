@@ -19,8 +19,9 @@ public sealed class GamesenseRouter : StaticRouter
         ItemCatalogService itemCatalog,
         LiveFleaPriceStore fleaStore,
         PurchaseFirService purchaseFir,
-        FleaSettingsService fleaSettings)
-        : base(jsonUtil, BuildRoutes(logger, giveMailService, itemCatalog, fleaStore, purchaseFir, fleaSettings))
+        FleaSettingsService fleaSettings,
+        HideoutMaterialsService hideoutMaterials)
+        : base(jsonUtil, BuildRoutes(logger, giveMailService, itemCatalog, fleaStore, purchaseFir, fleaSettings, hideoutMaterials))
     {
     }
 
@@ -56,7 +57,8 @@ public sealed class GamesenseRouter : StaticRouter
         ItemCatalogService itemCatalog,
         LiveFleaPriceStore fleaStore,
         PurchaseFirService purchaseFir,
-        FleaSettingsService fleaSettings)
+        FleaSettingsService fleaSettings,
+        HideoutMaterialsService hideoutMaterials)
     {
         return new List<RouteAction>
         {
@@ -78,6 +80,14 @@ public sealed class GamesenseRouter : StaticRouter
                     GuardAsync("/gamesense/give", logger, async () =>
                     {
                         var res = await giveMailService.GiveAsync(info, sessionId, ct);
+                        return Json(res);
+                    })),
+
+            new RouteAction<HideoutMaterialsRequest>("/gamesense/hideout/materials",
+                (url, info, sessionId, output, ct) =>
+                    GuardAsync("/gamesense/hideout/materials", logger, async () =>
+                    {
+                        var res = await hideoutMaterials.FillAsync(info as HideoutMaterialsRequest, sessionId, ct);
                         return Json(res);
                     })),
 

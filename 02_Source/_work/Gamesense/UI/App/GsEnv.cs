@@ -285,6 +285,7 @@ namespace Gamesense.UI
         static Camera _fxCam;
         static CommandBuffer _fxBuf;
         static int _fxTmpId;
+        static int _fxW, _fxH;
 
         static void DisablePostFx()
         {
@@ -294,6 +295,7 @@ namespace Gamesense.UI
             }
             _fxBuf = null;
             _fxCam = null;
+            _fxW = _fxH = 0;
             _lastBright = _lastContrast = _lastSat = _lastLift = -1f;
             _lastNightStr = _lastStaticStr = _lastMaskOn = -1f;
             _lastMaskTex = null;
@@ -306,8 +308,10 @@ namespace Gamesense.UI
         static void EnsureFxBuffer(Camera cam)
         {
             if (cam == null || _postMat == null) return;
+            int w = Mathf.Max(1, cam.pixelWidth);
+            int h = Mathf.Max(1, cam.pixelHeight);
             bool same = false;
-            try { same = _fxCam == cam && _fxBuf != null; } catch { }
+            try { same = _fxCam == cam && _fxBuf != null && _fxW == w && _fxH == h; } catch { }
             if (same) return;
             if (_fxCam != null && _fxBuf != null)
             {
@@ -317,13 +321,16 @@ namespace Gamesense.UI
             {
                 if (_fxTmpId == 0) _fxTmpId = Shader.PropertyToID("_GsFxTemp");
                 var buf = new CommandBuffer { name = "Gamesense.VisualFX" };
-                buf.GetTemporaryRT(_fxTmpId, -1, -1, 0, FilterMode.Bilinear, RenderTextureFormat.ARGB32);
+                // 48982 的 RenderStack 相机目标是 HDR 线性色；临时 RT 必须也是 HDR（RGBAHalf），
+                // 用 ARGB32 会把 >1 的高光截断，后面经过游戏色调映射就变成整屏灰白。
+                buf.GetTemporaryRT(_fxTmpId, w, h, 0, FilterMode.Bilinear, RenderTextureFormat.DefaultHDR);
                 buf.Blit(BuiltinRenderTextureType.CameraTarget, _fxTmpId, _postMat, 0);
                 buf.Blit(_fxTmpId, BuiltinRenderTextureType.CameraTarget);
                 buf.ReleaseTemporaryRT(_fxTmpId);
                 cam.AddCommandBuffer(CameraEvent.AfterEverything, buf);
                 _fxCam = cam;
                 _fxBuf = buf;
+                _fxW = w; _fxH = h;
                 if (!_fxLogOnce)
                 {
                     _fxLogOnce = true;
@@ -333,7 +340,7 @@ namespace Gamesense.UI
             }
             catch (Exception e)
             {
-                _fxCam = null; _fxBuf = null;
+                _fxCam = null; _fxBuf = null; _fxW = _fxH = 0;
                 LogWarnOnce(ref _logPostErr, "挂全屏后处理命令缓冲失败 " + e.Message);
             }
         }

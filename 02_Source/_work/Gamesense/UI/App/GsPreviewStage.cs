@@ -861,8 +861,10 @@ namespace Gamesense.UI
             _clipAnim = null;
             _clipRootGo = null;
 
-            InitClipAnimation(root, body);
-            ApplyClipPoseAuthority();
+            // 预览只保留游戏原生的站姿 / 待机动作，不再用 AnimationClip 做 20 秒演示循环。
+            // 之前片段循环会依次切到行走、冲刺、蹲姿、趴下，看起来像人物在跑跳；
+            // 保持 _clipMode=false，也不停用 MenuPlayerPoser，让原生 Animator 按菜单待机姿态驱动。
+            _clipMode = false;
             ApplyChamsNow();
             Debug.Log("[Gamesense] 预览已直接挂载游戏原生人物模型：kind=" + kind + " root=" + root.name +
                       " 皮肤渲染器=" + _modelRenderers.Count + " Animator=" + (_animator != null ? _animator.name : "无") +

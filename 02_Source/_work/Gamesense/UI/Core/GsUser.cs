@@ -19,7 +19,7 @@ namespace Gamesense.UI
             {
                 if (_name != null) return _name;
                 string v = "";
-                try { v = PlayerPrefs.GetString(Key, DefaultName); } catch { }
+                try { v = GsPrefs.GetString(Key, DefaultName); } catch { }
                 _name = Clean(v);
                 if (_name.Length == 0) _name = DefaultName;
                 return _name;
@@ -33,8 +33,8 @@ namespace Gamesense.UI
             _name = v;
             try
             {
-                PlayerPrefs.SetString(Key, _name);
-                PlayerPrefs.Save();
+                GsPrefs.SetString(Key, _name);
+                GsPrefs.Save();
             }
             catch { }
         }

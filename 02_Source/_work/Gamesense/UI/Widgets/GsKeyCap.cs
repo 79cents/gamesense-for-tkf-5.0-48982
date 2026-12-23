@@ -98,6 +98,7 @@ namespace Gamesense.UI
             if (_bind == null) return;
             _bind.Key = ""; _bind.Code = KeyCode.None;
             _lastBindAt = Time.unscaledTime;
+            GsKeybinds.Touch();
             Refresh();
         }
 
@@ -108,6 +109,7 @@ namespace Gamesense.UI
             _lastBindAt = Time.unscaledTime;
             _waiting = false;
             if (_active == this) _active = null;
+            GsKeybinds.Touch();
             Refresh();
         }
 

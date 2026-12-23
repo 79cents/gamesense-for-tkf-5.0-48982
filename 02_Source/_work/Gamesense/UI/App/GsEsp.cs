@@ -40,6 +40,10 @@ namespace Gamesense.UI
         const int LootPoolSize = 64;
         const int MaxLootLabels = 20;
         const int RingSegs = 40;
+        // 逐关节遮挡射线每帧最多 6 条（所有人物共享该预算），避免 20+ 敌人时同帧爆发几百条 Linecast
+        const int JointVisBudget = 6;
+        static int _visStart;
+        static int _visLastCount;
 
         // 与预览（GsEspPreview）完全一致的 18 关节骨骼拓扑
         static readonly int[] SkelSegA = { 1, 2, 3, 4, 3, 6, 7, 3, 9, 10, 5, 12, 13, 5, 15, 16 };
@@ -67,7 +71,8 @@ namespace Gamesense.UI
             // 逐关节遮挡缓存（10Hz 刷新，判定方式与预览平面裁切对应）
             public bool[] JHid = new bool[18];
             public bool HeadHid;
-            public float NextJointVis;
+            public IntPtr VisOwner;
+            public byte VisCursor;
 
             public string CurTop = "", CurSub = "", CurMarks = "";
             public string ShownTop = "", ShownSub = "", ShownMarks = "", ShownHpNum = "";
@@ -590,11 +595,11 @@ namespace Gamesense.UI
                     }
                     catch { }
                 }
-                BuildJoints(e, feet, headCenter, rootRight);
-                Vector3 headTop = _jw[0];
-
                 float dist = Vector3.Distance(camPos, feet);
                 if (dist <= 0.05f || dist > distMax) continue;
+
+                BuildJoints(e, feet, headCenter, rootRight);
+                Vector3 headTop = _jw[0];
 
                 // 与预览一致的方框：18 个关节投影的外包围盒 + 固定留白
                 float minX = 99999f, minY = 99999f, maxX = -99999f, maxY = -99999f;
@@ -642,6 +647,7 @@ namespace Gamesense.UI
                 Color hidCol = visibleOnly ? boxCol : (chamsOn ? chamHid : occlCol);
                 Color visCol = chamsOn ? chamVis : boxCol;
 
+                int boxIdx = used;
                 var b = _pool[used++];
                 b.On = true;
                 if (!b.Root.gameObject.activeSelf) b.Root.gameObject.SetActive(true);
@@ -649,15 +655,35 @@ namespace Gamesense.UI
                 b.Root.sizeDelta = new Vector2(boxW, boxH);
                 Vector2 origin = new Vector2(left, top);
 
-                // 逐关节遮挡刷新（10Hz），与预览的墙内/墙外分色对应
-                float now = Time.unscaledTime;
-                if (now >= b.NextJointVis)
+                // 换人时清空旧遮挡缓存；真正刷新交给本帧射线预算，避免全部人物同一帧一起打 Linecast
+                IntPtr owner = IntPtr.Zero;
+                try { if (e.Raw != null) owner = e.Raw.Pointer; } catch { }
+                if (owner == IntPtr.Zero || b.VisOwner != owner)
                 {
-                    b.NextJointVis = now + 0.10f;
-                    for (int j = 0; j < 18; j++)
-                        b.JHid[j] = _jok[j] && !GsWorld.IsPointVisible(camPos, _jw[j]);
-                    Vector3 hwc = Vector3.Lerp(_jw[1], _jw[0], 0.55f);
-                    b.HeadHid = !GsWorld.IsPointVisible(camPos, hwc);
+                    b.VisOwner = owner;
+                    b.VisCursor = 0;
+                    b.HeadHid = false;
+                    for (int j = 0; j < 18; j++) b.JHid[j] = false;
+                }
+
+                int nVis = Mathf.Max(1, _visLastCount);
+                int perBox = Mathf.Max(1, JointVisBudget / nVis);
+                int window = Mathf.Max(1, JointVisBudget / perBox);
+                int rel = (boxIdx - (_visStart % nVis) + nVis) % nVis;
+                if (rel < window && rel < nVis)
+                {
+                    for (int st = 0; st < perBox; st++)
+                    {
+                        int c = b.VisCursor;
+                        if (c < 18)
+                            b.JHid[c] = _jok[c] && !GsWorld.IsPointVisible(camPos, _jw[c]);
+                        else
+                        {
+                            Vector3 hwc = Vector3.Lerp(_jw[1], _jw[0], 0.55f);
+                            b.HeadHid = !GsWorld.IsPointVisible(camPos, hwc);
+                        }
+                        b.VisCursor = (byte)((c + 1) % 19);
+                    }
                 }
 
                 if (boxOn)
@@ -677,6 +703,19 @@ namespace Gamesense.UI
                 DrawGear(b, e, armorOn, helmetOn, left, boxW, top, canvasW, font, boxCol);
             }
             for (int i = used; i < _pool.Count; i++) Hide(_pool[i]);
+            if (used > 0)
+            {
+                int nVisNow = used;
+                int perBoxNow = Mathf.Max(1, JointVisBudget / nVisNow);
+                int windowNow = Mathf.Max(1, JointVisBudget / perBoxNow);
+                _visStart = (_visStart + windowNow) % nVisNow;
+                _visLastCount = nVisNow;
+            }
+            else
+            {
+                _visStart = 0;
+                _visLastCount = 0;
+            }
 
             // ==================== 尸体 2D ====================
             int cused = 0;

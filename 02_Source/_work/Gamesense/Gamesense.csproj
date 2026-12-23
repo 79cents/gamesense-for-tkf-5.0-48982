@@ -8,7 +8,7 @@
     <CheckForOverflowUnderflow>False</CheckForOverflowUnderflow>
     <GenerateAssemblyInfo>True</GenerateAssemblyInfo>
     <RootNamespace>Gamesense</RootNamespace>
-    <Version>0.4.9</Version>
+    <Version>0.5.0</Version>
     <!-- 署名与文件属性：GenerateAssemblyInfo 打开后这些会写进 dll 的元数据 -->
     <Authors>79c1nt</Authors>
     <Company>79c1nt</Company>
@@ -26,7 +26,7 @@
     <!-- 游戏安装目录（编译引用用）。换机器时不必改这个文件：
          dotnet build -p:GameRoot=<路径>，或设同名环境变量，
          下面的条件赋值只在两者都没给时才落到本机默认值。 -->
-    <GameRoot Condition="'$(GameRoot)' == ''">D:\tkf\TKF-5.0.0-48982-26-12-CESHI</GameRoot>
+    <GameRoot Condition="'$(GameRoot)' == ''">D:\tkf\SPT-5.0.0-48982</GameRoot>
   </PropertyGroup>
 
   <ItemGroup>

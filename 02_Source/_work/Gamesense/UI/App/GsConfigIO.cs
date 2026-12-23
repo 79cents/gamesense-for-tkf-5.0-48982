@@ -348,7 +348,110 @@ namespace Gamesense.UI
                     }
                 }
             }
+            // 快捷键绑定（右键功能行/快捷键窗口里的那套 GsKeybinds.Binds）不在 schema 坐标里，
+            // 单独用注释行存进同一份 cfg。用 '#' 开头：旧版读取器会当注释忽略，不增加 skipped。
+            sb.AppendLine("# keybinds=1");
+            try
+            {
+                var binds = GsKeybinds.Binds;
+                for (int i = 0; i < binds.Count; i++)
+                {
+                    var b = binds[i];
+                    if (b == null || string.IsNullOrEmpty(b.FuncKey)) continue;
+                    string checks = "";
+                    if (b.Checks != null && b.Checks.Count > 0)
+                    {
+                        var cs = new StringBuilder(b.Checks.Count);
+                        for (int k = 0; k < b.Checks.Count; k++) cs.Append(b.Checks[k] ? '1' : '0');
+                        checks = cs.ToString();
+                    }
+                    sb.Append("# bind=")
+                      .Append(KbEnc(b.FuncKey)).Append('|')
+                      .Append(KbEnc(b.Key)).Append('|')
+                      .Append(((int)b.Code).ToString(Inv)).Append('|')
+                      .Append(b.Hold ? '1' : '0').Append('|')
+                      .Append(b.Show ? '1' : '0').Append('|')
+                      .Append(b.NewVal ? '1' : '0').Append('|')
+                      .Append(b.Num.ToString("R", Inv)).Append('|')
+                      .Append(b.Opt.ToString(Inv)).Append('|')
+                      .Append(KbEnc(checks)).Append('|')
+                      .Append(((int)b.Kind).ToString(Inv)).Append('|')
+                      .Append(KbEnc(b.FuncName)).Append('|')
+                      .Append(KbEnc(b.Path)).Append('|')
+                      .Append(KbEnc(b.ValText)).AppendLine();
+                }
+            }
+            catch (Exception e) { Debug.LogWarning("[Gamesense] 序列化快捷键失败：" + e.Message); }
             return sb.ToString();
+        }
+
+        static string KbEnc(string s)
+        {
+            if (string.IsNullOrEmpty(s)) return "";
+            try { return Convert.ToBase64String(Encoding.UTF8.GetBytes(s)); }
+            catch { return ""; }
+        }
+
+        static string KbDec(string s)
+        {
+            if (string.IsNullOrEmpty(s)) return "";
+            try { return Encoding.UTF8.GetString(Convert.FromBase64String(s)); }
+            catch { return ""; }
+        }
+
+        /// <summary>把 cfg 里的 # keybinds / # bind 行还原进 GsKeybinds.Binds。</summary>
+        static void LoadKeybinds(string[] lines)
+        {
+            bool hasSection = false;
+            var list = new List<KbBind>();
+            for (int i = 0; i < lines.Length; i++)
+            {
+                string ln = lines[i];
+                if (ln == null) continue;
+                if (ln == "# keybinds=1") { hasSection = true; continue; }
+                if (!ln.StartsWith("# bind=", StringComparison.Ordinal)) continue;
+                hasSection = true;
+                var p = ln.Substring(7).Split('|');
+                if (p.Length < 13) continue;
+                try
+                {
+                    int code, opt, kind;
+                    float num;
+                    if (!int.TryParse(p[2], NumberStyles.Integer, Inv, out code)) code = 0;
+                    if (!float.TryParse(p[6], NumberStyles.Float, Inv, out num)) num = 0f;
+                    if (!int.TryParse(p[7], NumberStyles.Integer, Inv, out opt)) opt = -1;
+                    if (!int.TryParse(p[9], NumberStyles.Integer, Inv, out kind)) kind = (int)RowKind.Switch;
+                    string key = KbDec(p[1]);
+                    var b = new KbBind
+                    {
+                        FuncKey = KbDec(p[0]),
+                        Key = key,
+                        Code = code != 0 ? (KeyCode)code : GsHotkeys.ParseKey(key),
+                        Hold = p[3] == "1",
+                        Show = p[4] != "0",
+                        NewVal = p[5] == "1",
+                        Num = num,
+                        Opt = opt,
+                        Kind = (RowKind)kind,
+                        FuncName = KbDec(p[10]),
+                        Path = KbDec(p[11]),
+                        ValText = KbDec(p[12]),
+                    };
+                    string cs = KbDec(p[8]);
+                    if (!string.IsNullOrEmpty(cs))
+                    {
+                        b.Checks = new List<bool>(cs.Length);
+                        for (int k = 0; k < cs.Length; k++) b.Checks.Add(cs[k] == '1');
+                    }
+                    if (!string.IsNullOrEmpty(b.FuncKey)) list.Add(b);
+                }
+                catch (Exception e) { Debug.LogWarning("[Gamesense] 跳过损坏的快捷键记录：" + e.Message); }
+            }
+            // 没有快捷键段的旧 cfg 保持现状（启动时由各模块补默认键），不误删当前绑定
+            if (!hasSection) return;
+            GsKeybinds.Binds.Clear();
+            GsKeybinds.Binds.AddRange(list);
+            Debug.Log("[Gamesense] 已载入快捷键 " + list.Count + " 条");
         }
 
         /// <summary>
@@ -587,6 +690,12 @@ namespace Gamesense.UI
                                 mergeWorldRemap = true;
                                 Debug.Log("[Gamesense] 配置来自上一版结构（" + v0 + " -> " + cur + "），已按旧索引映射载入（视觉并入世界）");
                             }
+                            // 7246d19c -> 当前：pages 末尾追加「藏身处」页面（page index 6），
+                            // 原有页面/卡片/行索引全部不变，旧配置按原坐标直接载入，新页取默认值。
+                            else if (v0 == "7246d19c" && cur != v0)
+                            {
+                                Debug.Log("[Gamesense] 配置来自上一版结构（" + v0 + " -> " + cur + "），新增藏身处页面在 pages 末尾，按原索引直接载入");
+                            }
                             // 连锁开抽屉卡片从 杂项→搜索 移到 战斗→杂项：
                             //   · 战斗主杂项列末尾追加卡片，原有卡片/行索引不变；
                             //   · 杂项页删掉空的「搜索」子页，后面的 flea/trader/manage 块索引整体前移 1。
@@ -609,7 +718,7 @@ namespace Gamesense.UI
                     {
                         var lang = v0 == "zh" ? "zh" : "en";
                         if (GsI18n.Lang != lang) GsI18n.Lang = lang;
-                        PlayerPrefs.SetString("gs_lang", lang);
+                        GsPrefs.SetString("gs_lang", lang);
                     }
                     else if (k0 == "vers") vers = Int(v0);
                     else if (k0 == "scale") GsSettings.ApplyScalePercent(Int(v0));
@@ -646,6 +755,7 @@ namespace Gamesense.UI
                     else skipped++;
                 }
                 Debug.Log("[Gamesense] 已载入 " + applied + " 项" + (skipped > 0 ? "（跳过 " + skipped + " 项）" : "") + " <- " + p);
+                LoadKeybinds(lines);
                 return applied;
             }
             catch (Exception e)

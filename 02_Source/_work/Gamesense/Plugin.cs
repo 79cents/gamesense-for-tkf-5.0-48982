@@ -21,7 +21,7 @@ namespace Gamesense
     {
         public const string Guid = "com.gamesense.tarkov";
         public const string Author = "79c1nt";
-        public const string Version = "0.4.9";
+        public const string Version = "0.5.0";
 
         public static ManualLogSource LogSource;
 
@@ -165,6 +165,10 @@ namespace Gamesense
             // 快速归仓：仓库容器面板加「归仓 / 转移」按钮
             try { Gamesense.UI.GsQuickDeposit.Install(_harmony); }
             catch (System.Exception e) { LogSource.LogWarning("[Gamesense] 快速归仓挂载异常：" + e.Message); }
+
+            // 藏身处：瞬间完成建造/升级/生产 + 一键补材料
+            try { Gamesense.UI.GsHideout.Install(_harmony); }
+            catch (System.Exception e) { LogSource.LogWarning("[Gamesense] 藏身处挂载异常：" + e.Message); }
 
             // 战局收益：战局内常驻 HUD + 结算界面显示本局最终收益
             try { Gamesense.UI.GsRaidValue.Install(_harmony); }

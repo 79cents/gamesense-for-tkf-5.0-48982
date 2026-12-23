@@ -14,7 +14,7 @@
     <Product>Gamesense.Server</Product>
     <Copyright>Copyright © 2026 79c1nt</Copyright>
     <Description>Gamesense 服务端组件（SPT 5.0.0 / 48982）：邮件给予、跳蚤实时行情及后续服务端模块</Description>
-    <SptRuntime Condition="'$(SptRuntime)' == ''">D:\tkf\TKF-5.0.0-48982-26-12-CESHI\SPT_Runtime</SptRuntime>
+    <SptRuntime Condition="'$(SptRuntime)' == ''">D:\tkf\SPT-5.0.0-48982\SPT_Runtime</SptRuntime>
     <NoWarn>$(NoWarn);CS0618</NoWarn>
   </PropertyGroup>
 

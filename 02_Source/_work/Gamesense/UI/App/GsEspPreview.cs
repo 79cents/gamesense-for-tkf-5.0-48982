@@ -574,7 +574,7 @@ namespace Gamesense.UI
             {
                 T("· 左侧 3D 砖墙后：不可见色透视显示", "· Behind the 3D wall: hidden color"),
                 T("· 墙外：可见色并按正常遮挡绘制", "· In front of the wall: visible color"),
-                T("· 人物实时播放待机 / 行走 / 举枪动作", "· Live idle / walk / aim animation"),
+                T("· 人物保持游戏原生待机站姿", "· Native idle stance from the game"),
                 T("· 骨骼与方框逐帧跟随 3D 关节投影", "· Skeleton & box follow 3D joints"),
                 T("· 底部按钮直接开关真实 ESP 选项", "· Bottom pills toggle real options"),
             };

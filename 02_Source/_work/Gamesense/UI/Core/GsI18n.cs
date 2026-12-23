@@ -98,5 +98,20 @@ namespace Gamesense.UI
                 return GsFonts.Sanitize(w);
             return null;
         }
+
+        /// <summary>
+        /// 顶栏搜索用的匹配文本：中文、英文、schema 原文、key 全拼在一起。
+        /// 不管当前界面是中文还是英文，输中文名或英文名都能搜到同一行。
+        /// </summary>
+        public static string SearchText(string key, string fallback = "")
+        {
+            string zh = "", en = "";
+            if (S != null && !string.IsNullOrEmpty(key))
+            {
+                if (S.Zh != null && S.Zh.TryGetValue(key, out var z) && z != null) zh = z;
+                if (S.En != null && S.En.TryGetValue(key, out var e) && e != null) en = e;
+            }
+            return zh + "\n" + en + "\n" + (fallback ?? "") + "\n" + (key ?? "") + "\n" + T(key, fallback);
+        }
     }
 }

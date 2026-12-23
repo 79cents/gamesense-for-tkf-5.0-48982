@@ -21,7 +21,28 @@ public class HealthResponse
     [JsonPropertyName("version")] public string Version { get; set; } = ServerInfo.Version;
     [JsonPropertyName("api")] public int Api { get; set; } = ServerInfo.ApiVersion;
     [JsonPropertyName("spt")] public string Spt { get; set; } = "5.0.0";
-    [JsonPropertyName("features")] public string[] Features { get; set; } = { "give", "flea_live", "purchase_fir", "flea_settings", "flea_prices" };
+    [JsonPropertyName("features")] public string[] Features { get; set; } = { "give", "flea_live", "purchase_fir", "flea_settings", "flea_prices", "hideout_materials" };
+}
+
+public class HideoutMaterialsRequest : IRequestData
+{
+    [JsonPropertyName("lang")] public string? Lang { get; set; }
+}
+
+public class HideoutMaterialEntry
+{
+    [JsonPropertyName("tpl")] public string Tpl { get; set; } = string.Empty;
+    [JsonPropertyName("name")] public string Name { get; set; } = string.Empty;
+    [JsonPropertyName("count")] public int Count { get; set; }
+}
+
+public class HideoutMaterialsResponse
+{
+    [JsonPropertyName("ok")] public bool Ok { get; set; }
+    [JsonPropertyName("message")] public string Message { get; set; } = string.Empty;
+    [JsonPropertyName("areas")] public int Areas { get; set; }
+    [JsonPropertyName("count")] public int Count { get; set; }
+    [JsonPropertyName("items")] public List<HideoutMaterialEntry> Items { get; set; } = new();
 }
 
 public class FleaPricesResponse

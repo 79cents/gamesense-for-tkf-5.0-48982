@@ -302,6 +302,94 @@ public sealed class GiveMailService(
         return new BasicResponse { Ok = true, Message = msg, Name = displayName, Count = count };
     }
 
+    /// <summary>
+    /// 藏身处补料专用：把多种缺料合并成一封 Gamesense 邮件发出（全部标为战局中发现）。
+    /// 不做 Total 上限，按每种材料的堆叠上限自动拆堆。
+    /// </summary>
+    public async Task<BasicResponse> SendHideoutMaterialsAsync(
+        MongoId sessionId,
+        IReadOnlyList<(MongoId Tpl, int Count)> materials,
+        string? lang,
+        CancellationToken ct)
+    {
+        try
+        {
+            var items = new List<Item>();
+            var lines = new System.Text.StringBuilder();
+            int totalPieces = 0;
+            int kinds = 0;
+
+            foreach (var (tpl, count) in materials)
+            {
+                int need = count;
+                if (need <= 0) continue;
+                if (!templateTable.Items.TryGetValue(tpl, out var template) || template == null) continue;
+                if (!IsRealItem(template)) continue;
+
+                int maxPieces = Math.Min(need, 5000);
+                string name = LocalizedItemName(tpl, lang);
+                lines.Append("· ").Append(name).Append(" ×").Append(maxPieces).Append('\n');
+
+                var preset = presetHelper.GetDefaultPreset(tpl);
+                if (preset != null && preset.Items != null && preset.Items.Count > 0)
+                {
+                    int reps = Math.Min(maxPieces, 100);
+                    for (int i = 0; i < reps; i++)
+                    {
+                        var copy = cloner.Clone(preset.Items) ?? new List<Item>();
+                        items.AddRange(copy.ReplaceIDs());
+                    }
+                    totalPieces += reps;
+                    kinds++;
+                    continue;
+                }
+
+                if (itemHelper.IsOfBaseclass(tpl, BaseClasses.AMMO_BOX))
+                {
+                    for (int i = 0; i < maxPieces; i++)
+                        items.Add(new Item { Id = new MongoId(), Template = tpl });
+                    totalPieces += maxPieces;
+                    kinds++;
+                    continue;
+                }
+
+                int stackMax = Math.Max(1, template.Properties?.StackMaxSize ?? 1);
+                int remaining = maxPieces;
+                while (remaining > 0)
+                {
+                    int n = Math.Min(remaining, stackMax);
+                    var it = NewSingleItem(template, tpl);
+                    if (it.Upd != null)
+                    {
+                        try { it.Upd.StackObjectsCount = n; } catch { }
+                    }
+                    items.Add(it);
+                    remaining -= n;
+                }
+                totalPieces += maxPieces;
+                kinds++;
+            }
+
+            if (items.Count == 0)
+                return Fail(lang, "没有生成可发送的补料物品。", "No hideout materials could be generated.");
+
+            ApplyFoundInRaid(items, true);
+
+            bool zh = IsZh(lang);
+            string body = zh
+                ? $"Gamesense 藏身处补料\n\n已按当前「前置满足、仅差材料」的藏身处升级补齐以下缺料（共 {kinds} 种 / {totalPieces} 件）：\n{lines}\n所有材料已标为「战局中发现」，并放入本邮件附件，请在 48 小时内领取。"
+                : $"Gamesense hideout materials\n\nMissing materials for upgrades whose prerequisites are already met ({kinds} kinds / {totalPieces} items):\n{lines}\nAll materials are marked Found in Raid and attached to this message. Please collect them within 48 hours.";
+
+            string displayName = zh ? "藏身处升级材料" : "Hideout upgrade materials";
+            return await SendMailAsync(sessionId, items, body, displayName, totalPieces, lang, ct);
+        }
+        catch (Exception ex)
+        {
+            logger.Error(ServerInfo.LogTag + $"hideout materials mail failed: {ex.GetType().Name}: {ex.Message}", null);
+            return Fail(lang, "发送补料邮件失败：" + ex.Message, "Failed to mail hideout materials: " + ex.Message);
+        }
+    }
+
     private static BasicResponse Fail(string? lang, string zh, string en) => new()
     {
         Ok = false,

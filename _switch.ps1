@@ -15,7 +15,7 @@ param(
 
 $ErrorActionPreference = 'Stop'
 
-$game = 'D:\tkf\TKF-5.0.0-48982-26-12-CESHI'
+$game = 'D:\tkf\SPT-5.0.0-48982'
 
 # 正式版和测试版装在不同子目录，在资源管理器里一眼能看出当前装的是哪个。
 # 但两者共用同一个 BepInEx GUID，同时存在会被判「重复插件」导致整个不加载，
@@ -52,7 +52,7 @@ New-Item -ItemType Directory -Force -Path $plug | Out-Null
 Copy-Item $dll $plug
 if (Test-Path $pdb) { Copy-Item $pdb $plug }
 
-# 运行时资源：图标 / 物品清单 / 音效 / 地图底图。
+# 运行时资源：图标 / 物品清单 / 音效 / 地图底图 / 着色器 bundle。
 # 上面把两个插件目录整个删掉了 —— 资源也在里面，不补回来地图就是空白、图标全丢。
 # 资源与版本无关（两个版本用同一份），统一从 D:\Gamesense\_assets 取；
 # 那份目录不入库，由 _mapbuild 生成，发布时由 _package.ps1 打进压缩包。
@@ -60,7 +60,7 @@ $assets = 'D:\Gamesense\_assets'
 $assetNote = '缺少 _assets，资源没补（地图会空白）'
 if (Test-Path $assets) {
     $copied = 0
-    foreach ($n in 'images', 'sounds', 'maps') {
+    foreach ($n in 'images', 'sounds', 'maps', 'shaders') {
         $s = Join-Path $assets $n
         if (Test-Path $s) {
             Copy-Item $s -Destination $plug -Recurse -Force
@@ -72,6 +72,11 @@ if (Test-Path $assets) {
     $assetNote = "已补资源 $copied 个文件"
 } else {
     Write-Warning "  $assets 不存在：装完地图会空白、感知图标缺失"
+}
+# JS 加载器依赖：与 dll 同目录才不会被 BepInEx 当成别的插件，缺了脚本页会加载失败
+foreach ($n in 'Jint.dll', 'Acornima.dll') {
+    $dep = Join-Path $bin $n
+    if (Test-Path $dep) { Copy-Item $dep $plug -Force } else { Write-Warning "  缺少 JS 加载器依赖：$dep" }
 }
 
 # 归档：同版本号已有目录就不再建 —— 历史目录带叙事后缀（0.4.6-autosave），

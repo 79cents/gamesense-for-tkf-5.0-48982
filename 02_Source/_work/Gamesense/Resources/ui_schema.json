@@ -829,7 +829,17 @@
       "cardVisEnv": "ENVIRONMENT",
       "vLightColor": "Tint Color",
       "vNightColor": "Night Color",
-      "aiPrio": "Hitbox priority"
+      "aiPrio": "Hitbox priority",
+      "tabHideout": "Hideout",
+      "hiGiveMaterials": "Fill Upgrade Materials",
+      "hiRunNowBtn": "Finish",
+      "cardHideoutMaterials": "HIDEOUT · MATERIALS",
+      "hiCoreDesc": "Click Finish once to complete the active build/upgrade immediately, or arm the next one to complete instantly after you click Install. Click the production Finish button once to finish all queued crafts and move them to ready-to-claim, excluding the Bitcoin farm and fuel. Vanilla material and prerequisite checks still apply.",
+      "hiMatDesc": "Sends missing materials by mail only for facilities whose other prerequisites are already satisfied — never skips prerequisites to force an upgrade.",
+      "hiInstantCraft": "Instant Production",
+      "hiInstantBuild": "Instant Build / Upgrade",
+      "hiGiveMaterialsBtn": "Fill",
+      "cardHideoutCore": "HIDEOUT · CORE"
     },
     "zh": {
       "lAimCircle": "显示 FOV 圈",
@@ -1480,7 +1490,7 @@
       "cbDesc": "打开文件柜任意一个抽屉时，把同一柜子的全部抽屉显示在搜索面板中，并依次自动搜索。",
       "flOn": "启用跳蚤快捷出售",
       "flHold": "右键快捷上架键（按住）",
-      "flBuyFir": "跳蚤购买物标为已搜刮",
+      "flBuyFir": "跳蚤购买物品带√",
       "flBindBtn": "设置按键",
       "subMiscFlea": "跳蚤市场",
       "subMiscGive": "给予",
@@ -1655,7 +1665,17 @@
       "cardVisEnv": "环境调节",
       "vLightColor": "上色颜色",
       "vNightColor": "上色颜色",
-      "aiPrio": "命中优先级"
+      "aiPrio": "命中优先级",
+      "tabHideout": "藏身处",
+      "hiGiveMaterials": "一键补齐升级材料",
+      "hiRunNowBtn": "完成",
+      "cardHideoutMaterials": "藏身处 · 材料",
+      "hiCoreDesc": "点一次「完成」按钮单次触发：有正在进行的建造 / 升级就直接完成；没有则就绪下一次建造，点安装后立即完成。生产的「完成」按钮点一次会完成当前所有排队中的生产并移入待领取，排除比特币矿场与燃料。材料和前置条件仍按原版检查。",
+      "hiMatDesc": "只给前置条件已满足、仅差升级材料的设施补发缺料邮件，不会无视前置强行升级。",
+      "hiInstantCraft": "瞬间完成生产",
+      "hiInstantBuild": "瞬间完成建造 / 升级",
+      "hiGiveMaterialsBtn": "补齐",
+      "cardHideoutCore": "藏身处 · 核心"
     }
   },
   "opt_zh": {
@@ -1923,6 +1943,14 @@
       "key": "",
       "text": "Misc",
       "icon": "⚙",
+      "active": false,
+      "g": 2
+    },
+    {
+      "page": "hideout",
+      "key": "tabHideout",
+      "text": "Hideout",
+      "icon": "⌂",
       "active": false,
       "g": 2
     },
@@ -4315,8 +4343,7 @@
                     "t": "switch",
                     "on": false,
                     "tip": "flBuyFir",
-                    "ready": true,
-                    "hidden": true
+                    "ready": true
                   },
                   {
                     "key": "flLiveOn",
@@ -4593,6 +4620,77 @@
                   {
                     "key": "qdpDesc",
                     "text": "qdpDesc"
+                  }
+                ]
+              }
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "hideout",
+      "subtabs": [],
+      "blocks": [
+        {
+          "sub": "",
+          "cols": [
+            [
+              {
+                "title": "cardHideoutCore",
+                "title_text": "HIDEOUT · CORE",
+                "ready": true,
+                "rows": [
+                  {
+                    "key": "hiInstantBuild",
+                    "text": "Instant Build / Upgrade",
+                    "t": "act",
+                    "act": "hideoutBuildNow",
+                    "akey": "hiRunNowBtn",
+                    "atext": "hiRunNowBtn",
+                    "tip": "hiInstantBuild",
+                    "ready": true
+                  },
+                  {
+                    "key": "hiInstantCraft",
+                    "text": "Instant Production",
+                    "t": "act",
+                    "act": "hideoutCraftNow",
+                    "akey": "hiRunNowBtn",
+                    "atext": "hiRunNowBtn",
+                    "tip": "hiInstantCraft",
+                    "ready": true
+                  }
+                ],
+                "desc": [
+                  {
+                    "key": "hiCoreDesc",
+                    "text": "Instant build skips construction timers while keeping vanilla material and prerequisite checks. Instant production finishes crafts immediately and moves them to ready-to-claim, excluding the Bitcoin farm and fuel."
+                  }
+                ]
+              }
+            ],
+            [
+              {
+                "title": "cardHideoutMaterials",
+                "title_text": "HIDEOUT · MATERIALS",
+                "ready": true,
+                "rows": [
+                  {
+                    "key": "hiGiveMaterials",
+                    "text": "Fill Upgrade Materials",
+                    "t": "act",
+                    "act": "hideoutMaterials",
+                    "akey": "hiGiveMaterialsBtn",
+                    "atext": "hiGiveMaterialsBtn",
+                    "tip": "hiGiveMaterials",
+                    "ready": true
+                  }
+                ],
+                "desc": [
+                  {
+                    "key": "hiMatDesc",
+                    "text": "Sends missing materials by mail only for facilities whose other prerequisites are already satisfied — never skips prerequisites to force an upgrade."
                   }
                 ]
               }
@@ -5157,11 +5255,6 @@
       {
         "k": "flHold",
         "type": "btn"
-      },
-      {
-        "k": "flBuyFir",
-        "type": "sw",
-        "v": false
       }
     ],
     "fleaMarketLive": [
@@ -6141,7 +6234,10 @@
     "crPulse": "边缘脉冲呼吸速度",
     "vLightColor": "静态物体上色颜色",
     "vNightColor": "夜间模式染色颜色",
-    "aiPrio": "在右侧 Legitbot 骨骼预览中点击蓝点设置优先命中部位；再次点击取消"
+    "aiPrio": "在右侧 Legitbot 骨骼预览中点击蓝点设置优先命中部位；再次点击取消",
+    "hiGiveMaterials": "按当前存档里前置已满足、只差材料的设施计算缺料，通过 Gamesense 邮件发送",
+    "hiInstantCraft": "点「完成」按钮单次触发：立即完成当前所有排队中的生产并进入待领取；排除比特币矿场与燃料",
+    "hiInstantBuild": "点「完成」按钮单次触发：有进行中的建造 / 升级立即完成；没有则就绪下一次建造，点安装后立即完成。材料与前置仍按原版检查"
   },
   "tips_en": {
     "rSilent": "Hits without snapping your view — the crosshair never moves",
@@ -6576,6 +6672,9 @@
     "crPulse": "Edge pulse breathing speed",
     "vLightColor": "Static object tint color",
     "vNightColor": "Night mode tint color",
-    "aiPrio": "Click the dots on the Legitbot skeleton preview to set hitbox priorities; click again to remove"
+    "aiPrio": "Click the dots on the Legitbot skeleton preview to set hitbox priorities; click again to remove",
+    "hiGiveMaterials": "Calculates missing materials for facilities whose prerequisites are already met and mails them from Gamesense",
+    "hiInstantCraft": "Click Finish once: immediately finishes all queued crafts and moves them to ready-to-claim; excludes the Bitcoin farm and fuel",
+    "hiInstantBuild": "Click Finish once: completes the active build/upgrade immediately; if none, arms the next build so it completes right after you click Install. Vanilla materials and prerequisites still apply"
   }
 }

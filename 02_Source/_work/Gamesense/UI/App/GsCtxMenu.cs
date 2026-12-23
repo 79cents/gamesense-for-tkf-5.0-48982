@@ -224,6 +224,7 @@ namespace Gamesense.UI
                 Item(y, "−", L("Reset", "重置"), null, true, () =>
                 {
                     GsKeybinds.Binds.RemoveAll(x => x.FuncKey == _key);
+                    GsKeybinds.Touch();
                     Hide();
                 });
                 y += ItemH;
@@ -461,6 +462,7 @@ namespace Gamesense.UI
             {
                 GsKeybinds.Binds.Remove(list[_slot]);
             }
+            GsKeybinds.Touch();
             Hide();
         }
 
@@ -493,7 +495,7 @@ namespace Gamesense.UI
         void DropSlot()
         {
             var list = Mine();
-            if (_slot >= 0 && _slot < list.Count) GsKeybinds.Binds.Remove(list[_slot]);
+            if (_slot >= 0 && _slot < list.Count) { GsKeybinds.Binds.Remove(list[_slot]); GsKeybinds.Touch(); }
         }
 
         // ---------------------------------------------------------------- 按键捕获

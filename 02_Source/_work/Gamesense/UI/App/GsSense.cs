@@ -29,6 +29,7 @@ using System.Reflection;
 using System.Text;
 using Comfort.Common;
 using EFT;
+using EFT.Ballistics;
 using EFT.Interactive;
 using EFT.InventoryLogic;
 using HarmonyLib;
@@ -265,6 +266,104 @@ namespace Gamesense.UI
             catch { }
         }
 
+        // ---------- 本地玩家阵亡记录（SPT 结算页不显示击杀者，这里补到日志/屏幕提示） ----------
+        static Action<Player, IPlayer, DamageInfo, EBodyPart> _deathLogHandler;
+        static bool _deathLogSub;
+        static float _deathLogNext;
+
+        static void EnsureDeathLog()
+        {
+            if (_deathLogSub) return;
+            float now = Time.unscaledTime;
+            if (now < _deathLogNext) return;
+            _deathLogNext = now + 1f;
+            try
+            {
+                if (_deathLogHandler == null) _deathLogHandler = OnAnyPlayerDead;
+                Player.OnPlayerDeadStatic += _deathLogHandler;
+                _deathLogSub = true;
+                Debug.Log("[Gamesense] 本地阵亡记录：已订阅 Player.OnPlayerDeadStatic");
+            }
+            catch (Exception e)
+            {
+                if (_deathLogNext <= 5f)
+                    Debug.LogWarning("[Gamesense] 本地阵亡记录订阅失败：" + e.Message);
+            }
+        }
+
+        static void OnAnyPlayerDead(Player dead, IPlayer killer, DamageInfo info, EBodyPart bodyPart)
+        {
+            try
+            {
+                if (dead == null || !dead.IsYourPlayer) return;
+                LogLocalDeath(dead, killer, info, bodyPart);
+            }
+            catch { }
+        }
+
+        static void LogLocalDeath(Player dead, IPlayer killer, DamageInfo info, EBodyPart bodyPart)
+        {
+            try
+            {
+                string who = "环境/无击杀者";
+                string role = "";
+                string weapon = "?";
+                string dmgType = "?";
+                string part = "?";
+                float dmg = -1f;
+                float dist = -1f;
+                string myPos = "?";
+                string hitPos = "?";
+
+                try
+                {
+                    Vector3 mp = dead.Position;
+                    myPos = string.Format("({0:F1},{1:F1},{2:F1})", mp.x, mp.y, mp.z);
+                    if (killer != null)
+                    {
+                        Vector3 kp = killer.Position;
+                        dist = Vector3.Distance(mp, kp);
+                        hitPos = string.Format("({0:F1},{1:F1},{2:F1})", kp.x, kp.y, kp.z);
+                    }
+                }
+                catch { }
+
+                if (killer != null)
+                {
+                    string nm = "";
+                    try
+                    {
+                        var prof = killer.Profile;
+                        if (prof != null)
+                        {
+                            nm = prof.Nickname ?? "";
+                            if (prof.Info != null && prof.Info.Settings != null)
+                                role = prof.Info.Settings.Role.ToString();
+                        }
+                    }
+                    catch { }
+                    if (string.IsNullOrEmpty(nm)) nm = killer.GetType().Name;
+                    who = string.IsNullOrEmpty(role) ? nm : (nm + "[" + role + "]");
+                }
+
+                try { if (info.Weapon != null) weapon = SafeItemName(info.Weapon, true); } catch { }
+                try { dmgType = info.DamageType.ToString(); } catch { }
+                try { dmg = info.Damage; } catch { }
+                try { part = bodyPart.ToString(); } catch { }
+
+                string line = string.Format(
+                    "击杀者={0} 武器={1} 伤害类型={2} 伤害={3} 部位={4} 距离={5} 击杀者位置={6} 我方位置={7}",
+                    who, weapon, dmgType, dmg >= 0f ? dmg.ToString("F1") : "?",
+                    part, dist >= 0f ? dist.ToString("F1") + "m" : "?", hitPos, myPos);
+                Debug.LogWarning("[Gamesense] 本地玩家阵亡：" + line);
+                try { GsNotify.Toast("阵亡 · " + line, 6f); } catch { }
+            }
+            catch (Exception e)
+            {
+                try { Debug.LogWarning("[Gamesense] 本地阵亡记录异常：" + e.Message); } catch { }
+            }
+        }
+
         static void RegisterDead(Player p, float now)
         {
             if (p == null) return;
@@ -299,6 +398,7 @@ namespace Gamesense.UI
         // ---------- 每帧逻辑 ----------
         public static void Tick(float dt)
         {
+            EnsureDeathLog();
             if (!_built) return;
 
             float now = Time.unscaledTime;

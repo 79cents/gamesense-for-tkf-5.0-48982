@@ -64,6 +64,12 @@ namespace Gamesense.UI
 
         static string L(string en, string zh) => GsFonts.Sanitize(GsI18n.IsZh ? zh : en);
 
+        /// <summary>快捷键绑定改动了：通知自动保存，把改动写进当前 cfg。</summary>
+        public static void Touch()
+        {
+            try { GsAutoSave.Mark(); } catch { }
+        }
+
         // ---------------------------------------------------------------- 开关
         public static void Show()
         {
@@ -438,6 +444,7 @@ namespace Gamesense.UI
                 // 右键清空绑定（恢复「未绑定」）
                 if (_waitIdx == bi) _waitIdx = -1;
                 b.Key = ""; b.Code = KeyCode.None;
+                Touch();
                 Rebuild();
             };
             kp.Enter = () => { if (!waiting) keyTx.color = bound ? Color.white : GsTheme.Text; };
@@ -450,8 +457,8 @@ namespace Gamesense.UI
             {
                 var items = new List<GsOptItem>
                 {
-                    new GsOptItem { Text = L("Toggle", "切换"), Sel = !b.Hold, Click = () => { b.Hold = false; Rebuild(); } },
-                    new GsOptItem { Text = L("Hold", "按住"),   Sel = b.Hold,  Click = () => { b.Hold = true;  Rebuild(); } },
+                    new GsOptItem { Text = L("Toggle", "切换"), Sel = !b.Hold, Click = () => { b.Hold = false; Touch(); Rebuild(); } },
+                    new GsOptItem { Text = L("Hold", "按住"),   Sel = b.Hold,  Click = () => { b.Hold = true;  Touch(); Rebuild(); } },
                 };
                 GsPopup.Show(cell, items, cw[2], 30f);
             });
@@ -463,8 +470,8 @@ namespace Gamesense.UI
             {
                 var items = new List<GsOptItem>
                 {
-                    new GsOptItem { Text = L("Shown", "显示"),  Sel = b.Show,  Click = () => { b.Show = true;  Rebuild(); } },
-                    new GsOptItem { Text = L("Hidden", "隐藏"), Sel = !b.Show, Click = () => { b.Show = false; Rebuild(); } },
+                    new GsOptItem { Text = L("Shown", "显示"),  Sel = b.Show,  Click = () => { b.Show = true;  Touch(); Rebuild(); } },
+                    new GsOptItem { Text = L("Hidden", "隐藏"), Sel = !b.Show, Click = () => { b.Show = false; Touch(); Rebuild(); } },
                 };
                 GsPopup.Show(cell, items, cw[3], 30f);
             });
@@ -481,8 +488,8 @@ namespace Gamesense.UI
                 if (b.Kind != RowKind.Switch) return;
                 var items = new List<GsOptItem>
                 {
-                    new GsOptItem { Text = L("On", "开启"),  Sel = b.NewVal,  Click = () => { b.NewVal = true;  b.ValText = L("On", "开启"); Rebuild(); } },
-                    new GsOptItem { Text = L("Off", "关闭"), Sel = !b.NewVal, Click = () => { b.NewVal = false; b.ValText = L("Off", "关闭"); Rebuild(); } },
+                    new GsOptItem { Text = L("On", "开启"),  Sel = b.NewVal,  Click = () => { b.NewVal = true;  b.ValText = L("On", "开启"); Touch(); Rebuild(); } },
+                    new GsOptItem { Text = L("Off", "关闭"), Sel = !b.NewVal, Click = () => { b.NewVal = false; b.ValText = L("Off", "关闭"); Touch(); Rebuild(); } },
                 };
                 GsPopup.Show(cell, items, cw[4], 30f);
             });
@@ -501,6 +508,7 @@ namespace Gamesense.UI
                 // 删掉之后后面所有元素前移一位，正在等按键的那个下标要跟着调整，否则会指到别人
                 if (_waitIdx == bi) _waitIdx = -1;
                 else if (_waitIdx > bi) _waitIdx--;
+                Touch();
                 Rebuild();
             };
             dp.Enter = () => { delTx.color = new Color(1f, 0.42f, 0.42f, 1f); };
@@ -571,7 +579,7 @@ namespace Gamesense.UI
         void Update()
         {
             if (_waitIdx < 0 || _waitIdx >= Binds.Count) return;
-            if (GsCtxMenu.IsCapturing) return;      // 右键小菜单的编辑器正在收键
+            if (GsCtxMenu.IsCapturing) return;      // 其他改键控件正在收键
             // 刚点进来那一帧的右键不算
             if (Time.unscaledTime - _waitAt < 0.18f) return;
 
@@ -579,7 +587,7 @@ namespace Gamesense.UI
             if (Input.GetKeyDown(KeyCode.Delete) || Input.GetKeyDown(KeyCode.Backspace))
             {
                 var wb = Binds[_waitIdx];
-                wb.Key = ""; wb.Code = KeyCode.None; _waitIdx = -1; Rebuild(); return;
+                wb.Key = ""; wb.Code = KeyCode.None; _waitIdx = -1; Touch(); Rebuild(); return;
             }
 
             // 鼠标键优先——用户要能把右键绑上去
@@ -599,6 +607,7 @@ namespace Gamesense.UI
             b.Key = key;
             b.Code = code != KeyCode.None ? code : ParseKeyPublic(key);
             _waitIdx = -1;
+            Touch();
             Rebuild();
         }
 

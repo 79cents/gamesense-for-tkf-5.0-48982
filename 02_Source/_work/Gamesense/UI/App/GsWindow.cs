@@ -244,6 +244,7 @@ namespace Gamesense.UI
             _sidebar.SetActive(id);
             GsEspPreview.SetPage(id);              // 只有 players 页才显示 ESP 预览侧窗
             if (id == "misc") { GsFleaLive.RefreshFromServer(); GsFleaSettings.RefreshFromServer(); }
+            ReapplyFilter();                       // 切页后重新套用顶栏搜索词
         }
 
         void OnSave()
@@ -255,7 +256,7 @@ namespace Gamesense.UI
             // 存过哪份就记住哪份，下次启动 GsBootstrap 直接读它
             if (ok)
             {
-                PlayerPrefs.SetString("gs_last_cfg", GsConfigs.Cur); PlayerPrefs.Save();
+                GsPrefs.SetString("gs_last_cfg", GsConfigs.Cur); GsPrefs.Save();
                 if (_cfgPage != null && _current == "configs")
                 {
                     var cp = _cfgPage.GetComponent<GsConfigs>();
@@ -305,20 +306,100 @@ namespace Gamesense.UI
         /// 语言切换后整体重建
         /// 顶栏搜索：按功能名筛当前可见的行（对应 CSS .row.filtered{display:none}）
         public static string CurQuery = "";
+        static bool _filterJumping;
 
-        public static void ApplyFilter(string q)
+        /// <summary>按当前搜索词重套过滤（切页 / 切子页 / 重建列后调用，不再自动跳页）。</summary>
+        public static void ReapplyFilter() => ApplyFilter(CurQuery, false);
+
+        public static void ApplyFilter(string q) => ApplyFilter(q, true);
+
+        static void ApplyFilter(string q, bool allowJump)
         {
             q = (q ?? "").Trim();
             CurQuery = q;
             GsRowFilter.All.RemoveAll(x => x == null);
+            bool anyCurrent = false;
             for (int i = 0; i < GsRowFilter.All.Count; i++)
             {
                 var f = GsRowFilter.All[i];
                 if (f == null) continue;
-                bool ok = q.Length == 0
-                          || (f.Text ?? "").IndexOf(q, System.StringComparison.OrdinalIgnoreCase) >= 0;
+                bool ok = GsRowFilter.Match(f.Text, q);
                 if (f.gameObject.activeSelf != ok) f.gameObject.SetActive(ok);
+                if (ok && f.gameObject.activeInHierarchy) anyCurrent = true;
             }
+
+            // 当前可见页签一条都没命中：去其它页/子页找第一处命中的位置并跳过去。
+            // 只在用户正在输入时触发；切页/重建时用 ReapplyFilter 避免来回弹。
+            if (!allowJump || q.Length == 0 || anyCurrent || _filterJumping) return;
+            var w = Instance;
+            if (w == null || w.Schema == null || string.IsNullOrEmpty(w._current)) return;
+            // 配置 / JS 加载器是动态页，不参与功能行搜索，别把用户从当前页硬拽走
+            if (w.Schema.FindPage(w._current) == null) return;
+            string pageId; int blockIdx;
+            if (!w.FindFirstSearchMatch(q, out pageId, out blockIdx)) return;
+            _filterJumping = true;
+            try
+            {
+                if (pageId != w._current) w.SwitchPage(pageId);
+                if (w._pages.TryGetValue(pageId, out var view) && view != null)
+                    view.Select(blockIdx, true);
+                ApplyFilter(q, false);
+            }
+            finally { _filterJumping = false; }
+        }
+
+        /// <summary>搜索匹配打分：整词/开头命中优先，卡片标题命中再加权，避免短词先撞上别的功能。</summary>
+        static int SearchScore(string text, string q, bool title)
+        {
+            if (string.IsNullOrEmpty(text)) return 0;
+            int idx = text.IndexOf(q, System.StringComparison.OrdinalIgnoreCase);
+            if (idx < 0) return 0;
+            int sc = 1;
+            if (idx == 0 || !char.IsLetterOrDigit(text[idx - 1])) sc += 2;
+            int end = idx + q.Length;
+            if (end >= text.Length || !char.IsLetterOrDigit(text[end])) sc += 2;
+            if (title) sc += 2;
+            return sc;
+        }
+
+        /// <summary>按 schema 顺序找最匹配的 页 + 子页 block（隐藏行和提示条不参与，同分取靠前的）。</summary>
+        bool FindFirstSearchMatch(string q, out string pageId, out int blockIdx)
+        {
+            pageId = null; blockIdx = 0;
+            if (Schema == null || Schema.Pages == null) return false;
+            int best = 0; bool found = false;
+            for (int pi = 0; pi < Schema.Pages.Count; pi++)
+            {
+                var pg = Schema.Pages[pi];
+                if (pg == null || string.IsNullOrEmpty(pg.Id)) continue;
+                for (int bi = 0; bi < pg.Blocks.Count; bi++)
+                {
+                    var blk = pg.Blocks[bi];
+                    if (blk == null || blk.Cols == null) continue;
+                    for (int ci = 0; ci < blk.Cols.Count; ci++)
+                    {
+                        var col = blk.Cols[ci];
+                        if (col == null) continue;
+                        for (int ki = 0; ki < col.Count; ki++)
+                        {
+                            var card = col[ki];
+                            if (card == null || card.Rows == null) continue;
+                            for (int ri = 0; ri < card.Rows.Count; ri++)
+                            {
+                                var r = card.Rows[ri];
+                                if (r == null || r.Hidden || r.Kind == RowKind.Note) continue;
+                                int sc = SearchScore(GsI18n.SearchText(r.Key, r.Text), q, false)
+                                       + SearchScore(GsI18n.SearchText(card.Title, card.TitleText), q, true);
+                                if (sc > best)
+                                {
+                                    best = sc; pageId = pg.Id; blockIdx = bi; found = true;
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+            return found;
         }
 
         public void RebuildAll()

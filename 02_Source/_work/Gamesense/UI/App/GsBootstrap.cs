@@ -62,7 +62,7 @@ namespace Gamesense.UI
             }
 
             GsI18n.S = schema;
-            GsI18n.Lang = PlayerPrefs.GetString("gs_lang", "zh");   // 记住上次选的语言，首次给中文
+            GsI18n.Lang = GsPrefs.GetString("gs_lang", "zh");   // 记住上次选的语言，首次给中文
 
             // 字体必须在建窗之前确认可用。
             // 2026-12-12 实测：字体拿不到时 TMP 会退回游戏默认字体，而那个的 fallback 链里挂着
@@ -82,7 +82,8 @@ namespace Gamesense.UI
             if (!GsFonts.HasCjk && GsI18n.Lang == "zh")
             {
                 GsI18n.Lang = "en";
-                PlayerPrefs.SetString("gs_lang", "en");
+                GsPrefs.SetString("gs_lang", "en");
+                GsPrefs.Save();
                 Debug.LogWarning("[Gamesense] 字体不含中文字形，界面强制英文（" + GsFonts.Source + "）");
             }
 
@@ -91,7 +92,7 @@ namespace Gamesense.UI
                 // 上次用的是哪份就读哪份；那份被玩家删了退回 default。
                 // 两份都不在（首次安装）时 Load 会在 File.Exists 那步 return 0，
                 // 界面回落到 schema 里的默认值 —— 是个能正常开机的状态，不是崩溃。
-                var last = PlayerPrefs.GetString("gs_last_cfg", GsConfigIO.DefaultName);
+                var last = GsPrefs.GetString("gs_last_cfg", GsConfigIO.DefaultName);
                 if (string.IsNullOrEmpty(last) || !GsConfigIO.Exists(last)) last = GsConfigIO.DefaultName;
                 int n = GsConfigIO.Load(last);
                 GsConfigs.Cur = last;
@@ -190,6 +191,7 @@ namespace Gamesense.UI
             GsEnv.Tick(Time.unscaledDeltaTime);
             GsRaidValue.Tick(Time.unscaledDeltaTime);
             GsQuickDeposit.Tick(Time.unscaledDeltaTime);
+            GsHideout.Tick(Time.unscaledDeltaTime);
 
             // JS 加载器：每帧派发 onTick（单脚本异常/超时只停用它自己，不拖累这一帧）
             GsScriptManager.Tick(Time.unscaledDeltaTime);

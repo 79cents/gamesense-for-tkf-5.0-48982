@@ -22,6 +22,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Reflection;
 using Comfort.Common;
+using Diz.Binding;
 using EFT;
 using EFT.InventoryLogic;
 using EFT.InventoryLogic.Operations;
@@ -257,8 +258,13 @@ namespace Gamesense.UI
                 if (psc == null) return false;
                 var ops = psc.SearchOperations;
                 if (ops == null) return false;
-                var col = ops.TryCast<Il2CppSystem.Collections.ICollection>();
-                if (col != null) return col.Count > 0;
+                // 48982 里 SearchOperations 实际是 BindableList<SearchContentOperation>，
+                // 它只实现了泛型 ICollection<T>，没有实现非泛型 Il2CppSystem.Collections.ICollection；
+                // 之前 TryCast<ICollection> 永远得到 null，导致搜索中右键一直放行原版并弹「搜索时无法打开快捷菜单」。
+                var bl = ops.TryCast<BindableList<SearchContentOperation>>();
+                if (bl != null) return bl.Count > 0;
+                var il = ops.TryCast<Il2CppSystem.Collections.IList>();
+                if (il != null) return il.Count > 0;
                 return false;
             }
             catch { return false; }

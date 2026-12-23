@@ -355,7 +355,7 @@ namespace Gamesense.UI
 
             // 顶栏搜索过滤的锚点（每行都要挂，不只是带提示的那些）
             var rf = rt.gameObject.AddComponent<GsRowFilter>();
-            rf.Text = GsI18n.T(r.Key, r.Text);
+            rf.Text = GsRowFilter.TextFor(r, null);
 
             return h;
         }

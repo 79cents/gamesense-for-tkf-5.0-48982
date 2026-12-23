@@ -17,6 +17,7 @@ using Comfort.Common;
 using EFT;
 using EFT.Interactive;
 using EFT.Quests;
+using EFT.Vehicle;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
@@ -27,7 +28,7 @@ namespace Gamesense.UI
     {
         // ==================== 数据模型 ====================
 
-        enum MkCat { Extract, Secret, Transit, Quest, LockedDoor, Switch, Other }
+        enum MkCat { Extract, Secret, Transit, Quest, LockedDoor, Switch, Btr, Corpse, Other }
 
         enum LayerStatus { Hidden, Underneath, OnTop, FullReveal }
 
@@ -868,7 +869,7 @@ namespace Gamesense.UI
 
         static bool IsDynamicCat(MkCat c)
         {
-            return c == MkCat.Extract || c == MkCat.Secret || c == MkCat.Transit || c == MkCat.Quest;
+            return c == MkCat.Extract || c == MkCat.Secret || c == MkCat.Transit || c == MkCat.Quest || c == MkCat.Btr || c == MkCat.Corpse;
         }
 
         static LayerStatus StatusOf(Def d, int markerLayerIdx, int selLevel)
@@ -1000,32 +1001,50 @@ namespace Gamesense.UI
 
         static void AddDyn(MkCat cat, string icon, Color color, Vector3 pos, string text)
         {
-            // 同种同位置去重（触发器/条件可能重叠）
+            text = string.IsNullOrEmpty(text) ? "" : text;
+            // 同种同位置去重（触发器/条件可能重叠）。重叠的任务标点要把任务名合到一起，
+            // 不能因为先到的标点没名字就把后面带名字的任务丢掉。
             for (int i = 0; i < _dyn.Count; i++)
             {
                 var o = _dyn[i];
-                if (o.Cat == cat && (o.Pos - pos).sqrMagnitude < 0.25f) return;
+                if (o.Cat == cat && (o.Pos - pos).sqrMagnitude < 0.25f)
+                {
+                    if (text.Length == 0) return;
+                    if (string.IsNullOrEmpty(o.Text)) o.Text = text;
+                    else if (!HasDynText(o.Text, text)) o.Text = o.Text + "\n" + text;
+                    return;
+                }
             }
             _dyn.Add(new DynMarker
             {
                 Cat = cat, Icon = icon, Color = color, Pos = pos,
-                Text = string.IsNullOrEmpty(text) ? "" : text,
+                Text = text,
                 LayerIdx = _cur != null ? PickLayerStrict(_cur, pos) : -1
             });
         }
 
-        static void AddZoneDyn(string zoneId, Vector3 fallback, float fallbackDist)
+        static bool HasDynText(string all, string name)
+        {
+            if (string.IsNullOrEmpty(all) || string.IsNullOrEmpty(name)) return false;
+            if (all == name) return true;
+            var parts = all.Split('\n');
+            for (int i = 0; i < parts.Length; i++)
+                if (string.Equals(parts[i], name, StringComparison.Ordinal)) return true;
+            return false;
+        }
+
+        static void AddZoneDyn(string zoneId, Vector3 fallback, float fallbackDist, string questName)
         {
             if (_zones != null && !string.IsNullOrEmpty(zoneId))
             {
                 List<Vector3> list;
                 if (_zones.TryGetValue(zoneId, out list) && list.Count > 0)
                 {
-                    for (int i = 0; i < list.Count; i++) AddDyn(MkCat.Quest, "quest", Color.green, list[i], "");
+                    for (int i = 0; i < list.Count; i++) AddDyn(MkCat.Quest, "quest", Color.green, list[i], questName);
                     return;
                 }
             }
-            if (fallbackDist > 0.0001f) AddDyn(MkCat.Quest, "quest", Color.green, fallback, "");
+            if (fallbackDist > 0.0001f) AddDyn(MkCat.Quest, "quest", Color.green, fallback, questName);
         }
 
         static void CollectCondition(Condition cond, Quest q, string questName, int depth)
@@ -1049,24 +1068,24 @@ namespace Gamesense.UI
                 {
                     if (cz.zoneIds != null)
                         for (int i = 0; i < cz.zoneIds.Length; i++)
-                            AddZoneDyn(cz.zoneIds[i], default(Vector3), 0f);
+                            AddZoneDyn(cz.zoneIds[i], default(Vector3), 0f, questName);
                     if (cz.target != null)
                         for (int i = 0; i < cz.target.Length; i++)
-                            AddZoneDyn(cz.target[i], default(Vector3), 0f);
+                            AddZoneDyn(cz.target[i], default(Vector3), 0f, questName);
                     return;
                 }
 
                 var cl = cond.TryCast<ConditionLaunchFlare>();
                 if (cl != null)
                 {
-                    AddZoneDyn(cl.zoneID, default(Vector3), 0f);
+                    AddZoneDyn(cl.zoneID, default(Vector3), 0f, questName);
                     return;
                 }
 
                 var cv = cond.TryCast<ConditionVisitPlace>();
                 if (cv != null)
                 {
-                    AddZoneDyn(cv.target, default(Vector3), 0f);
+                    AddZoneDyn(cv.target, default(Vector3), 0f, questName);
                     return;
                 }
 
@@ -1075,7 +1094,7 @@ namespace Gamesense.UI
                 {
                     if (ci.zoneIds != null)
                         for (int i = 0; i < ci.zoneIds.Length; i++)
-                            AddZoneDyn(ci.zoneIds[i], default(Vector3), 0f);
+                            AddZoneDyn(ci.zoneIds[i], default(Vector3), 0f, questName);
                     return;
                 }
 
@@ -1168,7 +1187,15 @@ namespace Gamesense.UI
                         if (tpl == null || tpl.Conditions == null) continue;
                         ConditionCollection conds;
                         if (!tpl.Conditions.TryGetValue(EQuestStatus.AvailableForFinish, out conds) || conds == null) continue;
-                        string questName = Loc(tpl.NameLocaleKey);
+                        string nameKey = tpl.NameLocaleKey;
+                        string questName = Loc(nameKey);
+                        // SPT 5.0 有一部分隐藏/剧情任务（VisitPlace 等探索点）在 ch/en 里名字是空串，
+                        // Loc 会退回成原始语言键（一串 MongoID + " name"）。这种任务仍要画任务标点，
+                        // 只是不能把原始键当文字显示，统一用可读的兜底名。
+                        if (string.IsNullOrWhiteSpace(questName)
+                            || (!string.IsNullOrEmpty(nameKey) && questName == nameKey)
+                            || (!string.IsNullOrEmpty(tpl.Id) && questName.StartsWith(tpl.Id, StringComparison.Ordinal)))
+                            questName = "剧情任务";
                         for (int k = 0; k < conds.Count; k++)
                         {
                             Condition cond = null;
@@ -1253,6 +1280,82 @@ namespace Gamesense.UI
             catch { }
         }
 
+        // 尸体标记来自 GsWorld.CorpseMarks（GameWorld.LootList 里的 Corpse）；
+        // 原版 DynamicMaps 用 skull 图标 + 被杀者颜色，这里沿用地图的 mcCorpse 颜色。
+        static void CollectCorpses()
+        {
+            try
+            {
+                if (!GsWorld.MapCorpsesWanted) return;
+                GsWorld.EnsureCorpseScan();
+                var list = GsWorld.CorpseMarks;
+                int n = list.Count;
+                if (n <= 0) return;
+
+                string hx = GsVars.Col("mcCorpse", "#8A8A96");
+                if (!string.IsNullOrEmpty(hx))
+                {
+                    if (hx.StartsWith("#")) hx = hx.Substring(1);
+                    if (hx.Length == 6) hx += "FF";
+                }
+                Color c = ParseHex(hx, new Color(0.54f, 0.54f, 0.59f, 1f));
+                string label = GsI18n.IsZh ? "尸体" : "Corpse";
+                for (int i = 0; i < n; i++)
+                {
+                    CorpseMark cm = list[i];
+                    if (cm.Pos.sqrMagnitude < 0.01f) continue;
+                    AddDyn(MkCat.Corpse, "skull", c, cm.Pos, label);
+                }
+            }
+            catch { }
+        }
+
+        // BTR 装甲车是移动载具，不是地图底图里的静态标记；每秒取一次当前位置画动态图标。
+        static float _btrFallbackNext;
+        static void CollectBtr()
+        {
+            try
+            {
+                Vector3 pos = default;
+                bool ok = false;
+                var ctl = BtrController.Instance;
+                if (ctl != null)
+                {
+                    var view = ctl.BtrView;
+                    if (view != null) { pos = view.transform.position; ok = true; }
+                    if (!ok)
+                    {
+                        var veh = ctl.BtrVehicle;
+                        if (veh != null) { pos = veh.transform.position; ok = true; }
+                    }
+                }
+                // 没有 BtrController 的地图（中心区/海岸线等）千万别每秒 FindObjectOfType 扫全场景：
+                // 每 10 秒兜底找一次即可，避免固定 1 秒一次的全场景卡顿尖刺。
+                if (!ok && Time.unscaledTime >= _btrFallbackNext)
+                {
+                    _btrFallbackNext = Time.unscaledTime + 10f;
+                    var view = UnityEngine.Object.FindObjectOfType<BTRView>();
+                    if (view != null) { pos = view.transform.position; ok = true; }
+                    if (!ok)
+                    {
+                        var veh = UnityEngine.Object.FindObjectOfType<BTRVehicle>();
+                        if (veh != null) { pos = veh.transform.position; ok = true; }
+                    }
+                }
+                if (!ok) return;
+
+                string hx = GsVars.Col("mcBtr", "#4ADEDE");
+                if (!string.IsNullOrEmpty(hx))
+                {
+                    if (hx.StartsWith("#")) hx = hx.Substring(1);
+                    if (hx.Length == 6) hx += "FF";
+                }
+                Color c = ParseHex(hx, new Color(0.29f, 0.87f, 0.87f, 1f));
+                AddDyn(MkCat.Btr, "btr", c, pos, GsI18n.IsZh ? "BTR 装甲车" : "BTR");
+            }
+            catch { }
+        }
+
         static void RefreshDyn(float now, bool force)
         {
             if (!force && now < _dynNext) return;
@@ -1264,6 +1367,8 @@ namespace Gamesense.UI
             EnsureQuestSceneCache();
             CollectExtracts(me);
             CollectQuests(me);
+            CollectCorpses();
+            CollectBtr();
         }
 
         // ==================== UI 通用 ====================
@@ -1363,6 +1468,7 @@ namespace Gamesense.UI
                     TextAlignmentOptions.Top, 0f, 0f, 0f, 0f);
                 t.raycastTarget = false;
                 t.enableWordWrapping = true;
+                t.overflowMode = TextOverflowModes.Overflow;
                 m.label = t;
                 m.text = text ?? "";
             }
@@ -1407,6 +1513,7 @@ namespace Gamesense.UI
         static RectTransform _spin;
         static RawImage _miniTex;
         static RectTransform _miniDynRoot;
+        static RectTransform _miniQuestRoot;
         static RectTransform _miniEnemyRoot;
         static RectTransform _arrow;
         static Image _arrowImg;
@@ -1414,6 +1521,7 @@ namespace Gamesense.UI
         static readonly List<Image> _dots = new List<Image>(DotPool);
         static readonly List<RectTransform> _dotRt = new List<RectTransform>(DotPool);
         static readonly List<MarkerUi> _miniDynPool = new List<MarkerUi>(64);
+        static readonly List<MarkerUi> _miniQuestPool = new List<MarkerUi>(32);
         static int _dotUsed;
         static bool _built;
         static bool _shapeRound;
@@ -1479,9 +1587,16 @@ namespace Gamesense.UI
             _miniEnemyRoot.pivot = new Vector2(0.5f, 0.5f);
             _miniEnemyRoot.sizeDelta = Vector2.zero;
 
+            // 任务标点（图标 + 任务名文字）放在敌人箭头之上，避免小地图只显示图标。
+            _miniQuestRoot = GsUI.Rect(_spin, "quest");
+            _miniQuestRoot.anchorMin = _miniQuestRoot.anchorMax = new Vector2(0.5f, 0.5f);
+            _miniQuestRoot.pivot = new Vector2(0.5f, 0.5f);
+            _miniQuestRoot.sizeDelta = Vector2.zero;
+
             _dots.Clear();
             _dotRt.Clear();
             _miniDynPool.Clear();
+            _miniQuestPool.Clear();
 
             var arrowSprite = ArrowIcon();
             for (int i = 0; i < DotPool; i++)
@@ -1768,13 +1883,23 @@ namespace Gamesense.UI
                 bool gameUiOpen = IsGameInventoryOpen();
                 if (!GsWorld.InRaid || _cur == null || gameUiOpen)
                 {
+                    GsWorld.MapCorpsesWanted = false;
                     if (_mini != null && _mini.gameObject.activeSelf) _mini.gameObject.SetActive(false);
                     if (_bigBuilt && _big != null && _big.gameObject.activeSelf) _big.gameObject.SetActive(false);
                     return;
                 }
 
                 EnsureLayer();
-                RefreshDyn(Time.unscaledTime, false);
+
+                // 小地图开着或按住大地图时，需要尸体标记；视野刚打开时立刻强制刷新一次动态标记，
+                // 否则要等到下一个 1 秒周期才出现在地图上。
+                var win = GsWindow.Instance;
+                bool menuOpen = win != null && win.Visible;
+                bool mapWanted = (CfgOn && CfgSource != 0)
+                                 || (!menuOpen && Input.GetKey(BigKey));
+                bool wasWanted = GsWorld.MapCorpsesWanted;
+                GsWorld.MapCorpsesWanted = mapWanted;
+                RefreshDyn(Time.unscaledTime, mapWanted && !wasWanted);
                 DrawMini();
                 DrawBig();
             }
@@ -1806,12 +1931,12 @@ namespace Gamesense.UI
         {
             if (_built && _cv != null && _mini != null && _spin != null
                 && _miniTex != null && _arrow != null && _miniMaskImg != null && _miniLayer != null
-                && _miniDynRoot != null && _miniEnemyRoot != null && _arrowImg != null) return;
+                && _miniDynRoot != null && _miniQuestRoot != null && _miniEnemyRoot != null && _arrowImg != null) return;
             if (_cv != null) { try { UnityEngine.Object.Destroy(_cv.gameObject); } catch { } }
             _cv = null; _root = null; _mini = null; _miniMaskImg = null; _miniFrame = null;
             _spin = null; _miniTex = null; _arrow = null; _arrowImg = null; _miniLayer = null;
-            _miniDynRoot = null; _miniEnemyRoot = null;
-            _dots.Clear(); _dotRt.Clear(); _miniDynPool.Clear(); _dotUsed = 0;
+            _miniDynRoot = null; _miniQuestRoot = null; _miniEnemyRoot = null;
+            _dots.Clear(); _dotRt.Clear(); _miniDynPool.Clear(); _miniQuestPool.Clear(); _dotUsed = 0;
             _lastLayoutSize = -1f;
             _built = false;
             Build();
@@ -1850,8 +1975,9 @@ namespace Gamesense.UI
             if (_miniTex.enabled != (tex != null)) _miniTex.enabled = tex != null;
             _miniTex.color = new Color(1f, 1f, 1f, Mathf.Clamp01(CfgOpacity / 100f));
 
-            // 动态标记（撤离点 / 任务标点），小地图只显示图标不显示文字
+            // 动态标记（撤离点只显示图标；任务标点显示图标 + 任务名文字）
             int used = 0;
+            int usedQ = 0;
             int selLevel = SelectedLevel;
             var upQ = Quaternion.Euler(0f, 0f, -alpha);
             for (int i = 0; i < _dyn.Count; i++)
@@ -1861,18 +1987,32 @@ namespace Gamesense.UI
                 Vector2 off = (q - qMe) * pxPerM;
                 if (Mathf.Abs(off.x) > size * 0.55f || Mathf.Abs(off.y) > size * 0.55f) continue;
 
-                var m = EnsureDynPool(_miniDynPool, used, _miniDynRoot, false, 16f, false, 11f, null);
-                used++;
+                bool isQuest = dm.Cat == MkCat.Quest;
+                MarkerUi m = isQuest
+                    ? EnsureDynPool(_miniQuestPool, usedQ++, _miniQuestRoot, false, 15f, true, 10f, dm.Text)
+                    : EnsureDynPool(_miniDynPool, used, _miniDynRoot, false, 16f, false, 11f, null);
+                if (!isQuest) used++;
                 m.rt.anchoredPosition = off;
-                m.rt.sizeDelta = new Vector2(16f, 16f);
+                m.rt.sizeDelta = isQuest ? new Vector2(15f, 15f) : new Vector2(16f, 16f);
                 m.rt.localRotation = upQ;
                 m.rt.gameObject.SetActive(true);
                 m.img.sprite = MarkerIcon(dm.Icon);
                 LayerStatus st = StatusOf(d, dm.LayerIdx, selLevel);
                 m.img.color = WithA(dm.Color, ImgAlpha(dm.Cat, st));
+                if (isQuest && m.label != null)
+                {
+                    // 小地图上每个任务标点都带任务名（异层也显示，仅略微降低不透明度）。
+                    bool labOn = !string.IsNullOrEmpty(dm.Text);
+                    float la = st == LayerStatus.OnTop ? 1f : 0.75f;
+                    Color lc = WithA(dm.Color, la);
+                    if (m.label.color != lc) m.label.color = lc;
+                    if (m.label.enabled != labOn) m.label.enabled = labOn;
+                }
             }
             for (int i = used; i < _miniDynPool.Count; i++)
                 if (_miniDynPool[i].rt.gameObject.activeSelf) _miniDynPool[i].rt.gameObject.SetActive(false);
+            for (int i = usedQ; i < _miniQuestPool.Count; i++)
+                if (_miniQuestPool[i].rt.gameObject.activeSelf) _miniQuestPool[i].rt.gameObject.SetActive(false);
 
             // 敌人箭头
             _dotUsed = 0;

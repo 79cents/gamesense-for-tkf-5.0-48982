@@ -374,12 +374,14 @@ namespace Gamesense.UI
             //         └ ph(TMP)
             // textViewport 和 textComponent 绝不能是同一个 RectTransform，
             // 否则 TMP_InputField 在 OnEnable 里会自引用直接空引用，后面整块都不建。
-            var inRt = GsUI.Fill(box.rectTransform, "input", 9f, 0f, 30f, 0f);
+            // 热区铺满整个搜索框（含最右侧放大镜区域），点框内任意位置都能聚焦；
+            // 文本视口自己留出左边距 9px 和右侧放大镜的 30px。
+            var inRt = GsUI.Fill(box.rectTransform, "input", 0f, 0f, 0f, 0f);
             var inBg = inRt.gameObject.AddComponent<Image>();
             inBg.color = new Color(0f, 0f, 0f, 0.001f);
             inBg.raycastTarget = true;
 
-            var areaRt = GsUI.Fill(inRt, "textArea", 0f, 0f, 0f, 0f);
+            var areaRt = GsUI.Fill(inRt, "textArea", 9f, 0f, 30f, 0f);
             areaRt.gameObject.AddComponent<RectMask2D>();
 
             var txRt = GsUI.Fill(areaRt, "text", 0f, 0f, 0f, 0f);
@@ -408,6 +410,7 @@ namespace Gamesense.UI
             inf.textComponent = tx;
             inf.placeholder = ph;
             inf.fontAsset = GsFonts.Main;
+            inf.lineType = TMP_InputField.LineType.SingleLine;
             inf.caretWidth = 1;
             inf.customCaretColor = true;
             inf.caretColor = GsTheme.Accent;
@@ -427,6 +430,12 @@ namespace Gamesense.UI
             var hit = inRt.gameObject.AddComponent<GsPointer>();
             hit.Enter = sh.Hot;
             hit.Exit = sh.Rest;
+            // 主动聚焦：不能只依赖 TMP 自己的点击处理，鼠标按在热区任何位置都选中并激活输入框
+            hit.DownE = _ =>
+            {
+                if (!inf.isFocused) inf.Select();
+                inf.ActivateInputField();
+            };
 
             // 齿轮
             var g = GsUI.Place(rt, "settings", gx, sy, gearW, 28f);

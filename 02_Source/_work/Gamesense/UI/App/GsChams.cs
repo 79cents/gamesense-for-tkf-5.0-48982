@@ -29,7 +29,7 @@ namespace Gamesense.UI
 {
     public static class GsChams
     {
-        const float ScanInterval = 0.05f;
+        const float ScanInterval = 0.1f;
         static Shader _shader;
         static Material _matAlive, _matCorpse;
         static bool _shaderWarned;
@@ -62,6 +62,9 @@ namespace Gamesense.UI
         }
 
         static readonly Dictionary<int, Entry> _entries = new Dictionary<int, Entry>();
+        // 每个 PlayerBody 的骨骼网格渲染器只找一次，避免 20Hz 全量 GetComponentsInChildren 分配数组
+        class BodyRenderers { public SkinnedMeshRenderer[] Smrs; }
+        static readonly Dictionary<int, BodyRenderers> _bodyRenderers = new Dictionary<int, BodyRenderers>(64);
         static readonly List<int> _deadTmp = new List<int>();
         static readonly HashSet<int> _seen = new HashSet<int>();
 
@@ -359,7 +362,7 @@ namespace Gamesense.UI
             _seen.Clear();
             var seen = _seen;
             var gw = Singleton<GameWorld>.Instance;
-            if (gw == null) return;
+            if (gw == null) { _bodyRenderers.Clear(); return; }
 
             // 只开隐藏通道：保留原模型（墙外正常显示原皮肤），额外叠一层只画隐藏通道的 Chams
             bool aliveOverlay = !cfgA.ShowVis && cfgA.ShowHid;
@@ -428,9 +431,19 @@ namespace Gamesense.UI
             if (chamMat == null) return;
             var gameObj = body.gameObject;
             if (gameObj == null) return;
-            SkinnedMeshRenderer[] smrs = null;
-            try { smrs = gameObj.GetComponentsInChildren<SkinnedMeshRenderer>(true); } catch { }
-            if (smrs == null) return;
+            int bodyId = 0;
+            try { bodyId = body.GetInstanceID(); } catch { }
+            BodyRenderers cached = null;
+            if (bodyId != 0) _bodyRenderers.TryGetValue(bodyId, out cached);
+            SkinnedMeshRenderer[] smrs = cached != null ? cached.Smrs : null;
+            // 仅首次遇到该身体、或缓存渲染器已销毁时重新 GetComponentsInChildren
+            if (smrs == null || smrs.Length == 0 || smrs[0] == null)
+            {
+                try { smrs = gameObj.GetComponentsInChildren<SkinnedMeshRenderer>(true); } catch { smrs = null; }
+                if (smrs == null) return;
+                if (bodyId != 0) _bodyRenderers[bodyId] = new BodyRenderers { Smrs = smrs };
+            }
+            if (smrs.Length == 0) return;
             for (int i = 0; i < smrs.Length; i++)
             {
                 var r = smrs[i];
@@ -567,6 +580,7 @@ namespace Gamesense.UI
                 if (kv.Value != null) RestoreEntry(kv.Value);
             }
             _entries.Clear();
+            _bodyRenderers.Clear();
         }
 
         static void RestoreEntry(Entry e)

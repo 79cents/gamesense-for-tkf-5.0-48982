@@ -531,6 +531,21 @@ namespace Gamesense.UI
 
         public string Text = "";
 
+        /// <summary>一行参与搜索匹配的全部文本：行名（中/英/原文/key）+ 所属卡片标题。</summary>
+        public static string TextFor(RowDef r, CardDef card)
+        {
+            if (r == null) return "";
+            string s = GsI18n.SearchText(r.Key, r.Text);
+            if (card != null) s += "\n" + GsI18n.SearchText(card.Title, card.TitleText);
+            return s;
+        }
+
+        public static bool Match(string text, string q)
+        {
+            if (string.IsNullOrEmpty(q)) return true;
+            return (text ?? "").IndexOf(q, System.StringComparison.OrdinalIgnoreCase) >= 0;
+        }
+
         // 注意：不能在 OnDisable 里注销。搜索把行 SetActive(false) 之后，
         // 再清空搜索词时要能把它重新打开——所以只在真正销毁时移除。
         void OnEnable() { if (!All.Contains(this)) All.Add(this); }
