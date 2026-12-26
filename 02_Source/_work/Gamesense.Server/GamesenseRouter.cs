@@ -71,7 +71,14 @@ public sealed class GamesenseRouter : StaticRouter
                     GuardAsync("/gamesense/items", logger, () =>
                     {
                         var req = info as ItemsRequest;
-                        var resp = new ItemsResponse { Ok = true, Items = itemCatalog.GetItems(req?.Lang) };
+                        var catalog = itemCatalog.GetCatalog(req?.Lang);
+                        var resp = new ItemsResponse
+                        {
+                            Ok = true,
+                            Items = catalog.Items,
+                            Categories = catalog.Categories,
+                            Icons = catalog.Icons
+                        };
                         return Task.FromResult(Json(resp));
                     })),
 
@@ -112,6 +119,7 @@ public sealed class GamesenseRouter : StaticRouter
                     {
                         var (saved, message, view) = await fleaStore.ApplyConfigAsync(info, ct);
                         purchaseFir.Fill(view);
+                        fleaSettings.Fill(view);
                         return Json(new FleaLiveConfigResponse { Ok = saved, Saved = saved, Message = message, View = view });
                     })),
 

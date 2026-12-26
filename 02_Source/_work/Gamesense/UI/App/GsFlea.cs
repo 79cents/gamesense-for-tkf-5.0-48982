@@ -5,7 +5,9 @@
 //      此时点击该按钮直接按该价格上架，不再弹原版报价界面。
 //   2. 右键仓库物品菜单额外注入两条快捷出售：
 //      · 出售跳蚤：按当前市场平均价 - 1 RUB 自动定价，点击直接挂单（鼠标悬停时会预取价格，显示预计总价）；
-//      · 出售商人：纯客户端按手册价 × (100 - 商人首档收购系数) / 100 × 成色修正计算，自动选择收购价最高的商人并直接出售。
+//      · 出售商人：把根物品连同全部子物品（配件/弹匣内子弹/容器内容物/护甲板）作为整包出售；
+//        逐件按手册价 × (100 - 商人首档收购系数) / 100 × 成色修正取最高商人价求和，无商人收购的零件用手册价兜底；
+//        请求只发根物品 ID，服务端删根物品时会连子物品一起删除并按整包总价给钱。
 //
 // 菜单：杂项 → 跳蚤市场。配置键 flOn / flHold。
 // 外部源码参考：D:\gamesense-beta\_ref\SPT-FastInFleaSell（MIT）、D:\gamesense-beta\_ref\LostMod_new（反编译参考）。
@@ -290,6 +292,9 @@ namespace Gamesense.UI
             if (IsPostRaidScavTransferOpen()) return false;
             try
             {
+                if (!IsExamined(item)) return false;
+                if (item.PinLockState != EItemPinLockState.Free) return false;
+
                 var s = Session;
                 if (s == null || s.Profile == null || s.Profile.Inventory == null) return false;
                 var items = s.Profile.Inventory.GetPlayerItems(EPlayerItems.All);
@@ -308,6 +313,7 @@ namespace Gamesense.UI
             }
         }
 
+        
         public static bool IsTextInputFocused()
         {
             try
@@ -497,10 +503,10 @@ namespace Gamesense.UI
                             if (!float.IsNaN(pmin) && !float.IsInfinity(pmin)
                                 && !float.IsNaN(pavg) && !float.IsInfinity(pavg)
                                 && !float.IsNaN(pmax) && !float.IsInfinity(pmax)
-                                && (pmin > 0 || pavg > 0 || pmax > 0))
+                                && pavg > 0)
                             {
-                                price = Math.Round((double)pavg - 1.0);
-                                if (price < 0.0) price = 0.0;
+                                // 缓存保持模板均价（按模板共享），成色修正由调用方用实际物品单独计算
+                                price = Math.Round((double)pavg);
                             }
                         }
                     }
@@ -527,6 +533,19 @@ namespace Gamesense.UI
             }
         }
 
+        /// <summary>按物品成色（耐久/护甲板/医疗包/食物/钥匙次数等）修正跳蚤模板均价，最低 1 RUB。</summary>
+        public static double ApplyQuality(Item item, double rawAvgPrice)
+        {
+            if (double.IsNaN(rawAvgPrice) || double.IsInfinity(rawAvgPrice) || rawAvgPrice <= 0.0) return 0.0;
+            double quality = 1.0;
+            try { quality = TraderPricing.QualityModifier(item); } catch { quality = 1.0; }
+            if (double.IsNaN(quality) || double.IsInfinity(quality) || quality <= 0.0 || quality > 1.0)
+                quality = 1.0;
+            double price = Math.Round(rawAvgPrice * quality);
+            if (price < 1.0) price = 1.0;
+            return price;
+        }
+
         public static void TryAddOfferToFlea(Item item, double adjustedPrice)
         {
             TryAddOfferToFlea(item, adjustedPrice, null);
@@ -540,6 +559,8 @@ namespace Gamesense.UI
                 return;
             }
 
+            PendingOffer pending = null;
+            bool finished = false;
             try
             {
                 var owner = item.Owner;
@@ -559,18 +580,21 @@ namespace Gamesense.UI
                     return;
                 }
 
-                // 发送客户端算好的手续费给服务端（对应原 Mod 的 /client/ragfair/offerfees）
-                double tax = 0;
+                int stackCount = Math.Max(1, item.StackObjectsCount);
+
+                // 发送客户端算好的手续费给服务端（对应原 Mod 的 /client/ragfair/offerfees）；
+                // 手续费计算失败时不上报 0 税，让服务端按自己的公式计算。
                 try
                 {
-                    tax = PriceCalculator.CalculateTaxPrice(item, item.StackObjectsCount, adjustedPrice, true);
+                    double tax = PriceCalculator.CalculateTaxPrice(item, stackCount, adjustedPrice, true);
+                    int fee = Mathf.CeilToInt((float)tax);
+                    if (!double.IsNaN(tax) && !double.IsInfinity(tax) && fee >= 0)
+                        PutOfferFee(item, stackCount, fee);
                 }
                 catch (Exception e)
                 {
-                    Debug.LogWarning("[Gamesense] 跳蚤手续费计算失败：" + e.Message);
+                    Debug.LogWarning("[Gamesense] 跳蚤手续费计算失败（改由服务端计算）：" + e.Message);
                 }
-                int fee = Mathf.CeilToInt((float)tax);
-                PutOfferFee(item, 1, fee);
 
                 var dataOffer = new BarterTemplate
                 {
@@ -580,13 +604,16 @@ namespace Gamesense.UI
 
                 parent.RaiseRemoveEvent(item, CommandStatus.Begin, itemController);
 
-                var pending = new PendingOffer { Item = item, Address = parent, Controller = itemController };
+                pending = new PendingOffer { Item = item, Address = parent, Controller = itemController };
                 PendingOffers.Add(pending);
 
                 System.Action onDone = () =>
                 {
+                    if (finished) return;
+                    bool ok = false;
                     try
                     {
+                        finished = true;
                         PendingOffers.Remove(pending);
                         bool sameAddress = false;
                         try
@@ -595,12 +622,38 @@ namespace Gamesense.UI
                             sameAddress = current != null && pending.Address != null && pending.Address.Equals(current);
                         }
                         catch { }
-                        pending.Address.RaiseRemoveEvent(pending.Item,
-                            sameAddress ? CommandStatus.Failed : CommandStatus.Succeed, pending.Controller);
+                        ok = !sameAddress;
+                        try
+                        {
+                            pending.Address.RaiseRemoveEvent(pending.Item,
+                                sameAddress ? CommandStatus.Failed : CommandStatus.Succeed, pending.Controller);
+                        }
+                        catch (Exception e)
+                        {
+                            Debug.LogWarning("[Gamesense] 跳蚤上架移除事件回执异常：" + e);
+                        }
+
+                        if (ok)
+                        {
+                            NotificationManager.DisplayMessageNotification(
+                                FleaText.OfferAdded(adjustedPrice, stackCount),
+                                ENotificationDurationType.Default,
+                                ENotificationIconType.EntryPoint);
+                        }
+                        else
+                        {
+                            NotificationManager.DisplayWarningNotification(
+                                FleaText.OfferRejected,
+                                ENotificationDurationType.Long);
+                        }
                     }
                     catch (Exception e)
                     {
                         Debug.LogWarning("[Gamesense] 跳蚤上架回调异常：" + e);
+                    }
+                    finally
+                    {
+                        try { if (callback != null) callback(ok); } catch { }
                     }
                 };
 
@@ -611,27 +664,40 @@ namespace Gamesense.UI
                 var ids = new Il2CppStringArray(new[] { item.Id });
                 var offers = new Il2CppReferenceArray<BarterTemplate>(new[] { dataOffer });
                 rag.AddOffer(false, ids, offers, nativeDone);
-
-                NotificationManager.DisplayMessageNotification(
-                    FleaText.OfferAdded(adjustedPrice, item.StackObjectsCount),
-                    ENotificationDurationType.Default,
-                    ENotificationIconType.EntryPoint);
-
-                if (callback != null) callback(true);
             }
             catch (Exception e)
             {
                 Debug.LogError("[Gamesense] 跳蚤快速上架失败：" + e);
-                if (callback != null) callback(false);
+                if (!finished)
+                {
+                    finished = true;
+                    if (pending != null)
+                    {
+                        try { PendingOffers.Remove(pending); } catch { }
+                        try
+                        {
+                            if (pending.Item != null && pending.Address != null)
+                                pending.Address.RaiseRemoveEvent(pending.Item, CommandStatus.Failed, pending.Controller);
+                        }
+                        catch { }
+                    }
+                    try { NotificationManager.DisplayWarningNotification(FleaText.ErrorAddOffer, ENotificationDurationType.Long); } catch { }
+                    if (callback != null) callback(false);
+                }
             }
         }
 
         /// <summary>把物品直接出售给指定商人（纯客户端：价格由 TraderPricing 用本地手册数据计算）。</summary>
-        public static void TrySellToTrader(Item item, Trader trader, string traderName, double totalRouble, Action<bool> callback = null)
+        public static void TrySellToTrader(Item item, Trader trader, string traderName, double totalRouble, int itemCount = 1, Action<bool> callback = null)
         {
             try
             {
                 if (item == null || trader == null)
+                {
+                    if (callback != null) callback(false);
+                    return;
+                }
+                if (double.IsNaN(totalRouble) || double.IsInfinity(totalRouble) || totalRouble <= 0.0)
                 {
                     if (callback != null) callback(false);
                     return;
@@ -666,7 +732,7 @@ namespace Gamesense.UI
                         if (ok)
                         {
                             NotificationManager.DisplayMessageNotification(
-                                FleaText.SoldToTrader(name, total),
+                                FleaText.SoldToTrader(name, total, itemCount),
                                 ENotificationDurationType.Default,
                                 ENotificationIconType.EntryPoint);
                         }
@@ -739,6 +805,8 @@ namespace Gamesense.UI
             public double UnitRouble;
             public double TotalRouble;
             public int StackCount;
+            public int ItemCount = 1;
+            public int UnpricedCount;
         }
 
         struct BhNode
@@ -896,11 +964,125 @@ namespace Gamesense.UI
         {
             quote = null;
             if (item == null) return false;
+            if (handbook == null)
+            {
+                string rootTpl = FleaUtils.GetTemplateId(item);
+                DiagOnce("no_handbook_" + rootTpl, "ItemUiContext.Handbook 为 null");
+                return false;
+            }
+            if (!EnsureIndex(handbook)) return false;
+
+            // 收集根物品 + 全部子物品（配件、弹匣内子弹、容器内容物、护甲板等），按实例 ID 去重
+            const int MaxTreeItems = 2000;
+            var items = new List<Item>(8);
+            var seen = new HashSet<string>();
+            items.Add(item);
+            string rootKey = ItemKey(item);
+            if (!string.IsNullOrEmpty(rootKey)) seen.Add(rootKey);
+
+            try
+            {
+                foreach (var child in ItemExtensions.GetAllItems(item))
+                {
+                    if (child == null) continue;
+                    string key = ItemKey(child);
+                    if (!string.IsNullOrEmpty(key) && !seen.Add(key)) continue;
+                    if (items.Count >= MaxTreeItems)
+                    {
+                        Debug.LogWarning("[Gamesense] 整包估价物品数量超过上限 " + MaxTreeItems + "，已取消快速出售");
+                        return false;
+                    }
+                    items.Add(child);
+                }
+            }
+            catch (Exception e)
+            {
+                Debug.LogWarning("[Gamesense] 读取整包物品树失败，已取消快速出售：" + e.Message);
+                return false;
+            }
+
+            double total = 0.0;
+            Quote rootQuote = null;
+            Quote fallbackQuote = null;
+            int unpriced = 0;
+
+            for (int i = 0; i < items.Count; i++)
+            {
+                Quote one;
+                if (TryQuoteSingle(items[i], handbook, out one, i > 0) && one != null && one.TotalRouble > 0.0)
+                {
+                    total += one.TotalRouble;
+                    if (i == 0) rootQuote = one;
+                    if (fallbackQuote == null || one.TotalRouble > fallbackQuote.TotalRouble) fallbackQuote = one;
+                }
+                else
+                {
+                    // 没有商人收购的零件（如货币/特殊物品）：有手册价按手册价兜底，避免整包白送；
+                    // 手册也没有价的才计入 unpriced，在菜单/提示里标出来。
+                    double fallback = FallbackHandbookValue(items[i]);
+                    if (fallback > 0.0)
+                        total += fallback;
+                    else
+                        unpriced++;
+                }
+            }
+
+            var recipient = rootQuote ?? fallbackQuote;
+            if (recipient == null || recipient.Trader == null || total <= 0.0)
+            {
+                string rootTpl = FleaUtils.GetTemplateId(item);
+                DiagOnce("no_bundle_trader_" + rootTpl, "整包没有可用商人报价 items=" + items.Count);
+                return false;
+            }
+
+            quote = new Quote
+            {
+                Trader = recipient.Trader,
+                TraderName = recipient.TraderName,
+                UnitRouble = total,
+                TotalRouble = Math.Max(1.0, Math.Round(total)),
+                StackCount = 1,
+                ItemCount = items.Count,
+                UnpricedCount = unpriced
+            };
+            return true;
+        }
+
+        static string ItemKey(Item item)
+        {
+            if (item == null) return null;
+            try { if (!string.IsNullOrEmpty(item.Id)) return "id:" + item.Id; } catch { }
+            try { return "p:" + item.Pointer.ToInt64(); } catch { }
+            return null;
+        }
+
+        static double FallbackHandbookValue(Item item)
+        {
+            if (item == null) return 0.0;
+            string tpl = FleaUtils.GetTemplateId(item);
+            if (!FleaUtils.IsMongoId(tpl)) return 0.0;
+            BhNode node;
+            lock (Gate)
+            {
+                if (_index == null || !_index.TryGetValue(tpl, out node)) return 0.0;
+            }
+            if (node.Price <= 0.0) return 0.0;
+            double quality = GetQualityModifier(item);
+            if (double.IsNaN(quality) || double.IsInfinity(quality) || quality <= 0.0) quality = 1.0;
+            int stack = Math.Max(1, item.StackObjectsCount);
+            double value = Math.Round(node.Price * quality * stack);
+            return value > 0.0 ? value : 0.0;
+        }
+
+        static bool TryQuoteSingle(Item item, Handbook handbook, out Quote quote, bool quiet = false)
+        {
+            quote = null;
+            if (item == null) return false;
             string tpl = FleaUtils.GetTemplateId(item);
             if (!FleaUtils.IsMongoId(tpl)) return false;
             if (handbook == null)
             {
-                DiagOnce("no_handbook_" + tpl, "ItemUiContext.Handbook 为 null");
+                if (!quiet) DiagOnce("no_handbook_" + tpl, "ItemUiContext.Handbook 为 null");
                 return false;
             }
             if (!EnsureIndex(handbook)) return false;
@@ -910,13 +1092,13 @@ namespace Gamesense.UI
             {
                 if (_index == null || !_index.TryGetValue(tpl, out selfNode))
                 {
-                    DiagOnce("no_price_" + tpl, "手册索引中找不到该模板 tpl=" + tpl + " idx=" + (_index != null ? _index.Count : 0));
+                    if (!quiet) DiagOnce("no_price_" + tpl, "手册索引中找不到该模板 tpl=" + tpl + " idx=" + (_index != null ? _index.Count : 0));
                     return false;
                 }
             }
             if (selfNode.Price <= 0)
             {
-                DiagOnce("zero_price_" + tpl, "手册价为 0 tpl=" + tpl);
+                if (!quiet) DiagOnce("zero_price_" + tpl, "手册价为 0 tpl=" + tpl);
                 return false;
             }
 
@@ -979,7 +1161,7 @@ namespace Gamesense.UI
 
             if (bestTrader == null || bestBase <= 0.0)
             {
-                DiagOnce("no_trader_" + tpl, "无商人匹配 tpl=" + tpl + " chain=" + string.Join(",", chain) + " traders=" + traderCount);
+                if (!quiet) DiagOnce("no_trader_" + tpl, "无商人匹配 tpl=" + tpl + " chain=" + string.Join(",", chain) + " traders=" + traderCount);
                 return false;
             }
 
@@ -997,12 +1179,15 @@ namespace Gamesense.UI
                 TraderName = bestName,
                 UnitRouble = unit,
                 TotalRouble = total,
-                StackCount = stack
+                StackCount = stack,
+                ItemCount = 1
             };
             return true;
         }
 
         // —— 以下成色修正逻辑移植自 LostMod.Features/ItemPriceCalc.cs ——
+        internal static double QualityModifier(Item item) => GetQualityModifier(item);
+
         static double GetQualityModifier(Item item)
         {
             double num = 1.0;
@@ -1070,7 +1255,6 @@ namespace Gamesense.UI
             float denom = Math.Max(repairable.MaxDurability, repairable.Durability);
             if (repairable.TemplateDurability > 0f) denom = repairable.TemplateDurability;
             float q = denom != 0f ? repairable.Durability / denom : 1f;
-            if (q == 0f) return 1.0;
             if (q < 0f) q = 0f;
             if (q > 1f) q = 1f;
             return Math.Sqrt(q);
@@ -1208,19 +1392,32 @@ namespace Gamesense.UI
             return string.Format(fmt, GsFlea.FormatMoney(total));
         }
 
-        public static string SellTrader(double total)
+        public static string SellTrader(double total, int itemCount = 1, int unpriced = 0)
         {
-            string fmt = Zh ? "出售商人 ₽{0}" : "Sell to Trader ₽{0}";
-            return string.Format(fmt, GsFlea.FormatMoney(total));
+            string fmt;
+            if (itemCount > 1)
+                fmt = Zh ? "出售商人（整包 {1} 件）₽{0}" : "Sell to Trader (bundle {1}) ₽{0}";
+            else
+                fmt = Zh ? "出售商人 ₽{0}" : "Sell to Trader ₽{0}";
+            string s = string.Format(fmt, GsFlea.FormatMoney(total), itemCount);
+            if (unpriced > 0)
+                s += Zh ? string.Format("（{0} 件无价）", unpriced) : string.Format(" ({0} unpriced)", unpriced);
+            return s;
         }
 
-        public static string SoldToTrader(string name, double total)
+        public static string SoldToTrader(string name, double total, int itemCount = 0)
         {
-            string fmt = Zh ? "已售给 {0}，₽{1}" : "Sold to {0} for ₽{1}";
-            return string.Format(fmt, name, GsFlea.FormatMoney(total));
+            string fmt;
+            if (itemCount > 1)
+                fmt = Zh ? "已售给 {0}，整包 {2} 件，₽{1}" : "Sold {2} items to {0} for ₽{1}";
+            else
+                fmt = Zh ? "已售给 {0}，₽{1}" : "Sold to {0} for ₽{1}";
+            return string.Format(fmt, name, GsFlea.FormatMoney(total), itemCount);
         }
 
         public static string TraderSellFailed => Zh ? "商人交易失败，物品未售出" : "Trader sale failed; item not sold";
+
+        public static string OfferRejected => Zh ? "挂单被服务器拒绝，物品已放回" : "Offer rejected by server; item returned";
 
         public static string TraderSessionUnavailable => Zh ? "无法访问商人交易会话" : "Trader trading session unavailable";
 
@@ -1354,13 +1551,18 @@ namespace Gamesense.UI
                 double cached;
                 if (FleaPriceCache.TryGet(item, out cached) && cached > 0)
                 {
-                    FleaPriceCache.Invalidate(item);
-                    FleaUtils.TryAddOfferToFlea(item, cached);
-                    return;
+                    double listed = FleaUtils.ApplyQuality(item, cached);
+                    if (listed > 0)
+                    {
+                        FleaPriceCache.Invalidate(item);
+                        FleaUtils.TryAddOfferToFlea(item, listed);
+                        return;
+                    }
                 }
 
-                FleaUtils.TryGetPrice(item, price =>
+                FleaUtils.TryGetPrice(item, rawPrice =>
                 {
+                    double price = FleaUtils.ApplyQuality(item, rawPrice);
                     if (price <= 0)
                     {
                         NotificationManager.DisplayWarningNotification(FleaText.PriceUnavailable, ENotificationDurationType.Long);
@@ -1391,7 +1593,7 @@ namespace Gamesense.UI
                     NotificationManager.DisplayWarningNotification(FleaText.CannotSell, ENotificationDurationType.Long);
                     return;
                 }
-                FleaUtils.TrySellToTrader(item, quote.Trader, quote.TraderName, quote.TotalRouble);
+                FleaUtils.TrySellToTrader(item, quote.Trader, quote.TraderName, quote.TotalRouble, Math.Max(1, quote.ItemCount));
             }
             catch (Exception e)
             {
@@ -1432,7 +1634,7 @@ namespace Gamesense.UI
                     string key = FleaText.SellFlea;
                     double cachedUnit;
                     if (FleaPriceCache.TryGet(item, out cachedUnit) && cachedUnit > 0)
-                        key = FleaText.SellFleaEst(cachedUnit * Math.Max(1, item.StackObjectsCount));
+                        key = FleaText.SellFleaEst(FleaUtils.ApplyQuality(item, cachedUnit) * Math.Max(1, item.StackObjectsCount));
 
                     System.Action act = () => SellFleaFromMenu(item);
                     Il2CppSystem.Action nativeAct = act;
@@ -1448,7 +1650,7 @@ namespace Gamesense.UI
                     TraderPricing.Quote quote;
                     if (TraderPricing.TryGetBest(item, __instance.Handbook, out quote) && quote != null && quote.TotalRouble > 0)
                     {
-                        string traderKey = FleaText.SellTrader(quote.TotalRouble);
+                        string traderKey = FleaText.SellTrader(quote.TotalRouble, quote.ItemCount, quote.UnpricedCount);
                         var capturedQuote = quote;
                         System.Action act2 = () => SellTraderFromMenu(item, capturedQuote);
                         Il2CppSystem.Action nativeAct2 = act2;
@@ -1489,17 +1691,20 @@ namespace Gamesense.UI
             }
         }
 
-        static bool Patch_AddOffer_Prefix()
+        static bool Patch_AddOffer_Prefix(BaseItemContextInteractions __instance)
         {
             try
             {
                 if (!GsFlea.Enabled) return true;
                 if (!GsFlea.IsKeySellModeHold) return true;
 
-                var item = GsFlea.LastCacheItem;
+                // 必须用当前交互上下文自己的物品，不能用全局悬停缓存，避免卖错物品
+                Item item = null;
+                try { item = __instance != null && __instance.ItemContext != null ? __instance.ItemContext.Item : null; } catch { }
+                if (item == null) item = GsFlea.LastCacheItem;
                 if (item == null)
                 {
-                    Debug.LogWarning("[Gamesense] 跳蚤快捷上架：没有缓存物品");
+                    Debug.LogWarning("[Gamesense] 跳蚤快捷上架：没有可用的物品");
                     NotificationManager.DisplayWarningNotification(FleaText.ErrorAddOffer, ENotificationDurationType.Long);
                     return true;
                 }
@@ -1556,9 +1761,10 @@ namespace Gamesense.UI
                             if (!GsFlea.SameItem(GsFlea.LastCacheItem, item)) return;
                             if (!FleaPlayer.CanBeSelectedAtRagfair(item)) return;
 
-                            GsFlea.LastCachePrice = price;
-                            if (GsFlea.IsKeySellModeHold && price > 0)
-                                button.text = (clearText + " " + GsFlea.FormatPrice(price) + "RUB").ToUpper();
+                            double listedPrice = FleaUtils.ApplyQuality(item, price);
+                            GsFlea.LastCachePrice = listedPrice;
+                            if (GsFlea.IsKeySellModeHold && listedPrice > 0)
+                                button.text = (clearText + " " + GsFlea.FormatPrice(listedPrice) + "RUB").ToUpper();
                             else
                                 button.text = textWithCount.ToUpper();
                         }

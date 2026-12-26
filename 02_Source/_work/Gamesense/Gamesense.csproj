@@ -8,7 +8,7 @@
     <CheckForOverflowUnderflow>False</CheckForOverflowUnderflow>
     <GenerateAssemblyInfo>True</GenerateAssemblyInfo>
     <RootNamespace>Gamesense</RootNamespace>
-    <Version>0.5.0</Version>
+    <Version>0.5.1</Version>
     <!-- 署名与文件属性：GenerateAssemblyInfo 打开后这些会写进 dll 的元数据 -->
     <Authors>79c1nt</Authors>
     <Company>79c1nt</Company>
@@ -53,6 +53,10 @@
     </Reference>
     <Reference Include="Assembly-CSharp">
       <HintPath>$(GameRoot)\BepInEx\interop\Assembly-CSharp.dll</HintPath>
+    </Reference>
+    <!-- 镜片遮罩 ScopeOverlayRenderer 在独立程序集 RenderStack 中 -->
+    <Reference Include="RenderStack">
+      <HintPath>$(GameRoot)\BepInEx\interop\RenderStack.dll</HintPath>
     </Reference>
     <!-- 预览舞台驱动 EFT.PlayerAnimator 需要 IAnimator 接口所在程序集 -->
     <Reference Include="AnimationSystem.Types">

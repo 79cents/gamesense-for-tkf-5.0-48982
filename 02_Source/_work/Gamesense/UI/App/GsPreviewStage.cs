@@ -50,6 +50,7 @@ namespace Gamesense.UI
         public RenderTexture Texture { get; private set; }
         public bool HasModel => _modelAttached && Head != null;
         public Transform Pelvis, Spine1, Spine3, Neck, Head;
+        public Transform LShoulder, RShoulder;
         public Transform LUpperArm, LForearm, LPalm;
         public Transform RUpperArm, RForearm, RPalm;
         public Transform LThigh, LShin, LFoot;
@@ -1474,6 +1475,7 @@ namespace Gamesense.UI
             _origMats.Clear();
             _chamsOverlays.Clear();
             Head = HeadTop = Neck = Spine3 = Spine1 = Pelvis = null;
+            LShoulder = RShoulder = null;
             LUpperArm = LForearm = LPalm = RUpperArm = RForearm = RPalm = null;
             LThigh = LShin = LFoot = RThigh = RShin = RFoot = null;
             if (_holder != null)
@@ -1567,6 +1569,8 @@ namespace Gamesense.UI
             Spine1 = Empty("fb_sp1", new Vector3(0f, 1.08f, 0f));
             Neck = Empty("fb_neckj", new Vector3(0f, 1.47f, 0f));
             Pelvis = Empty("fb_pelvisj", new Vector3(0f, 0.88f, 0f));
+            LShoulder = Empty("fb_lshj", new Vector3(0.17f, 1.43f, 0f));
+            RShoulder = Empty("fb_rshj", new Vector3(-0.17f, 1.43f, 0f));
 
             LUpperArm = Empty("fb_luaj", new Vector3(0.27f, 1.44f, 0f));
             LForearm = Empty("fb_lfaj", new Vector3(0.27f, 1.11f, 0f));
@@ -1661,6 +1665,8 @@ namespace Gamesense.UI
             Spine1 = (pb != null ? pb.Spine1 : null) ?? Find("basehumanspine1", "spine1", "spine_1", "spine01", "spine");
             Spine3 = (pb != null ? pbT(pb.Spine3) : null) ?? Find("basehumanspine3", "spine3", "spine_3", "spine03", "spine2", "spine_2");
             Neck = (pb != null ? pb.Neck : null) ?? Find("basehumanneck", "neck");
+            LShoulder = (pb != null ? pbT(pb.LeftShoulder) : null) ?? Find("basehumanlshoulder", "leftshoulder", "lshoulder", "leftclavicle");
+            RShoulder = (pb != null ? pbT(pb.RightShoulder) : null) ?? Find("basehumanrshoulder", "rightshoulder", "rshoulder", "rightclavicle");
 
             LUpperArm = Find("basehumanlupperarm", "lupperarm", "leftupperarm", "leftarm", "upperarml");
             RUpperArm = Find("basehumanrupperarm", "rupperarm", "rightupperarm", "rightarm", "upperarmr");
@@ -1690,6 +1696,7 @@ namespace Gamesense.UI
                 _boneLogged = true;
                 Debug.Log("[Gamesense] 预览骨骼绑定：Head=" + N(Head) + " Neck=" + N(Neck) + " Pelvis=" + N(Pelvis) +
                           " Spine1=" + N(Spine1) + " Spine3=" + N(Spine3) +
+                          " LSh=" + N(LShoulder) + " RSh=" + N(RShoulder) +
                           " LArm=" + N(LUpperArm) + "/" + N(LForearm) + "/" + N(LPalm) +
                           " RArm=" + N(RUpperArm) + "/" + N(RForearm) + "/" + N(RPalm) +
                           " LLeg=" + N(LThigh) + "/" + N(LShin) + "/" + N(LFoot) +

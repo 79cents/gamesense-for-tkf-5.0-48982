@@ -16,6 +16,7 @@ using System.IO;
 using Comfort.Common;
 using EFT;
 using EFT.Interactive;
+using EFT.InventoryLogic;
 using EFT.Quests;
 using EFT.Vehicle;
 using TMPro;
@@ -28,7 +29,7 @@ namespace Gamesense.UI
     {
         // ==================== 数据模型 ====================
 
-        enum MkCat { Extract, Secret, Transit, Quest, LockedDoor, Switch, Btr, Corpse, Other }
+        enum MkCat { Extract, Secret, Transit, Quest, LockedDoor, Switch, Btr, Corpse, Airdrop, Backpack, Stash, Loot, Other }
 
         enum LayerStatus { Hidden, Underneath, OnTop, FullReveal }
 
@@ -97,6 +98,7 @@ namespace Gamesense.UI
             public bool ShowInRaid;
             public Vector3 Pos;      // Unity 坐标 (x, 高度, 平面z)
             public string Text;
+            public string KeyId;     // 锁门标记对应钥匙 TemplateId（mapdata 第 11 列，可空）
         }
 
         sealed class LabelDef
@@ -108,10 +110,19 @@ namespace Gamesense.UI
             public string Text;
         }
 
+        sealed class QuestPointDef
+        {
+            public Vector3 Pos;
+            public string Zh;
+            public string En;
+            public string Qid;
+        }
+
         sealed class MapData
         {
             public readonly List<MarkerDef> Markers = new List<MarkerDef>();
             public readonly List<LabelDef> Labels = new List<LabelDef>();
+            public readonly List<QuestPointDef> QuestPoints = new List<QuestPointDef>();
         }
 
         sealed class DynMarker
@@ -164,13 +175,15 @@ namespace Gamesense.UI
 
         static MkCat ParseCat(string s)
         {
-            switch (s)
+            if (string.IsNullOrEmpty(s)) return MkCat.Other;
+            switch (s.Trim())
             {
                 case "Extract": return MkCat.Extract;
                 case "Secret": return MkCat.Secret;
                 case "Transit": return MkCat.Transit;
                 case "Quest": return MkCat.Quest;
-                case "LockedDoor": return MkCat.LockedDoor;
+                case "LockedDoor":
+                case "Locked Door": return MkCat.LockedDoor;
                 case "Switch": return MkCat.Switch;
                 default: return MkCat.Other;
             }
@@ -259,7 +272,34 @@ namespace Gamesense.UI
                     return;
                 }
                 var lines = File.ReadAllLines(path);
-                int nm = 0, nl = 0;
+                int nm = 0, nl = 0, nq = 0;
+                string qpPath = Path.Combine(dir, "questpoints.txt");
+                if (File.Exists(qpPath))
+                {
+                    var qlines = File.ReadAllLines(qpPath);
+                    for (int i = 0; i < qlines.Length; i++)
+                    {
+                        var line = qlines[i];
+                        if (string.IsNullOrEmpty(line) || line[0] == '#') continue;
+                        var p = line.Split('|');
+                        if (p[0] != "P" || p.Length < 9) continue;
+                        string key = p[1];
+                        MapData md;
+                        if (!_mapData.TryGetValue(key, out md)) { md = new MapData(); _mapData[key] = md; }
+                        md.QuestPoints.Add(new QuestPointDef
+                        {
+                            Pos = new Vector3(Num(p[2]), Num(p[3]), Num(p[4])),
+                            Zh = p[5],
+                            En = p[6],
+                            Qid = p[7]
+                        });
+                        nq++;
+                    }
+                }
+                else
+                {
+                    Debug.LogWarning("[Gamesense] 缺 maps\\questpoints.txt，地图不显示全任务地点");
+                }
                 for (int i = 0; i < lines.Length; i++)
                 {
                     var line = lines[i];
@@ -277,7 +317,8 @@ namespace Gamesense.UI
                             Color = ParseHex(p[4], Color.white),
                             ShowInRaid = p[5] == "1",
                             Pos = new Vector3(Num(p[6]), Num(p[7]), Num(p[8])),
-                            Text = p[9]
+                            Text = p[9],
+                            KeyId = p.Length >= 11 ? p[10].Trim() : ""
                         });
                         nm++;
                     }
@@ -297,7 +338,8 @@ namespace Gamesense.UI
                         nl++;
                     }
                 }
-                Debug.Log("[Gamesense] 地图标记表已载入：" + _mapData.Count + " 张图 / " + nm + " 个静态标记 / " + nl + " 个地名标签");
+                Debug.Log("[Gamesense] 地图标记表已载入：" + _mapData.Count + " 张图 / " + nm + " 个静态标记 / "
+                          + nl + " 个地名标签 / " + nq + " 个任务地点");
             }
             catch (Exception e)
             {
@@ -726,12 +768,16 @@ namespace Gamesense.UI
             if (id == _curId) return;
             _curId = id;
 
+            // 每进一局/换图都重置一次本局缓存（隐藏藏身处场景对象、钥匙集合、尸体缓存等）
+            ResetRaidCaches();
+
             var d = FindById(id);
             if (d != _cur)
             {
                 _cur = d;
                 ReleaseLayers();
                 _bigContentMap = null;
+                _miniStaticMap = null;
                 _zones = null;
                 _questItems = null;
                 _dyn.Clear();
@@ -780,6 +826,34 @@ namespace Gamesense.UI
         static int CfgSource { get { return GsVars.I("mvSource", 1); } }
         static bool CfgAutoFloor { get { return GsVars.B("mmAutoFloor", true); } }
         static float CfgMargin { get { return 18f; } }
+
+        // 地图实体标记总开关（默认全开，与原版 DynamicMaps 一样）
+        static bool CfgExtractOn { get { return GsVars.B("mmExtractState", true); } }
+        static bool CfgTransitOn { get { return GsVars.B("mmTransit", true); } }
+        static bool CfgSecretOn { get { return GsVars.B("mmSecret", true); } }
+        static bool CfgAirdropOn { get { return GsVars.B("mmAirdrop", true); } }
+        static bool CfgBackpackOn { get { return GsVars.B("mmBackpack", true); } }
+        static bool CfgStashOn { get { return GsVars.B("mmStash", true); } }
+        static bool CfgLootOn { get { return GsVars.B("mmLoot", true); } }
+        static bool CfgPlayersOn { get { return GsVars.B("mmPlayers", true); } }
+        static bool CfgCorpseOn { get { return GsVars.B("mmCorpses", true); } }
+        static bool CfgDoorState { get { return GsVars.B("mmDoorState", true); } }
+
+        static Color EvHex(string hex, Color fallback)
+        {
+            if (string.IsNullOrEmpty(hex)) return fallback;
+            if (hex[0] == '#') hex = hex.Substring(1);
+            if (hex.Length == 6) hex += "FF";
+            return ParseHex(hex, fallback);
+        }
+
+        static Color CfgCol(string key, string defHex, Color fallback)
+        {
+            string hx = null;
+            try { hx = GsVars.Col(key, defHex); } catch { }
+            Color c = EvHex(hx, fallback);
+            return new Color(c.r, c.g, c.b, 1f);
+        }
 
         // ==================== 朝向箭头 ====================
 
@@ -869,7 +943,7 @@ namespace Gamesense.UI
 
         static bool IsDynamicCat(MkCat c)
         {
-            return c == MkCat.Extract || c == MkCat.Secret || c == MkCat.Transit || c == MkCat.Quest || c == MkCat.Btr || c == MkCat.Corpse;
+            return c != MkCat.LockedDoor && c != MkCat.Switch && c != MkCat.Other;
         }
 
         static LayerStatus StatusOf(Def d, int markerLayerIdx, int selLevel)
@@ -1047,7 +1121,78 @@ namespace Gamesense.UI
             if (fallbackDist > 0.0001f) AddDyn(MkCat.Quest, "quest", Color.green, fallback, questName);
         }
 
-        static void CollectCondition(Condition cond, Quest q, string questName, int depth)
+        // 只显示角色任务簿中已解锁的任务（未解锁任务不会出现在 Quests 里）。
+        static readonly Dictionary<string, byte> _questBook = new Dictionary<string, byte>(StringComparer.Ordinal);
+
+        static void RebuildQuestBook(Player me)
+        {
+            _questBook.Clear();
+            if (me == null) return;
+            var qc = me.QuestController;
+            if (qc == null) return;
+            var book = qc.Quests;
+            if (book == null) return;
+            for (int i = 0; i < book.Count; i++)
+            {
+                Quest q = null;
+                try { q = book[i]; } catch { continue; }
+                if (q == null) continue;
+                try
+                {
+                    if (q.QuestStatus == EQuestStatus.Locked) continue;
+                    var tpl = q.Template;
+                    string qid = tpl != null ? tpl.Id : null;
+                    if (!string.IsNullOrEmpty(qid)) _questBook[qid] = 1;
+                }
+                catch { }
+            }
+        }
+
+        static bool IsQuestUnlocked(string qid)
+        {
+            return !string.IsNullOrEmpty(qid) && _questBook.ContainsKey(qid);
+        }
+
+        // 已解锁任务的固定地点（离线从 SPT 5.0 场景触发器提取，含中英文名）。
+        // 与进行中任务的动态点一起合并：固定地点常显，动态点只补充 FindItem/具体撤离等运行时位置。
+        static void CollectStaticQuests()
+        {
+            var d = _cur;
+            if (d == null || d.Data == null) return;
+            var list = d.Data.QuestPoints;
+            for (int i = 0; i < list.Count; i++)
+            {
+                var p = list[i];
+                if (!IsQuestUnlocked(p.Qid)) continue;
+                string zh = p.Zh ?? "";
+                string en = p.En ?? "";
+                string text;
+                if (string.IsNullOrEmpty(en) || en == zh) text = zh;
+                else if (string.IsNullOrEmpty(zh)) text = en;
+                else text = zh + "\n" + en;
+                AddDyn(MkCat.Quest, "quest", Color.green, p.Pos, text);
+            }
+        }
+
+        static bool TryStaticQuestText(string qid, out string zh, out string en)
+        {
+            zh = null; en = null;
+            var d = _cur;
+            if (d == null || d.Data == null || string.IsNullOrEmpty(qid)) return false;
+            var list = d.Data.QuestPoints;
+            for (int i = 0; i < list.Count; i++)
+            {
+                var p = list[i];
+                if (p.Qid == qid)
+                {
+                    zh = p.Zh; en = p.En;
+                    return true;
+                }
+            }
+            return false;
+        }
+
+        static void CollectCondition(Condition cond, Quest q, string questName, int depth, bool staticCovered)
         {
             if (cond == null || depth > 4) return;
 
@@ -1066,6 +1211,7 @@ namespace Gamesense.UI
                 var cz = cond.TryCast<ConditionZone>();
                 if (cz != null)
                 {
+                    if (staticCovered) return;
                     if (cz.zoneIds != null)
                         for (int i = 0; i < cz.zoneIds.Length; i++)
                             AddZoneDyn(cz.zoneIds[i], default(Vector3), 0f, questName);
@@ -1078,6 +1224,7 @@ namespace Gamesense.UI
                 var cl = cond.TryCast<ConditionLaunchFlare>();
                 if (cl != null)
                 {
+                    if (staticCovered) return;
                     AddZoneDyn(cl.zoneID, default(Vector3), 0f, questName);
                     return;
                 }
@@ -1085,6 +1232,7 @@ namespace Gamesense.UI
                 var cv = cond.TryCast<ConditionVisitPlace>();
                 if (cv != null)
                 {
+                    if (staticCovered) return;
                     AddZoneDyn(cv.target, default(Vector3), 0f, questName);
                     return;
                 }
@@ -1092,6 +1240,7 @@ namespace Gamesense.UI
                 var ci = cond.TryCast<ConditionInZone>();
                 if (ci != null)
                 {
+                    if (staticCovered) return;
                     if (ci.zoneIds != null)
                         for (int i = 0; i < ci.zoneIds.Length; i++)
                             AddZoneDyn(ci.zoneIds[i], default(Vector3), 0f, questName);
@@ -1150,7 +1299,7 @@ namespace Gamesense.UI
                     if (coll != null)
                     {
                         for (int i = 0; i < coll.Count; i++)
-                            CollectCondition(coll[i], q, questName, depth + 1);
+                            CollectCondition(coll[i], q, questName, depth + 1, staticCovered);
                     }
                     return;
                 }
@@ -1187,20 +1336,33 @@ namespace Gamesense.UI
                         if (tpl == null || tpl.Conditions == null) continue;
                         ConditionCollection conds;
                         if (!tpl.Conditions.TryGetValue(EQuestStatus.AvailableForFinish, out conds) || conds == null) continue;
-                        string nameKey = tpl.NameLocaleKey;
-                        string questName = Loc(nameKey);
-                        // SPT 5.0 有一部分隐藏/剧情任务（VisitPlace 等探索点）在 ch/en 里名字是空串，
-                        // Loc 会退回成原始语言键（一串 MongoID + " name"）。这种任务仍要画任务标点，
-                        // 只是不能把原始键当文字显示，统一用可读的兜底名。
-                        if (string.IsNullOrWhiteSpace(questName)
-                            || (!string.IsNullOrEmpty(nameKey) && questName == nameKey)
-                            || (!string.IsNullOrEmpty(tpl.Id) && questName.StartsWith(tpl.Id, StringComparison.Ordinal)))
-                            questName = "剧情任务";
+                        string qid = tpl.Id;
+                        string szh, sen;
+                        bool staticCovered = TryStaticQuestText(qid, out szh, out sen);
+                        string questName;
+                        if (staticCovered)
+                        {
+                            if (string.IsNullOrEmpty(sen) || sen == szh) questName = szh ?? "";
+                            else if (string.IsNullOrEmpty(szh)) questName = sen;
+                            else questName = szh + "\n" + sen;
+                        }
+                        else
+                        {
+                            string nameKey = tpl.NameLocaleKey;
+                            questName = Loc(nameKey);
+                            // SPT 5.0 有一部分隐藏/剧情任务（VisitPlace 等探索点）在 ch/en 里名字是空串，
+                            // Loc 会退回成原始语言键（一串 MongoID + " name"）。这种任务仍要画任务标点，
+                            // 只是不能把原始键当文字显示，统一用可读的兜底名。
+                            if (string.IsNullOrWhiteSpace(questName)
+                                || (!string.IsNullOrEmpty(nameKey) && questName == nameKey)
+                                || (!string.IsNullOrEmpty(qid) && questName.StartsWith(qid, StringComparison.Ordinal)))
+                                questName = "隐藏任务\nHidden Quest";
+                        }
                         for (int k = 0; k < conds.Count; k++)
                         {
                             Condition cond = null;
                             try { cond = conds[k]; } catch { continue; }
-                            CollectCondition(cond, q, questName, 0);
+                            CollectCondition(cond, q, questName, 0, staticCovered);
                         }
                     }
                     catch { }
@@ -1269,11 +1431,12 @@ namespace Gamesense.UI
                 if (!ep.InfiltrationMatch(me)) return;
                 string nm = "";
                 try { nm = ep.Settings != null ? Loc(ep.Settings.Name) : ""; } catch { }
+                Color openC = CfgCol("mcExtract", "#3DE08A", new Color(0f, 1f, 0f, 1f));
                 Color c;
                 var st = ep.Status;
                 if (st == EExfiltrationStatus.NotPresent) c = new Color(1f, 0f, 0f, 1f);
                 else if (st == EExfiltrationStatus.UncompleteRequirements) c = new Color(1f, 0.92f, 0.01f, 1f);
-                else c = new Color(0f, 1f, 0f, 1f);
+                else c = openC;
                 Vector3 pos = ep.transform.position;
                 AddDyn(MkCat.Extract, "exit", c, pos, nm);
             }
@@ -1281,7 +1444,7 @@ namespace Gamesense.UI
         }
 
         // 尸体标记来自 GsWorld.CorpseMarks（GameWorld.LootList 里的 Corpse）；
-        // 原版 DynamicMaps 用 skull 图标 + 被杀者颜色，这里沿用地图的 mcCorpse 颜色。
+        // 原版 DynamicMaps 用 skull 图标 + 分类颜色，这里支持 mcCorpse / mcBoss / mcFriendly。
         static void CollectCorpses()
         {
             try
@@ -1292,19 +1455,20 @@ namespace Gamesense.UI
                 int n = list.Count;
                 if (n <= 0) return;
 
-                string hx = GsVars.Col("mcCorpse", "#8A8A96");
-                if (!string.IsNullOrEmpty(hx))
-                {
-                    if (hx.StartsWith("#")) hx = hx.Substring(1);
-                    if (hx.Length == 6) hx += "FF";
-                }
-                Color c = ParseHex(hx, new Color(0.54f, 0.54f, 0.59f, 1f));
+                Color cCorpse = CfgCol("mcCorpse", "#8A8A96", new Color(0.54f, 0.54f, 0.59f, 1f));
+                Color cBoss = CfgCol("mcBoss", "#C86BFF", new Color(0.78f, 0.42f, 1f, 1f));
+                Color cFriend = CfgCol("mcFriendly", "#4A9EFF", new Color(0.29f, 0.62f, 1f, 1f));
                 string label = GsI18n.IsZh ? "尸体" : "Corpse";
+                string labelBoss = GsI18n.IsZh ? "Boss 尸体" : "Boss Corpse";
                 for (int i = 0; i < n; i++)
                 {
                     CorpseMark cm = list[i];
                     if (cm.Pos.sqrMagnitude < 0.01f) continue;
-                    AddDyn(MkCat.Corpse, "skull", c, cm.Pos, label);
+                    Color c = cCorpse;
+                    string lb = label;
+                    if (cm.Kind == EspKind.Boss) { c = cBoss; lb = labelBoss; }
+                    else if (cm.Kind == EspKind.Gifter) c = cFriend;
+                    AddDyn(MkCat.Corpse, "skull", c, cm.Pos, lb);
                 }
             }
             catch { }
@@ -1356,19 +1520,418 @@ namespace Gamesense.UI
             catch { }
         }
 
+        // ==================== 动态标记：转移点 / 隐藏撤离 / 藏身处 / 掉落背包 / 愿望单 / 钥匙状态 ====================
+
+        static int CountDyn(MkCat cat)
+        {
+            int n = 0;
+            for (int i = 0; i < _dyn.Count; i++) if (_dyn[i].Cat == cat) n++;
+            return n;
+        }
+
+        static void LogDynErr(string what, Exception e)
+        {
+            if (_dynErrCount >= 6) return;
+            _dynErrCount++;
+            Debug.LogWarning("[Gamesense] 地图" + what + "读取异常：" + e.GetType().Name + " - " + e.Message);
+        }
+
+        // 转移点（Transit）：和原版 TransitMarkerProvider 一样从战局里的 TransitController 动态取，
+        // 不依赖 mapdata 里 ShowInRaid=0 的静态记录。
+        static void CollectTransit()
+        {
+            try
+            {
+                GameWorld w = Singleton<GameWorld>.Instance;
+                if (w == null) return;
+                var tc = w.TransitController;
+                if (tc == null) return;
+                var dict = tc.pointsById;
+                if (dict == null) return;
+
+                Color c = CfgCol("mcTransit", "#FF7A2A", new Color(1f, 0.48f, 0.16f, 1f));
+                string fallback = GsI18n.IsZh ? "转移点" : "Transit";
+                foreach (var kv in dict)
+                {
+                    var point = kv.Value;
+                    if (point == null) continue;
+                    Vector3 pos;
+                    try
+                    {
+                        var tr = point.transform;
+                        if (tr == null) continue;
+                        pos = tr.position;
+                    }
+                    catch { continue; }
+                    string nm = "";
+                    try
+                    {
+                        var par = point.parameters;
+                        if (par != null) nm = Loc(par.description);
+                    }
+                    catch { }
+                    if (string.IsNullOrEmpty(nm)) nm = fallback;
+                    AddDyn(MkCat.Transit, "transit", c, pos, nm);
+                }
+            }
+            catch (Exception e) { LogDynErr("转移点", e); }
+        }
+
+        // 隐藏撤离点（Secret）：原版 SecretMarkerProvider 从 SecretExfiltrationPoints 动态取，
+        // 按 Hidden / UncompleteRequirements / Countdown 状态着色。
+        static void CollectSecret(Player me)
+        {
+            try
+            {
+                GameWorld w = Singleton<GameWorld>.Instance;
+                if (w == null) return;
+                var ec = w.ExfiltrationController;
+                if (ec == null) return;
+                var arr = ec.SecretExfiltrationPoints;
+                if (arr == null) return;
+
+                Color baseC = CfgCol("mcExtract", "#3DE08A", new Color(0f, 1f, 0f, 1f));
+                Color yellow = new Color(1f, 0.92f, 0.01f, 1f);
+                for (int i = 0; i < arr.Length; i++)
+                {
+                    ExfiltrationPoint ep = null;
+                    try { ep = arr[i] as ExfiltrationPoint; } catch { }
+                    if (ep == null) continue;
+                    string nm = "";
+                    try { nm = ep.Settings != null ? Loc(ep.Settings.Name) : ""; } catch { }
+                    Color c = baseC;
+                    try
+                    {
+                        var st = ep.Status;
+                        if (st == EExfiltrationStatus.UncompleteRequirements) c = yellow;
+                    }
+                    catch { }
+                    Vector3 pos;
+                    try { pos = ep.transform.position; } catch { continue; }
+                    AddDyn(MkCat.Secret, "exit", c, pos, nm);
+                }
+            }
+            catch (Exception e) { LogDynErr("隐藏撤离点", e); }
+        }
+
+        // 隐藏藏身处：原版在 GameStarted 时扫一次场景里名字以 scontainer_wood_CAP / scontainer_Blue_Barrel_Base_Cap
+        // 开头的 LootableContainer；这里改为本局第一次打开地图时扫一次并缓存（不每秒 FindObjects）。
+        static readonly List<Vector3> _stashPos = new List<Vector3>(64);
+        static bool _stashScanned;
+
+        static void CollectStash()
+        {
+            if (!_stashScanned)
+            {
+                _stashScanned = true;
+                _stashPos.Clear();
+                try
+                {
+                    var arr = UnityEngine.Object.FindObjectsOfType<LootableContainer>();
+                    if (arr != null)
+                    {
+                        for (int i = 0; i < arr.Length; i++)
+                        {
+                            var lc = arr[i];
+                            if (lc == null) continue;
+                            string nm = lc.name ?? "";
+                            if (!nm.StartsWith("scontainer_wood_CAP", StringComparison.Ordinal)
+                                && !nm.StartsWith("scontainer_Blue_Barrel_Base_Cap", StringComparison.Ordinal)) continue;
+                            try
+                            {
+                                Vector3 p = lc.transform.position;
+                                if (p.sqrMagnitude > 0.01f) _stashPos.Add(p);
+                            }
+                            catch { }
+                        }
+                    }
+                    Debug.Log("[Gamesense] 地图隐藏藏身处扫描：" + _stashPos.Count + " 个（" + (_cur != null ? _cur.Key : "") + "）");
+                }
+                catch (Exception e) { LogDynErr("藏身处扫描", e); }
+            }
+
+            if (_stashPos.Count == 0) return;
+            Color c = CfgCol("mcStash", "#C58B4A", new Color(0.77f, 0.55f, 0.29f, 1f));
+            string label = GsI18n.IsZh ? "隐藏藏身处" : "Hidden Stash";
+            for (int i = 0; i < _stashPos.Count; i++)
+                AddDyn(MkCat.Stash, "barrel", c, _stashPos[i], label);
+        }
+
+        // 玩家丢在地上的背包（LootItems 里根物品为 Backpack 的已观测掉落物）。
+        static void CollectBackpacks()
+        {
+            try
+            {
+                GameWorld w = Singleton<GameWorld>.Instance;
+                if (w == null) return;
+                var items = w.LootItems;
+                if (items == null) return;
+                Color c = CfgCol("mcBackpack", "#C9A46B", new Color(0.79f, 0.64f, 0.42f, 1f));
+                string fallback = GsI18n.IsZh ? "丢弃背包" : "Dropped Backpack";
+                int n = items.Count;
+                int added = 0;
+                for (int i = 0; i < n && added < 24; i++)
+                {
+                    LootItem li = null;
+                    try { li = items.GetByIndex(i); } catch { continue; }
+                    if (li == null) continue;
+                    Item item = null;
+                    Vector3 pos;
+                    try
+                    {
+                        item = li.Item;
+                        if (!(item is Backpack)) continue;
+                        if (!li.gameObject.activeInHierarchy) continue;
+                        pos = li.transform.position;
+                    }
+                    catch { continue; }
+                    if (pos.sqrMagnitude < 0.01f) continue;
+                    string nm = "";
+                    try { nm = Loc(item.ShortName); } catch { }
+                    if (string.IsNullOrEmpty(nm) || nm == item.ShortName && nm.Length > 30) nm = fallback;
+                    AddDyn(MkCat.Backpack, "backpack", c, pos, string.IsNullOrEmpty(nm) ? fallback : nm);
+                    added++;
+                }
+            }
+            catch (Exception e) { LogDynErr("掉落背包", e); }
+        }
+
+        // 愿望单物品：地面散落物 + 容器内物品（对应原版 LooseLootMarkerProvider / ContainerLootMarkerProvider）。
+        // 只在玩家有愿望单物品且地图打开时扫，最多各 40 个，避免地图被文字淹没。
+        static void CollectWishlist(Player me)
+        {
+            try
+            {
+                if (me == null) return;
+                var prof = me.Profile;
+                var wm = prof != null ? prof.WishlistManager : null;
+                if (wm == null) return;
+                var wish = wm.GetWishlist();
+                if (wish == null) return;
+                GameWorld w = Singleton<GameWorld>.Instance;
+                if (w == null) return;
+
+                Color cLoot = CfgCol("mcLoot", "#FFC857", new Color(1f, 0.78f, 0.34f, 1f));
+                string fallback = GsI18n.IsZh ? "愿望单物品" : "Wishlist Item";
+                var list = w.LootList;
+                if (list == null) return;
+
+                // 1) 地面散落物（含未拾取的可互动战利品）
+                int ground = 0;
+                for (int i = 0; i < list.Count && ground < 40; i++)
+                {
+                    try
+                    {
+                        var loot = list[i];
+                        var li = loot != null ? loot.TryCast<LootItem>() : null;
+                        if (li == null) continue;
+                        var item = li.Item;
+                        if (item == null) continue;
+                        string tid = null;
+                        try { tid = item.StringTemplateId; } catch { }
+                        if (string.IsNullOrEmpty(tid)) continue;
+                        if (!wish.ContainsKey(new MongoID(tid))) continue;
+                        Vector3 pos = li.transform.position;
+                        if (pos.sqrMagnitude < 0.01f) continue;
+                        string nm = "";
+                        try { nm = Loc(item.ShortName); } catch { }
+                        if (string.IsNullOrEmpty(nm)) nm = fallback;
+                        AddDyn(MkCat.Loot, "star", cLoot, pos, nm);
+                        ground++;
+                    }
+                    catch { }
+                }
+
+                // 2) 容器内有愿望单物品：只标出容器本身（container 图标）
+                int cont = 0;
+                for (int i = 0; i < list.Count && cont < 20; i++)
+                {
+                    try
+                    {
+                        var loot = list[i];
+                        var lc = loot != null ? loot.TryCast<LootableContainer>() : null;
+                        if (lc == null) continue;
+                        var owner = lc.ItemOwner;
+                        var root = owner != null ? owner.RootItem : null;
+                        if (root == null) continue;
+                        bool hit = false;
+                        foreach (var child in ItemExtensions.GetAllItems(root))
+                        {
+                            if (child == null || ReferenceEquals(child, root)) continue;
+                            string tid = null;
+                            try { tid = child.StringTemplateId; } catch { }
+                            if (string.IsNullOrEmpty(tid)) continue;
+                            if (wish.ContainsKey(new MongoID(tid))) { hit = true; break; }
+                        }
+                        if (!hit) continue;
+                        Vector3 pos = lc.transform.position;
+                        if (pos.sqrMagnitude < 0.01f) continue;
+                        string nm = "";
+                        try { nm = Loc(root.ShortName); } catch { }
+                        if (string.IsNullOrEmpty(nm)) nm = fallback;
+                        AddDyn(MkCat.Loot, "container", cLoot, pos, nm);
+                        cont++;
+                    }
+                    catch { }
+                }
+            }
+            catch (Exception e) { LogDynErr("愿望单物品", e); }
+        }
+
+        // ---- 锁门钥匙状态（战局内：装备/背包/胸挂/安全箱里带钥匙=绿+带钥匙图标，没带=红+锁图标）----
+        static readonly HashSet<string> _myKeyIds = new HashSet<string>(StringComparer.Ordinal);
+
+        static void RefreshKeyState(Player me)
+        {
+            _myKeyIds.Clear();
+            if (me == null) return;
+            try
+            {
+                var inv = me.Inventory;
+                var eq = inv != null ? inv.Equipment : null;
+                if (eq == null) return;
+                foreach (var it in ItemExtensions.GetAllItems(eq))
+                {
+                    if (it == null) continue;
+                    try
+                    {
+                        string tid = it.StringTemplateId;
+                        if (!string.IsNullOrEmpty(tid)) _myKeyIds.Add(tid);
+                    }
+                    catch { }
+                }
+            }
+            catch { }
+        }
+
+        static void RefreshDoorVisuals()
+        {
+            ApplyDoorVisual(_bigStatic);
+            ApplyDoorVisual(_miniStatic);
+        }
+
+        static void ApplyDoorVisual(List<StaticUi> list)
+        {
+            if (list == null) return;
+            bool on = CfgDoorState;
+            Color green = new Color(0.16f, 0.9f, 0.36f, 1f);
+            Color red = new Color(1f, 0.22f, 0.22f, 1f);
+            for (int i = 0; i < list.Count; i++)
+            {
+                var s = list[i];
+                if (s == null) continue;
+                if (on && s.cat == MkCat.LockedDoor && !string.IsNullOrEmpty(s.keyId))
+                {
+                    bool has = _myKeyIds.Contains(s.keyId);
+                    s.icon = has ? "door_with_key" : "door_with_lock";
+                    s.curColor = has ? green : red;
+                }
+                else
+                {
+                    s.icon = s.baseIcon;
+                    s.curColor = s.baseColor;
+                }
+            }
+        }
+
+        static void ResetRaidCaches()
+        {
+            _myKeyIds.Clear();
+            _stashPos.Clear();
+            _stashScanned = false;
+            _airdropTransforms.Clear();
+        }
+
+        // ---- 空投：Harmony 后置监听 ClientAirDrop.CloseParachute（与原版 AirdropBoxOnBoxLandPatch 同一入口），
+        // 只有伞收掉落地后才加入地图；离开战局/换图时 ResetRaidCaches 清空。----
+        static readonly List<Transform> _airdropTransforms = new List<Transform>(4);
+
+        public static void Install(HarmonyLib.Harmony harmony)
+        {
+            try
+            {
+                if (harmony == null) return;
+                var target = HarmonyLib.AccessTools.Method(typeof(EFT.Airdrop.ClientAirDrop), "CloseParachute");
+                if (target == null)
+                {
+                    Debug.LogWarning("[Gamesense] 地图空投监听未挂载：找不到 ClientAirDrop.CloseParachute");
+                    return;
+                }
+                var post = new HarmonyLib.HarmonyMethod(typeof(GsMap).GetMethod(
+                    nameof(OnAirDropLanded), System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.NonPublic));
+                if (post == null) return;
+                harmony.Patch(target, postfix: post);
+                Debug.Log("[Gamesense] 地图空投落地监听完毕");
+            }
+            catch (Exception e)
+            {
+                Debug.LogWarning("[Gamesense] 地图空投监听挂载异常：" + e.GetType().Name + " - " + e.Message);
+            }
+        }
+
+        static void OnAirDropLanded(EFT.Airdrop.ClientAirDrop __instance)
+        {
+            try
+            {
+                if (__instance == null) return;
+                var sync = __instance._syncObject;
+                if (sync == null) return;
+                var tr = sync.transform;
+                if (tr == null) return;
+                for (int i = 0; i < _airdropTransforms.Count; i++)
+                    if (ReferenceEquals(_airdropTransforms[i], tr)) return;
+                _airdropTransforms.Add(tr);
+                Debug.Log("[Gamesense] 地图空投已落地，加入标记");
+            }
+            catch { }
+        }
+
+        static void CollectAirdrops()
+        {
+            if (!CfgAirdropOn || _airdropTransforms.Count == 0) return;
+            try
+            {
+                Color c = CfgCol("mcAirdrop", "#FFD24A", new Color(1f, 0.82f, 0.29f, 1f));
+                string label = GsI18n.IsZh ? "空投" : "Airdrop";
+                for (int i = _airdropTransforms.Count - 1; i >= 0; i--)
+                {
+                    var tr = _airdropTransforms[i];
+                    if (tr == null) { _airdropTransforms.RemoveAt(i); continue; }
+                    Vector3 pos;
+                    try { pos = tr.position; } catch { continue; }
+                    if (pos.sqrMagnitude < 0.01f) continue;
+                    AddDyn(MkCat.Airdrop, "airdrop", c, pos, label);
+                }
+            }
+            catch { }
+        }
+
         static void RefreshDyn(float now, bool force)
         {
             if (!force && now < _dynNext) return;
             _dynNext = now + 1f;
+            // 地图完全没打开（小地图关且没按大地图键）时不做每秒动态收集，避免白耗性能；
+            // 打开地图那一刻 Draw() 会传 force=true 立即全量刷新。
+            if (!GsWorld.MapCorpsesWanted && !force) return;
             _dyn.Clear();
             if (_cur == null || !GsWorld.InRaid) return;
             Player me = GsWorld.MainPlayer;
             if (me == null) return;
+            RefreshKeyState(me);
             EnsureQuestSceneCache();
-            CollectExtracts(me);
+            RebuildQuestBook(me);
+            CollectStaticQuests();
+            if (CfgExtractOn) CollectExtracts(me);
             CollectQuests(me);
-            CollectCorpses();
+            if (CfgTransitOn) CollectTransit();
+            if (CfgSecretOn) CollectSecret(me);
+            if (CfgCorpseOn) CollectCorpses();
             CollectBtr();
+            if (CfgStashOn) CollectStash();
+            if (CfgBackpackOn) CollectBackpacks();
+            if (CfgLootOn) CollectWishlist(me);
+            CollectAirdrops();
+            RefreshDoorVisuals();
         }
 
         // ==================== UI 通用 ====================
@@ -1402,8 +1965,12 @@ namespace Gamesense.UI
             public Image img;
             public Vector2 q;
             public int layerIdx;
-            public Color baseColor;
+            public Color baseColor;   // 地图数据里的原始颜色
+            public Color curColor;    // 当前实际颜色（锁门会按钥匙状态变）
             public MkCat cat;
+            public string keyId;      // 锁门钥匙 TemplateId
+            public string baseIcon;   // 地图数据里的原始图标
+            public string icon;       // 当前图标名（带钥匙/锁图标会切换）
         }
 
         sealed class LayerUi
@@ -1512,9 +2079,12 @@ namespace Gamesense.UI
         static float _customY = float.NaN;
         static RectTransform _spin;
         static RawImage _miniTex;
+        static RectTransform _miniStaticRoot;
         static RectTransform _miniDynRoot;
         static RectTransform _miniQuestRoot;
         static RectTransform _miniEnemyRoot;
+        static Def _miniStaticMap;
+        static readonly List<StaticUi> _miniStatic = new List<StaticUi>(64);
         static RectTransform _arrow;
         static Image _arrowImg;
         static TMPro.TextMeshProUGUI _miniLayer;
@@ -1560,7 +2130,7 @@ namespace Gamesense.UI
             _miniMaskImg.color = Color.white;
             _miniMaskImg.raycastTarget = false;
 
-            var mask = maskGo.gameObject.AddComponent<Mask>();
+            var mask = maskGo.gameObject.AddComponent<UnityEngine.UI.Mask>();
             mask.showMaskGraphic = false;
 
             _spin = GsUI.Rect(maskGo, "spin");
@@ -1576,6 +2146,11 @@ namespace Gamesense.UI
             _miniTex.uvRect = new Rect(0f, 0f, 1f, 1f);
             texGo.anchorMin = texGo.anchorMax = new Vector2(0.5f, 0.5f);
             texGo.pivot = new Vector2(0.5f, 0.5f);
+
+            _miniStaticRoot = GsUI.Rect(_spin, "static");
+            _miniStaticRoot.anchorMin = _miniStaticRoot.anchorMax = new Vector2(0.5f, 0.5f);
+            _miniStaticRoot.pivot = new Vector2(0.5f, 0.5f);
+            _miniStaticRoot.sizeDelta = Vector2.zero;
 
             _miniDynRoot = GsUI.Rect(_spin, "dyn");
             _miniDynRoot.anchorMin = _miniDynRoot.anchorMax = new Vector2(0.5f, 0.5f);
@@ -1597,6 +2172,8 @@ namespace Gamesense.UI
             _dotRt.Clear();
             _miniDynPool.Clear();
             _miniQuestPool.Clear();
+            _miniStatic.Clear();
+            _miniStaticMap = null;
 
             var arrowSprite = ArrowIcon();
             for (int i = 0; i < DotPool; i++)
@@ -1931,15 +2508,61 @@ namespace Gamesense.UI
         {
             if (_built && _cv != null && _mini != null && _spin != null
                 && _miniTex != null && _arrow != null && _miniMaskImg != null && _miniLayer != null
-                && _miniDynRoot != null && _miniQuestRoot != null && _miniEnemyRoot != null && _arrowImg != null) return;
+                && _miniStaticRoot != null && _miniDynRoot != null && _miniQuestRoot != null
+                && _miniEnemyRoot != null && _arrowImg != null) return;
             if (_cv != null) { try { UnityEngine.Object.Destroy(_cv.gameObject); } catch { } }
             _cv = null; _root = null; _mini = null; _miniMaskImg = null; _miniFrame = null;
             _spin = null; _miniTex = null; _arrow = null; _arrowImg = null; _miniLayer = null;
-            _miniDynRoot = null; _miniQuestRoot = null; _miniEnemyRoot = null;
-            _dots.Clear(); _dotRt.Clear(); _miniDynPool.Clear(); _miniQuestPool.Clear(); _dotUsed = 0;
+            _miniStaticRoot = null; _miniDynRoot = null; _miniQuestRoot = null; _miniEnemyRoot = null;
+            _dots.Clear(); _dotRt.Clear(); _miniDynPool.Clear(); _miniQuestPool.Clear();
+            _miniStatic.Clear(); _miniStaticMap = null; _dotUsed = 0;
             _lastLayoutSize = -1f;
             _built = false;
             Build();
+        }
+
+        static void EnsureMiniStaticContent()
+        {
+            var d = _cur;
+            if (_miniStaticRoot == null) return;
+            if (d == null || d.Data == null)
+            {
+                if (_miniStaticMap != null || _miniStatic.Count > 0)
+                {
+                    DestroyChildren(_miniStaticRoot);
+                    _miniStatic.Clear();
+                    _miniStaticMap = null;
+                }
+                return;
+            }
+            if (_miniStaticMap == d && _miniStaticRoot.childCount == _miniStatic.Count) return;
+
+            _miniStaticMap = d;
+            DestroyChildren(_miniStaticRoot);
+            _miniStatic.Clear();
+            var md = d.Data;
+            for (int i = 0; i < md.Markers.Count; i++)
+            {
+                var def = md.Markers[i];
+                if (!def.ShowInRaid) continue;
+                var go = GsUI.Rect(_miniStaticRoot, "ms" + i);
+                go.anchorMin = go.anchorMax = new Vector2(0.5f, 0.5f);
+                go.pivot = new Vector2(0.5f, 0.5f);
+                go.sizeDelta = new Vector2(14f, 14f);
+                var img = go.gameObject.AddComponent<Image>();
+                img.raycastTarget = false;
+                img.sprite = MarkerIcon(def.Icon);
+                img.color = def.Color;
+                _miniStatic.Add(new StaticUi
+                {
+                    rt = go, img = img, q = Q(d, def.Pos),
+                    layerIdx = PickLayerStrict(d, def.Pos),
+                    baseColor = def.Color, curColor = def.Color,
+                    cat = def.Cat, keyId = def.KeyId ?? "",
+                    baseIcon = def.Icon, icon = def.Icon
+                });
+            }
+            ApplyDoorVisual(_miniStatic);
         }
 
         static void DrawMini()
@@ -1975,11 +2598,32 @@ namespace Gamesense.UI
             if (_miniTex.enabled != (tex != null)) _miniTex.enabled = tex != null;
             _miniTex.color = new Color(1f, 1f, 1f, Mathf.Clamp01(CfgOpacity / 100f));
 
-            // 动态标记（撤离点只显示图标；任务标点显示图标 + 任务名文字）
-            int used = 0;
-            int usedQ = 0;
             int selLevel = SelectedLevel;
             var upQ = Quaternion.Euler(0f, 0f, -alpha);
+
+            // 静态标记（锁门/开关）：原版小地图与全图共用同一标记层，这里补上当前层显示；
+            // 锁门图标/颜色随钥匙状态切换（ApplyDoorVisual 在 RefreshDyn 里刷新）。
+            EnsureMiniStaticContent();
+            for (int i = 0; i < _miniStatic.Count; i++)
+            {
+                var S = _miniStatic[i];
+                LayerStatus sst = StatusOf(d, S.layerIdx, selLevel);
+                float sal = ImgAlpha(S.cat, sst);
+                Vector2 soff = (S.q - qMe) * pxPerM;
+                bool sshow = sal > 0f && Mathf.Abs(soff.x) <= size * 0.55f && Mathf.Abs(soff.y) <= size * 0.55f;
+                if (S.rt.gameObject.activeSelf != sshow) S.rt.gameObject.SetActive(sshow);
+                if (!sshow) continue;
+                S.rt.anchoredPosition = soff;
+                S.rt.sizeDelta = new Vector2(14f, 14f);
+                S.rt.localRotation = upQ;
+                var ssp = MarkerIcon(S.icon);
+                if (S.img.sprite != ssp) S.img.sprite = ssp;
+                S.img.color = WithA(S.curColor, sal);
+            }
+
+            // 动态标记（撤离点/转移点/藏身处/愿望单等只显示图标；任务标点显示图标 + 任务名文字）
+            int used = 0;
+            int usedQ = 0;
             for (int i = 0; i < _dyn.Count; i++)
             {
                 var dm = _dyn[i];
@@ -2016,28 +2660,31 @@ namespace Gamesense.UI
 
             // 敌人箭头
             _dotUsed = 0;
-            var ents = GsWorld.Entities;
-            for (int i = 0; i < ents.Count && _dotUsed < DotPool; i++)
+            if (CfgPlayersOn)
             {
-                var e = ents[i];
-                if (!e.Alive || e.Kind == EspKind.Me) continue;
-                if (!SameFloor(e)) continue;
+                var ents = GsWorld.Entities;
+                for (int i = 0; i < ents.Count && _dotUsed < DotPool; i++)
+                {
+                    var e = ents[i];
+                    if (!e.Alive || e.Kind == EspKind.Me) continue;
+                    if (!SameFloor(e)) continue;
 
-                Vector3 p = e.Feet;
-                if (p.sqrMagnitude < 0.01f) p = e.Head;
-                if (p.sqrMagnitude < 0.01f) continue;
+                    Vector3 p = e.Feet;
+                    if (p.sqrMagnitude < 0.01f) p = e.Head;
+                    if (p.sqrMagnitude < 0.01f) continue;
 
-                Vector2 off = (Q(d, p) - qMe) * pxPerM;
-                if (Mathf.Abs(off.x) > size * 0.5f || Mathf.Abs(off.y) > size * 0.5f) continue;
+                    Vector2 off = (Q(d, p) - qMe) * pxPerM;
+                    if (Mathf.Abs(off.x) > size * 0.5f || Mathf.Abs(off.y) > size * 0.5f) continue;
 
-                var rt = _dotRt[_dotUsed];
-                var img = _dots[_dotUsed];
-                _dotUsed++;
-                rt.anchoredPosition = off;
-                rt.sizeDelta = new Vector2(12f, 12f);
-                img.color = DotColor(e.Kind);
-                rt.localRotation = Quaternion.Euler(0f, 0f, d.Rot - EnemyYaw(e));
-                rt.gameObject.SetActive(true);
+                    var rt = _dotRt[_dotUsed];
+                    var img = _dots[_dotUsed];
+                    _dotUsed++;
+                    rt.anchoredPosition = off;
+                    rt.sizeDelta = new Vector2(12f, 12f);
+                    img.color = DotColor(e.Kind);
+                    rt.localRotation = Quaternion.Euler(0f, 0f, d.Rot - EnemyYaw(e));
+                    rt.gameObject.SetActive(true);
+                }
             }
             for (int i = _dotUsed; i < DotPool; i++)
                 if (_dotRt[i].gameObject.activeSelf) _dotRt[i].gameObject.SetActive(false);
@@ -2090,13 +2737,13 @@ namespace Gamesense.UI
         {
             switch (k)
             {
-                case EspKind.PmcBear: return new Color(1f, 0.42f, 0.35f, 0.95f);
-                case EspKind.PmcUsec: return new Color(0.45f, 0.72f, 1f, 0.95f);
-                case EspKind.Scav: return new Color(1f, 0.82f, 0.35f, 0.95f);
-                case EspKind.Gifter: return new Color(0.72f, 0.55f, 1f, 0.95f);
-                case EspKind.Raider: return new Color(1f, 0.58f, 0.20f, 0.95f);
-                case EspKind.Rogue: return new Color(0.24f, 0.86f, 0.80f, 0.95f);
-                case EspKind.Boss: return new Color(0.88f, 0.32f, 0.95f, 0.95f);
+                case EspKind.PmcBear:
+                case EspKind.PmcUsec: return CfgCol("mcEnemy", "#FF4D4D", new Color(1f, 0.30f, 0.30f, 1f));
+                case EspKind.Scav:
+                case EspKind.Raider:
+                case EspKind.Rogue: return CfgCol("mcScav", "#E0A23D", new Color(0.88f, 0.64f, 0.24f, 1f));
+                case EspKind.Gifter: return CfgCol("mcFriendly", "#4A9EFF", new Color(0.29f, 0.62f, 1f, 1f));
+                case EspKind.Boss: return CfgCol("mcBoss", "#C86BFF", new Color(0.78f, 0.42f, 1f, 1f));
                 default: return new Color(0.85f, 0.85f, 0.85f, 0.9f);
             }
         }
@@ -2292,9 +2939,12 @@ namespace Gamesense.UI
                     {
                         rt = go, img = img, q = Q(d, def.Pos),
                         layerIdx = PickLayerStrict(d, def.Pos),
-                        baseColor = def.Color, cat = def.Cat
+                        baseColor = def.Color, curColor = def.Color, cat = def.Cat,
+                        keyId = def.KeyId ?? "",
+                        baseIcon = def.Icon, icon = def.Icon
                     });
                 }
+                ApplyDoorVisual(_bigStatic);
 
                 for (int i = 0; i < md.Labels.Count; i++)
                 {
@@ -2410,7 +3060,10 @@ namespace Gamesense.UI
                 LayerStatus st = StatusOf(d, S.layerIdx, selLevel);
                 float al = ImgAlpha(S.cat, st);
                 bool show = al > 0f;
-                if (S.img.color.a > 0f != show) S.img.color = WithA(S.baseColor, al);
+                var ssp = MarkerIcon(S.icon);
+                if (S.img.sprite != ssp) S.img.sprite = ssp;
+                Color sc = WithA(S.curColor, al);
+                if (S.img.color != sc) S.img.color = sc;
                 if (S.img.enabled != show) S.img.enabled = show;
             }
 
@@ -2456,28 +3109,31 @@ namespace Gamesense.UI
 
             // 敌人箭头
             _bigDotUsed = 0;
-            var ents = GsWorld.Entities;
-            for (int i = 0; i < ents.Count && _bigDotUsed < DotPool; i++)
+            if (CfgPlayersOn)
             {
-                var e = ents[i];
-                if (!e.Alive || e.Kind == EspKind.Me) continue;
-                if (!SameFloor(e)) continue;
+                var ents = GsWorld.Entities;
+                for (int i = 0; i < ents.Count && _bigDotUsed < DotPool; i++)
+                {
+                    var e = ents[i];
+                    if (!e.Alive || e.Kind == EspKind.Me) continue;
+                    if (!SameFloor(e)) continue;
 
-                Vector3 p = e.Feet;
-                if (p.sqrMagnitude < 0.01f) p = e.Head;
-                if (p.sqrMagnitude < 0.01f) continue;
+                    Vector3 p = e.Feet;
+                    if (p.sqrMagnitude < 0.01f) p = e.Head;
+                    if (p.sqrMagnitude < 0.01f) continue;
 
-                var rt = _bigDotRt[_bigDotUsed];
-                var img = _bigDots[_bigDotUsed];
-                _bigDotUsed++;
-                rt.anchoredPosition = Q(d, p) * scale;
-                rt.sizeDelta = new Vector2(22f, 22f);
-                int li = PickLayerStrict(d, e.Feet);
-                float ea = 1f;
-                if (d.Layers != null && d.Layers.Count > 1 && li >= 0 && d.Layers[li].Level != selLevel) ea = 0.25f;
-                img.color = WithA(DotColor(e.Kind), ea);
-                rt.localRotation = Quaternion.Euler(0f, 0f, d.Rot - EnemyYaw(e));
-                rt.gameObject.SetActive(true);
+                    var rt = _bigDotRt[_bigDotUsed];
+                    var img = _bigDots[_bigDotUsed];
+                    _bigDotUsed++;
+                    rt.anchoredPosition = Q(d, p) * scale;
+                    rt.sizeDelta = new Vector2(22f, 22f);
+                    int li = PickLayerStrict(d, e.Feet);
+                    float ea = 1f;
+                    if (d.Layers != null && d.Layers.Count > 1 && li >= 0 && d.Layers[li].Level != selLevel) ea = 0.25f;
+                    img.color = WithA(DotColor(e.Kind), ea);
+                    rt.localRotation = Quaternion.Euler(0f, 0f, d.Rot - EnemyYaw(e));
+                    rt.gameObject.SetActive(true);
+                }
             }
             for (int i = _bigDotUsed; i < DotPool; i++)
                 if (_bigDotRt[i].gameObject.activeSelf) _bigDotRt[i].gameObject.SetActive(false);

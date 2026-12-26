@@ -9,7 +9,7 @@
     3. 服务端 dll 放进 SPT_Runtime\user\mods\Gamesense\
 
   运行时资源在 _assets\（不入库，约 195 MB）：图标 60 个、物品清单、音效 2 个、
-  地图底图 69 个（含各楼层 .raw 与 layers.txt）。规则 22/23 要求打进来，
+  地图底图 70 个（含各楼层 .raw、layers.txt、questpoints.txt）。规则 22/23 要求打进来，
   别让玩家自己找 maps 目录放。
 
   版本号从 Plugin.cs 读。不打包 pdb —— 调试符号里有源码路径和行号，发给玩家没意义。

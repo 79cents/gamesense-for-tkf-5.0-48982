@@ -28,6 +28,10 @@
       "pEsp": "Enable ESP",
       "pOutline": "Box Outer Outline",
       "pSkeleton": "Bone Skeleton",
+      "skelVisCustom": "Custom Visible Color",
+      "skelVisColor": "Visible Color",
+      "skelHidColor": "Hidden Color",
+      "skelThick": "Bone Thickness",
       "pHealth": "Status",
       "pDist": "Distance",
       "pName": "Info",
@@ -59,10 +63,13 @@
       "lCorpse": "Corpse Marker",
       "lFilter": "Loot Filter",
       "lMinValue": "Min Item Value",
+      "cardCombat": "COMBAT",
+      "cNoRecoil": "No Recoil",
       "cNoSpread": "No Spread",
       "cAutoFire": "Auto Fire Mode",
       "cHeal": "Continuous Heal",
       "cMedical": "Medical Enhance",
+      "cReload": "Quick Reload",
       "cFix": "Malfunction Auto Fix",
       "wVisor": "Clear Visor",
       "wThermal": "Thermal Vision",
@@ -89,6 +96,7 @@
       "cardTraderRep": "TRADER · REPUTATION",
       "cardGod": "GOD MODE",
       "cardCod": "SURVIVAL · REGEN",
+      "cardSurv": "SURVIVAL · INFINITE",
       "cardProd": "PRODUCTION · BUILD",
       "subMiscSurv": "Survival",
       "godMode": "God Mode",
@@ -104,6 +112,7 @@
       "codBleed": "Keep Bleeding",
       "codDesc": "How long without damage before regen kicks in. Bleeds and fractures heal by default; turn on Keep Bleeding to keep them. The two surgery rows below heal on the move and do every limb in one go.",
       "svFall": "No Falling Damage",
+      "svStam": "Infinite Stamina",
       "svEnergy": "Infinite Energy",
       "svHydra": "Infinite Hydration",
       "svWeight": "Item Weight %",
@@ -294,6 +303,7 @@
       "subThrow": "Grenade",
       "subInput": "Handling",
       "cardWeaponFire": "WEAPON · FIREPOWER",
+      "cardWeaponFix": "WEAPON · FIXES",
       "subMiscSearch": "Cabinets",
       "subMiscPerf": "Performance",
       "cardSearch": "SEARCH · QUICK",
@@ -318,9 +328,10 @@
       "subRage": "Rage",
       "subMisc": "Misc",
       "subMiscMain": "Main",
-      "subMiscSave": "Save",
+      "subMiscSave": "Profile",
       "cardCombatLight": "COMBAT · LIGHT",
       "cardCombatRage": "COMBAT · RAGE",
+      "cardCombatMisc": "CHARACTER",
       "lockHint": "Rage is enabled — Legitbot (aim assist) settings are locked. Turn Rage off to edit them.",
       "cardLightAim": "AIMBOT · LEGIT",
       "cardRageAim": "AIMBOT · RAGE",
@@ -640,6 +651,14 @@
       "snFlea": "Highlight Non-Flea",
       "snFleaAmmo": "Include Ammo",
       "actRun": "Trigger",
+      "alOn": "Enable Continuous Load",
+      "alReachableOnly": "Reachable Containers Only",
+      "alSpeed": "Move Speed Limit",
+      "alTabs": "Keep Loading on Tab Switch",
+      "alPresetFallback": "Preset Fallback to Available Ammo",
+      "alNotify": "Quick Load Notify",
+      "alQuickMode": "Quick Load Mode",
+      "alQuickKey": "Quick Load Key",
       "snGlow": "Glow Highlight",
       "snGlowInt": "Light Intensity",
       "snGlowRange": "Light Range",
@@ -675,8 +694,13 @@
       "foReset": "Reset FOV",
       "foResetBtn": "Reset",
       "foDesc": "Overrides the in-game field of view (vanilla 50-75), adjustable 40-120. Click the gear to adjust the angle or reset; aiming and scopes keep the game's own value so optics stay accurate.",
+      "cardTp": "THIRD PERSON",
       "tpOn": "Third Person Camera",
       "tpHeight": "Camera Height",
+      "tpKey": "Toggle Key",
+      "tpBindBtn": "Set key",
+      "tpDesc": "Camera sits behind the player and pulls in against walls. Click the gear to adjust distance, height and toggle key; aiming drops back to first person automatically.",
+      "cardFleaSet": "FLEA SETTINGS",
       "fsOn": "Enable Flea Settings",
       "fsMarket": "Unlock Market Level",
       "fsBlacklist": "Unlock Flea Blacklist",
@@ -685,23 +709,66 @@
       "fsSlots": "Max Offer Slots",
       "fsGuard": "Price Guard",
       "fsGuardLimit": "Price Ceiling",
+      "fsDesc": "Master switch must be on for the sub-switches below to apply; turning it off restores everything to vanilla. Items bought on the flea are marked Found in Raid via the toggle in the FLEA MARKET card above.",
       "cardFps": "FPS COUNTER",
       "fpsOn": "Show FPS",
       "fpsPos": "Position",
       "fpsSize": "Font Size",
       "fpsDesc": "Shows only the current frame rate in a chosen screen corner.",
+      "subMiscTweak": "Tweaks",
       "cardMiscTweak": "TWEAKS",
       "bushOn": "Remove Bush Slowdown",
+      "bushDesc": "Bushes and water no longer slow you down or interrupt sprint. Affects only you, not bots.",
+      "cardWeaponEnh": "WEAPON ENHANCE",
+      "wpnAuto": "Default Full Auto",
+      "wpnUnjam": "Auto Malfunction Fix",
+      "wpnDesc": "Default Full Auto: switching to a weapon puts it on full-auto when the gun supports it. Auto Malfunction Fix: while the gun is jammed, pressing fire triggers Examine / Check Chamber to clear the fault.",
+      "subCombatMain": "Misc",
+      "subCombatCross": "Crosshair",
+      "chOn": "Show Crosshair",
+      "chShape": "Shape",
+      "chSize": "Size",
+      "chGap": "Gap",
+      "chThick": "Thickness",
+      "chColor": "Color",
+      "chAlpha": "Opacity",
+      "chR": "Red",
+      "chG": "Green",
+      "chB": "Blue",
+      "chDesc": "Draws a custom crosshair at screen center in raid; click the gear to adjust shape, size, gap, thickness, opacity and color, with live preview below.",
+      "exNow": "Extract Now",
+      "exNowBtn": "Extract",
+      "hdWalk": "Heal While Walking",
+      "hdStop": "Auto-stop When Full",
+      "hdCont": "Continuous Heal",
+      "cardHealEnh": "HEAL & ARMOR",
+      "psOn": "Allow Plate Swap in Raid",
+      "cardPlateSwap": "PLATE SWAP IN RAID",
+      "qtOn": "Double-Tap Quick Throw",
+      "osOn": "Open Sesame",
+      "cardCombatExtra": "THROW & INTERACT",
+      "cardAim": "MAIN",
+      "cardAimExtra": "MISCELLANEOUS",
       "aiOn": "Enabled",
       "aiKey": "Keybind",
       "aiPart": "Target Bone",
       "aiFov": "Field of view",
+      "aiSpeed": "Aim Speed",
+      "aiDist": "Max Distance",
+      "aiVisible": "Visible Only",
+      "aiFriend": "Ignore Teammates",
+      "aiSilent": "Silent Aim",
       "aiAutoFire": "Auto fire",
+      "aiTrigg": "Triggerbot",
       "aiDrawFov": "Show FOV",
+      "ai360": "360° Targeting",
+      "aiDesc": "",
+      "aiDescExtra": "",
       "cardItemTint": "ITEM BACKGROUND",
       "ibOn": "Tint Item Background",
       "ibAlpha": "Opacity",
       "subMiscTrader": "Trader",
+      "subMiscSearchEnh": "Search Enh.",
       "trOn": "Trader Wide Scroll List",
       "trSpeed": "Scroll Speed",
       "cardTraderScroll": "TRADER SCROLL VIEW",
@@ -719,6 +786,14 @@
       "snRareVol": "Volume",
       "snRareAudio": "Sound File",
       "audioOpenFolder": "Open sounds folder",
+      "chHex": "Color",
+      "alMagSwap": "In-Place Magazine Swap",
+      "alQuick": "Double-Click Quick Load",
+      "alSort": "Sort Ammo by Penetration",
+      "alTint": "Penetration Tier Colors",
+      "wpnBench": "Mod Outside Workbench",
+      "wpnRaidMod": "Modify In Raid",
+      "wpnDesc2": "Modding: allows swapping weapon parts, magazines, stocks outside the workbench and in raid, and unlocks modding dropdown swap in inspect / trader panels.",
       "eChams": "Model",
       "eChamsColor": "Highlight Color",
       "eChamsPow": "Glow Power",
@@ -750,6 +825,32 @@
       "qdpSec": "Secure Container Button",
       "qdpTrans": "One-Click Move To Stash",
       "qdpDesc": "In the stash screen, adds Store / To Stash buttons above each container. Store moves items into other containers holding the same item (stacks first); To Stash moves everything into the stash.",
+      "tabUnclassified": "Unclassified",
+      "cardUnclassified": "HIT / KILL FEEDBACK",
+      "hmOn": "Enable Hit Feedback",
+      "hmStyle": "Marker Style",
+      "hmColor": "Marker Color",
+      "hmSize": "Marker Size",
+      "hmGap": "Marker Gap",
+      "hmThick": "Marker Thickness",
+      "hmAlpha": "Marker Opacity",
+      "hmKillDur": "Kill Card Duration",
+      "hmHitAudio": "Hit Sound File",
+      "hmHitVol": "Hit Sound Volume",
+      "hmKillAudio": "Kill Sound File",
+      "hmKillVol": "Kill Sound Volume",
+      "hmDesc": "Hit marker flashes at crosshair center with a pop/fade animation; kills show an orange marker plus a kill banner (name / headshot / distance) at top-center. Sounds read files from the plugin sounds folder.",
+      "hmGear": "Hit Feedback",
+      "ammoHudGear": "Ammo HUD",
+      "chamsGear": "Chams",
+      "cardHitFeedback": "HIT / KILL FEEDBACK",
+      "subMiscEvents": "Events",
+      "miscEventsDesc": "Airdrop, mortar strike and train call actions moved from the old World page. Each click triggers once at your position; train only works on maps with trains.",
+      "cardWorldAudio": "HIT / KILL SOUNDS",
+      "hmSndOn": "Enable Hit Sounds",
+      "hmPrevTitle": "MARKER PREVIEW",
+      "hmPrevOff": "Hit feedback is off",
+      "hmPrevOffShort": "OFF",
       "ibP1": "Price Line 1",
       "ibN1": "Pen Line 1",
       "ibP2": "Price Line 2",
@@ -768,12 +869,15 @@
       "eCorpse": "Corpse Marker",
       "eFactionCol": "Faction Colors",
       "lLootDist": "Loot Distance",
+      "lLootVisibleOnly": "Only Visible Targets",
       "lLootMax": "Max Loot Markers",
       "lLootLabelDist": "Label Distance",
       "lLootValuable": "Min Value",
       "lLootNames": "Item Names",
       "lLootPrice": "Item Price",
       "lLootTierColor": "Value Tier Colors",
+      "cardEspStatus": "ESP · Status & Skeleton",
+      "cardEspCorpse": "ESP · Corpse",
       "eVisibleOnly": "Visible Only",
       "pOcclColor": "Occluded Color",
       "eBox": "Box",
@@ -800,6 +904,10 @@
       "crShowHid": "Hidden Chams",
       "crVisColor": "Visible",
       "crHidColor": "Hidden",
+      "cardVisLook": "NIGHT MODE & POST FX",
+      "cardVisSky": "SKY & CLIENT TIME",
+      "cardVisWeather": "WEATHER & FOG",
+      "cardVisLights": "SCENE LIGHTS",
       "vNight": "Night Mode",
       "vNightPow": "Tint Strength",
       "vPostOn": "Post-Processing Override",
@@ -809,6 +917,8 @@
       "vLift": "Shadow Lift",
       "vTimeOn": "Client Time Override",
       "vTime": "Time of Day",
+      "vIndoorOn": "Brighter Interiors",
+      "vIndoor": "Shadow Opacity",
       "vFogOn": "Fog Override",
       "vFog": "Fog Density",
       "vCloudOn": "Cloud Override",
@@ -829,17 +939,72 @@
       "cardVisEnv": "ENVIRONMENT",
       "vLightColor": "Tint Color",
       "vNightColor": "Night Color",
+      "subVisual": "Visual",
+      "subWorldSettings": "World",
+      "aiAct": "Activation",
+      "aiDisable": "Aim disable conditions",
+      "aiRcs": "Recoil control",
+      "aiSmooth": "Smoothing",
+      "aiFirstOvr": "First shot override",
+      "aiWall": "Wall penetration",
+      "aiKillDelay": "Kill delay",
+      "aiFirstDelay": "First shot delay",
+      "aiFsFov": "First shot FOV",
+      "aiFsSmooth": "First shot smoothing",
       "aiPrio": "Hitbox priority",
+      "aiRcsPitch": "Pitch",
+      "aiRcsYaw": "Yaw",
+      "aiHitChance": "Hit chance",
+      "aiFovCol": "FOV color",
+      "aiFovAlpha": "Opacity",
+      "cardRageMain": "MAIN",
+      "cardRageSelect": "SELECTOR",
+      "rgOn": "Enabled",
+      "rgSilent": "Silent aim",
+      "rgFov": "Field of view",
+      "rgDist": "Shooting range",
+      "rgHit": "Hit regions",
+      "rgBody": "Aim at body",
+      "gnWarnOn": "Grenade Warning",
+      "gnArcOn": "Grenade Trajectory",
+      "gnShowOwn": "Show Own Throws",
+      "gnTrailOn": "Throw Trail",
+      "gnRange": "Warning Range",
+      "gnTrailTime": "Trail Duration",
+      "gnEnemyColor": "Enemy Marker",
+      "gnSelfColor": "Own Marker",
+      "gnArcMode": "Show When",
+      "gnArcDist": "Max Distance",
+      "gnArcLine": "Arc Color",
+      "gnArcLand": "Landing Color",
+      "cardLootFlow": "RELOAD & SEARCH",
       "tabHideout": "Hideout",
-      "hiGiveMaterials": "Fill Upgrade Materials",
-      "hiRunNowBtn": "Finish",
+      "cardHideoutCore": "HIDEOUT · CORE",
       "cardHideoutMaterials": "HIDEOUT · MATERIALS",
+      "hiInstantBuild": "Instant Build / Upgrade",
+      "hiInstantCraft": "Instant Production",
+      "hiGiveMaterials": "Fill Upgrade Materials",
+      "hiGiveMaterialsBtn": "Fill",
+      "hiRunNowBtn": "Finish",
       "hiCoreDesc": "Click Finish once to complete the active build/upgrade immediately, or arm the next one to complete instantly after you click Install. Click the production Finish button once to finish all queued crafts and move them to ready-to-claim, excluding the Bitcoin farm and fuel. Vanilla material and prerequisite checks still apply.",
       "hiMatDesc": "Sends missing materials by mail only for facilities whose other prerequisites are already satisfied — never skips prerequisites to force an upgrade.",
-      "hiInstantCraft": "Instant Production",
-      "hiInstantBuild": "Instant Build / Upgrade",
-      "hiGiveMaterialsBtn": "Fill",
-      "cardHideoutCore": "HIDEOUT · CORE"
+      "subMiscHideout": "Hideout",
+      "mmExtractState": "Extract States",
+      "mmSecret": "Secret Exits",
+      "mmTransit": "Transit Points",
+      "mmAirdrop": "Airdrop Markers",
+      "mmDoorState": "Door Lock State",
+      "mmPlayers": "Player Arrows",
+      "mmCorpses": "Corpse Markers",
+      "mmBackpack": "Dropped Backpacks",
+      "mmStash": "Hidden Stashes",
+      "mmLoot": "Wishlist Items",
+      "cardMapRoles": "MAP · MARKERS",
+      "mRolesDesc": "Markers that depend on the current raid: players, corpses, dropped backpacks and wishlist loot.",
+      "mcTransit": "Transit",
+      "mcBackpack": "Backpack",
+      "mcStash": "Hidden Stash",
+      "mcLoot": "Wishlist"
     },
     "zh": {
       "lAimCircle": "显示 FOV 圈",
@@ -864,6 +1029,10 @@
       "pEsp": "启用 ESP",
       "pOutline": "方框外描边",
       "pSkeleton": "骨骼显示",
+      "skelVisCustom": "自定义可见色",
+      "skelVisColor": "可见颜色",
+      "skelHidColor": "不可见颜色",
+      "skelThick": "骨骼粗细",
       "pHealth": "状态",
       "pDist": "距离",
       "pName": "信息",
@@ -895,10 +1064,13 @@
       "lCorpse": "尸体标记",
       "lFilter": "物资过滤",
       "lMinValue": "最低物品价值",
+      "cardCombat": "战斗",
+      "cNoRecoil": "无后坐",
       "cNoSpread": "无扩散",
       "cAutoFire": "自动开火模式",
       "cHeal": "持续治疗",
       "cMedical": "医疗增强",
+      "cReload": "快速换弹",
       "cFix": "故障自动修复",
       "wVisor": "面罩透明",
       "wThermal": "热成像",
@@ -925,6 +1097,7 @@
       "cardTraderRep": "商人 · 声望",
       "cardGod": "无敌",
       "cardCod": "生存 · 回血",
+      "cardSurv": "生存 · 无限",
       "cardProd": "生产 · 建造",
       "subMiscSurv": "生存",
       "godMode": "无敌模式",
@@ -940,6 +1113,7 @@
       "codBleed": "保留流血",
       "codDesc": "多久没挨打才开始回血。默认连流血和骨折一起治好，想留着就开「保留流血」。下面两个手术项是边跑边治、一次治完所有部位。",
       "svFall": "无坠落伤害",
+      "svStam": "无限体力",
       "svEnergy": "无限能量",
       "svHydra": "无限水分",
       "svWeight": "物品重量 %",
@@ -1130,6 +1304,7 @@
       "subThrow": "投掷",
       "subInput": "操作",
       "cardWeaponFire": "武器 · 火力",
+      "cardWeaponFix": "武器 · 修正",
       "subMiscSearch": "连锁开抽屉",
       "subMiscPerf": "性能",
       "cardSearch": "搜索 · 快速",
@@ -1157,6 +1332,7 @@
       "subMiscSave": "存档",
       "cardCombatLight": "战斗 · 演练",
       "cardCombatRage": "战斗 · 暴力",
+      "cardCombatMisc": "角色增强",
       "lockHint": "暴力已启用 — 自瞄（演技）设置已锁定，关闭暴力后才能修改。",
       "cardLightAim": "自瞄 · 演练",
       "cardRageAim": "自瞄 · 暴力",
@@ -1476,6 +1652,14 @@
       "snFlea": "高亮非跳蚤物品",
       "snFleaAmmo": "非跳蚤包含弹药",
       "actRun": "触发",
+      "alOn": "启用连续装填",
+      "alReachableOnly": "仅限可达容器",
+      "alSpeed": "移动速度限制",
+      "alTabs": "切换页签不打断装填",
+      "alPresetFallback": "预设缺弹回退可用弹药",
+      "alNotify": "快捷装填提示",
+      "alQuickMode": "快捷装填模式",
+      "alQuickKey": "快捷装填按键",
       "snGlow": "发光高亮",
       "snGlowInt": "光照强度",
       "snGlowRange": "光照范围",
@@ -1511,8 +1695,13 @@
       "foReset": "恢复默认视野",
       "foResetBtn": "恢复",
       "foDesc": "覆盖游戏内视野（原版 50–75），可调 40–120；点齿轮调整角度或恢复默认，开镜/瞄准时保持游戏原值，瞄具刻度不会失真。",
+      "cardTp": "第三人称",
       "tpOn": "启用第三人称视角",
       "tpHeight": "相机高度",
+      "tpKey": "开关按键",
+      "tpBindBtn": "设置按键",
+      "tpDesc": "相机在角色身后，贴墙会自动收回；点齿轮调整距离、高度和开关按键，开镜时自动切回第一人称，保证瞄具与真实弹道一致。",
+      "cardFleaSet": "跳蚤设置",
       "fsOn": "启用跳蚤设置",
       "fsMarket": "解除市场解锁等级",
       "fsBlacklist": "解除跳蚤黑名单",
@@ -1521,23 +1710,66 @@
       "fsSlots": "跳蚤挂单名额拉满",
       "fsGuard": "跳蚤价格护栏",
       "fsGuardLimit": "价格上限",
+      "fsDesc": "总开关打开后，下面勾选的子项才会生效；总开关关掉即全部恢复原版。解除市场等级：跳蚤市场 1 级可用；解除黑名单：解锁全部可上架物品（货币、狗牌、剧情物品保留锁定）；解除买卖等级：物品不再有跳蚤等级门槛；解除弹药限制：强制允许所有弹药与弹药盒上架（解除它们的黑名单与等级门槛）；挂单名额：所有等级直接按满级名额；价格护栏：超过上限的商人/NPC 挂单不再下发，防止天价单把搜索挤爆（玩家自己的挂单不受影响）。服务端即时生效，部分界面显示需重启游戏；「购买物带勾」在上方跳蚤市场卡片里设置。",
       "cardFps": "帧率显示",
       "fpsOn": "显示帧率",
       "fpsPos": "显示位置",
       "fpsSize": "字号",
       "fpsDesc": "只在屏幕角落显示当前帧率。",
+      "subMiscTweak": "杂项",
       "cardMiscTweak": "杂项",
       "bushOn": "移除灌木减速",
+      "bushDesc": "穿过灌木 / 水面不再减速、不再打断奔跑；只影响你自己，人机不受影响。",
+      "cardWeaponEnh": "武器增强",
+      "wpnAuto": "默认全自动",
+      "wpnUnjam": "自动排障",
+      "wpnDesc": "默认全自动：枪掏到手里自动切到全自动档（只对支持全自动的枪有效，人机不受影响）；自动排障：枪出故障时按左键自动执行检查武器 / 检查弹膛来排除故障。",
+      "subCombatMain": "杂项",
+      "subCombatCross": "准星",
+      "chOn": "显示准星",
+      "chShape": "形状",
+      "chSize": "尺寸",
+      "chGap": "中心间距",
+      "chThick": "粗细",
+      "chColor": "颜色",
+      "chAlpha": "不透明度",
+      "chR": "红",
+      "chG": "绿",
+      "chB": "蓝",
+      "chDesc": "战局里在屏幕中央绘制自定义准星；点齿轮调整形状、尺寸、间距、粗细、不透明度和颜色，下方实时预览。",
+      "exNow": "立即撤离",
+      "exNowBtn": "撤离",
+      "hdWalk": "可行走用药",
+      "hdStop": "打满自动停",
+      "hdCont": "连续治疗",
+      "cardHealEnh": "治疗与防护",
+      "psOn": "局内换插板",
+      "cardPlateSwap": "局内换插板",
+      "qtOn": "双击 G 快速投雷",
+      "osOn": "芝麻开门",
+      "cardCombatExtra": "投掷与交互",
+      "cardAim": "主功能",
+      "cardAimExtra": "杂项类",
       "aiOn": "启用",
       "aiKey": "快捷键",
       "aiPart": "瞄准部位",
       "aiFov": "视野范围",
+      "aiSpeed": "自瞄速度",
+      "aiDist": "最大距离",
+      "aiVisible": "仅可见目标",
+      "aiFriend": "忽略队友",
+      "aiSilent": "静默自瞄",
       "aiAutoFire": "自动开火",
+      "aiTrigg": "自动扳机",
       "aiDrawFov": "显示 FOV",
+      "ai360": "360° 索敌",
+      "aiDesc": "",
+      "aiDescExtra": "",
       "cardItemTint": "物品背景",
       "ibOn": "物品背景分档着色",
       "ibAlpha": "不透明度",
       "subMiscTrader": "商人",
+      "subMiscSearchEnh": "搜索增强",
       "trOn": "商人商品横向滚动",
       "trSpeed": "滚动速度",
       "cardTraderScroll": "商人拓展栏",
@@ -1555,6 +1787,14 @@
       "snRareVol": "音量",
       "snRareAudio": "音效文件",
       "audioOpenFolder": "打开音效文件夹",
+      "chHex": "颜色",
+      "alMagSwap": "弹匣对调（原位换弹）",
+      "alQuick": "双击弹匣快速压弹",
+      "alSort": "兼容弹药按穿深排序",
+      "alTint": "右键弹药按穿深染色",
+      "wpnBench": "无工作台改装",
+      "wpnRaidMod": "局内改装",
+      "wpnDesc2": "改装：无工作台改装与局内改装，允许在仓库、商人界面和战局内直接拆换武器配件/弹匣/枪托，并解锁检视面板的配件下拉互换。",
       "eChams": "模型",
       "eChamsColor": "高亮颜色",
       "eChamsPow": "发光强度",
@@ -1586,6 +1826,32 @@
       "qdpSec": "安全箱按钮",
       "qdpTrans": "一键全部转移仓库",
       "qdpDesc": "仓库界面在弹挂/口袋/背包/安全箱旁显示「归仓」「转移」按钮：归仓把物品放进已有同款物品的容器并优先合并堆叠，转移把容器内物品全部移入仓库。",
+      "tabUnclassified": "未分类",
+      "cardUnclassified": "命中 / 击杀反馈",
+      "hmOn": "启用命中反馈",
+      "hmStyle": "标记样式",
+      "hmColor": "标记颜色",
+      "hmSize": "标记大小",
+      "hmGap": "中心间隙",
+      "hmThick": "标记粗细",
+      "hmAlpha": "标记不透明度",
+      "hmKillDur": "击杀播报时长",
+      "hmHitAudio": "命中音效文件",
+      "hmHitVol": "命中音效音量",
+      "hmKillAudio": "击杀音效文件",
+      "hmKillVol": "击杀音效音量",
+      "hmDesc": "命中时在准星中心弹出并淡出命中标记，击杀时变为橙色并显示击杀播报（昵称 / 爆头 / 距离）。音效读取插件目录 sounds 下的 wav 文件，可在齿轮里选择。",
+      "hmGear": "命中反馈",
+      "ammoHudGear": "弹药 HUD",
+      "chamsGear": "人物高亮",
+      "cardHitFeedback": "命中 / 击杀反馈",
+      "subMiscEvents": "事件",
+      "miscEventsDesc": "从原世界菜单移过来的空投、迫击炮与召唤火车：点一次触发一次，空投和迫击炮砸在你脚下，火车只对有火车的图有效。",
+      "cardWorldAudio": "命中 / 击杀音效",
+      "hmSndOn": "启用命中音效",
+      "hmPrevTitle": "标记样式预览",
+      "hmPrevOff": "已关闭命中反馈",
+      "hmPrevOffShort": "已关闭",
       "ibP1": "价格档线 1",
       "ibN1": "穿深档线 1",
       "ibP2": "价格档线 2",
@@ -1604,12 +1870,15 @@
       "eCorpse": "尸体标记",
       "eFactionCol": "阵营配色",
       "lLootDist": "物资距离",
+      "lLootVisibleOnly": "仅可见目标",
       "lLootMax": "最大标记数",
       "lLootLabelDist": "名称显示距离",
       "lLootValuable": "最低价值",
       "lLootNames": "物品名称",
       "lLootPrice": "物品价格",
       "lLootTierColor": "价值档位配色",
+      "cardEspStatus": "ESP · 状态与骨骼",
+      "cardEspCorpse": "ESP · 尸体",
       "eVisibleOnly": "仅显示可见目标",
       "pOcclColor": "遮挡颜色",
       "eBox": "方框",
@@ -1636,6 +1905,10 @@
       "crShowHid": "不可见上色",
       "crVisColor": "可见",
       "crHidColor": "不可见",
+      "cardVisLook": "夜间模式与后处理",
+      "cardVisSky": "天空与客户端时间",
+      "cardVisWeather": "天气与雾效",
+      "cardVisLights": "场景光照",
       "vNight": "夜间模式",
       "vNightPow": "上色浓度",
       "vPostOn": "后处理调节",
@@ -1645,6 +1918,8 @@
       "vLift": "暗部提亮",
       "vTimeOn": "客户端时间",
       "vTime": "时间（小时）",
+      "vIndoorOn": "更明亮的室内",
+      "vIndoor": "阴影不透明度",
       "vFogOn": "雾效覆盖",
       "vFog": "雾浓度",
       "vCloudOn": "云量覆盖",
@@ -1665,17 +1940,72 @@
       "cardVisEnv": "环境调节",
       "vLightColor": "上色颜色",
       "vNightColor": "上色颜色",
+      "subVisual": "视觉",
+      "subWorldSettings": "世界设置",
+      "aiAct": "激活",
+      "aiDisable": "自瞄禁用条件",
+      "aiRcs": "压枪控制",
+      "aiSmooth": "平滑",
+      "aiFirstOvr": "首发覆盖",
+      "aiWall": "穿墙射击",
+      "aiKillDelay": "击杀延迟",
+      "aiFirstDelay": "首发延迟",
+      "aiFsFov": "首发视野范围",
+      "aiFsSmooth": "首发平滑",
       "aiPrio": "命中优先级",
+      "aiRcsPitch": "俯仰",
+      "aiRcsYaw": "偏航",
+      "aiHitChance": "命中率",
+      "aiFovCol": "FOV 颜色",
+      "aiFovAlpha": "透明度",
+      "cardRageMain": "主功能",
+      "cardRageSelect": "选择器",
+      "rgOn": "启用",
+      "rgSilent": "静默瞄准",
+      "rgFov": "视野",
+      "rgDist": "射击距离",
+      "rgHit": "命中区域",
+      "rgBody": "瞄准身体",
+      "gnWarnOn": "手雷预警",
+      "gnArcOn": "手雷抛物线",
+      "gnShowOwn": "显示己方投掷",
+      "gnTrailOn": "投掷尾迹",
+      "gnRange": "预警距离",
+      "gnTrailTime": "尾迹时长",
+      "gnEnemyColor": "敌方标记颜色",
+      "gnSelfColor": "己方标记颜色",
+      "gnArcMode": "显示时机",
+      "gnArcDist": "预测距离",
+      "gnArcLine": "抛物线颜色",
+      "gnArcLand": "落点颜色",
+      "cardLootFlow": "装填与搜索",
       "tabHideout": "藏身处",
-      "hiGiveMaterials": "一键补齐升级材料",
-      "hiRunNowBtn": "完成",
+      "cardHideoutCore": "藏身处 · 核心",
       "cardHideoutMaterials": "藏身处 · 材料",
+      "hiInstantBuild": "瞬间完成建造 / 升级",
+      "hiInstantCraft": "瞬间完成生产",
+      "hiGiveMaterials": "一键补齐升级材料",
+      "hiGiveMaterialsBtn": "补齐",
+      "hiRunNowBtn": "完成",
       "hiCoreDesc": "点一次「完成」按钮单次触发：有正在进行的建造 / 升级就直接完成；没有则就绪下一次建造，点安装后立即完成。生产的「完成」按钮点一次会完成当前所有排队中的生产并移入待领取，排除比特币矿场与燃料。材料和前置条件仍按原版检查。",
       "hiMatDesc": "只给前置条件已满足、仅差升级材料的设施补发缺料邮件，不会无视前置强行升级。",
-      "hiInstantCraft": "瞬间完成生产",
-      "hiInstantBuild": "瞬间完成建造 / 升级",
-      "hiGiveMaterialsBtn": "补齐",
-      "cardHideoutCore": "藏身处 · 核心"
+      "subMiscHideout": "藏身处",
+      "mmExtractState": "撤离点状态",
+      "mmSecret": "秘密撤离点",
+      "mmTransit": "转移点",
+      "mmAirdrop": "空投标记",
+      "mmDoorState": "锁门状态",
+      "mmPlayers": "玩家箭头",
+      "mmCorpses": "尸体标记",
+      "mmBackpack": "掉落背包",
+      "mmStash": "隐蔽藏匿处",
+      "mmLoot": "愿望单物品",
+      "cardMapRoles": "地图 · 标记类型",
+      "mRolesDesc": "随当前战局变化的标记：玩家、尸体、掉落背包与愿望单物品。",
+      "mcTransit": "转移点",
+      "mcBackpack": "背包",
+      "mcStash": "隐蔽藏匿处",
+      "mcLoot": "愿望单"
     }
   },
   "opt_zh": {
@@ -1923,14 +2253,6 @@
       "g": 1
     },
     {
-      "page": "visual",
-      "key": "",
-      "text": "Vision",
-      "icon": "◈",
-      "active": false,
-      "g": 1
-    },
-    {
       "page": "world",
       "key": "tabWorld",
       "text": "World",
@@ -1943,14 +2265,6 @@
       "key": "",
       "text": "Misc",
       "icon": "⚙",
-      "active": false,
-      "g": 2
-    },
-    {
-      "page": "hideout",
-      "key": "tabHideout",
-      "text": "Hideout",
-      "icon": "⌂",
       "active": false,
       "g": 2
     },
@@ -1994,596 +2308,6 @@
     }
   ],
   "pages": [
-    {
-      "id": "map",
-      "subtabs": [
-        {
-          "id": "minimap",
-          "key": "subMapMini",
-          "text": "Minimap",
-          "active": true,
-          "muted": false
-        }
-      ],
-      "blocks": [
-        {
-          "sub": "minimap",
-          "cols": [
-            [
-              {
-                "title": "cardMinimap",
-                "title_text": "MINIMAP",
-                "rows": [
-                  {
-                    "key": "mmOn",
-                    "text": "Enable Minimap",
-                    "t": "switch",
-                    "on": true,
-                    "tip": "mmOn",
-                    "ready": true,
-                    "gear": "minimap"
-                  },
-                  {
-                    "key": "mmShape",
-                    "text": "Shape",
-                    "t": "combo",
-                    "opts": [
-                      "Square",
-                      "Round"
-                    ],
-                    "idx": 0,
-                    "multi": false,
-                    "checked": [],
-                    "empty": null,
-                    "preview": "Square",
-                    "width": "",
-                    "tip": "mmShape",
-                    "ready": true,
-                    "hidden": true
-                  },
-                  {
-                    "key": "mmPos",
-                    "text": "Position",
-                    "t": "combo",
-                    "opts": [
-                      "Top Left",
-                      "Top Right",
-                      "Bottom Left",
-                      "Bottom Right",
-                      "Custom"
-                    ],
-                    "idx": 1,
-                    "multi": false,
-                    "checked": [],
-                    "empty": null,
-                    "preview": "Top Right",
-                    "width": "",
-                    "tip": "mmPos",
-                    "ready": true,
-                    "hidden": true
-                  },
-                  {
-                    "key": "mmSize",
-                    "text": "Size",
-                    "t": "slider",
-                    "min": 120.0,
-                    "max": 360.0,
-                    "val": 200.0,
-                    "unit": "px",
-                    "tip": "mmSize",
-                    "ready": true,
-                    "hidden": true
-                  },
-                  {
-                    "key": "mmZoom",
-                    "text": "Zoom",
-                    "t": "slider",
-                    "min": 50.0,
-                    "max": 200.0,
-                    "val": 100.0,
-                    "unit": "%",
-                    "tip": "mmZoom",
-                    "ready": true,
-                    "hidden": true
-                  },
-                  {
-                    "key": "mmOpacity",
-                    "text": "Opacity",
-                    "t": "slider",
-                    "min": 30.0,
-                    "max": 100.0,
-                    "val": 85.0,
-                    "unit": "%",
-                    "tip": "mmOpacity",
-                    "ready": true,
-                    "hidden": true
-                  },
-                  {
-                    "key": "mmRotate",
-                    "text": "Rotate With View",
-                    "t": "switch",
-                    "on": true,
-                    "tip": "mmRotate",
-                    "ready": true
-                  },
-                  {
-                    "key": "mmAutoFloor",
-                    "text": "Auto Floor Level",
-                    "t": "switch",
-                    "on": true,
-                    "ready": true,
-                    "tip": "mmAutoFloor"
-                  }
-                ],
-                "desc": [
-                  {
-                    "key": "mmDesc",
-                    "text": "Corner map that keeps tracking you without covering the screen — Tarkov's full map hides everything while you read it."
-                  }
-                ]
-              }
-            ],
-            [
-              {
-                "title": "cardMapView",
-                "title_text": "MAP · VIEW",
-                "rows": [
-                  {
-                    "key": "mvSource",
-                    "text": "Map Source",
-                    "t": "combo",
-                    "opts": [
-                      "Off",
-                      "Dynamic Maps",
-                      "Vanilla"
-                    ],
-                    "idx": 1,
-                    "multi": false,
-                    "checked": [],
-                    "empty": null,
-                    "preview": "Dynamic Maps",
-                    "width": "",
-                    "tip": "mvSource",
-                    "ready": true
-                  },
-                  {
-                    "key": "mvAutoCenter",
-                    "text": "Auto Center",
-                    "t": "switch",
-                    "on": true,
-                    "tip": "mvAutoCenter",
-                    "ready": true
-                  }
-                ],
-                "desc": []
-              }
-            ]
-          ]
-        }
-      ]
-    },
-    {
-      "id": "sense",
-      "subtabs": [],
-      "blocks": [
-        {
-          "sub": "",
-          "cols": [
-            [
-              {
-                "title": "cardSenseMain",
-                "title_text": "SENSE",
-                "rows": [
-                  {
-                    "key": "snOn",
-                    "text": "Enable Sense",
-                    "t": "switch",
-                    "on": true,
-                    "tip": "snOn",
-                    "ready": true,
-                    "gear": "sense"
-                  },
-                  {
-                    "key": "snPulse",
-                    "text": "Trigger Sense",
-                    "t": "act",
-                    "act": "sensePulse",
-                    "akey": "actRun",
-                    "atext": "Trigger",
-                    "tip": "snPulse",
-                    "ready": true
-                  },
-                  {
-                    "key": "snCooldown",
-                    "text": "Cooldown",
-                    "t": "slider",
-                    "min": 0,
-                    "max": 10,
-                    "val": 2,
-                    "unit": "s",
-                    "tip": "snCooldown",
-                    "ready": true,
-                    "hidden": true
-                  },
-                  {
-                    "key": "snDuration",
-                    "text": "Duration",
-                    "t": "slider",
-                    "min": 2,
-                    "max": 30,
-                    "val": 10,
-                    "unit": "s",
-                    "tip": "snDuration",
-                    "ready": true,
-                    "hidden": true
-                  },
-                  {
-                    "key": "snExfilDur",
-                    "text": "Exfil Duration",
-                    "t": "slider",
-                    "min": 5,
-                    "max": 60,
-                    "val": 30,
-                    "unit": "s",
-                    "tip": "snExfilDur",
-                    "ready": true,
-                    "hidden": true
-                  },
-                  {
-                    "key": "snRadius",
-                    "text": "Scan Radius",
-                    "t": "slider",
-                    "min": 2,
-                    "max": 30,
-                    "val": 10,
-                    "unit": "m",
-                    "tip": "snRadius",
-                    "ready": true,
-                    "hidden": true
-                  },
-                  {
-                    "key": "snBodyRadius",
-                    "text": "Corpse Radius",
-                    "t": "slider",
-                    "min": 2,
-                    "max": 40,
-                    "val": 20,
-                    "unit": "m",
-                    "tip": "snBodyRadius",
-                    "ready": true,
-                    "hidden": true
-                  },
-                  {
-                    "key": "snSpeed",
-                    "text": "Wave Speed",
-                    "t": "slider",
-                    "min": 5,
-                    "max": 60,
-                    "val": 20,
-                    "unit": "m/s",
-                    "tip": "snSpeed",
-                    "ready": true,
-                    "hidden": true
-                  },
-                  {
-                    "key": "snMaxH",
-                    "text": "Max Height",
-                    "t": "slider",
-                    "min": 0,
-                    "max": 5,
-                    "val": 3,
-                    "unit": "m",
-                    "tip": "snMaxH",
-                    "ready": true,
-                    "hidden": true
-                  },
-                  {
-                    "key": "snMinH",
-                    "text": "Min Height",
-                    "t": "slider",
-                    "min": -5,
-                    "max": 0,
-                    "val": -1,
-                    "unit": "m",
-                    "tip": "snMinH",
-                    "ready": true,
-                    "hidden": true
-                  },
-                  {
-                    "key": "snLoot",
-                    "text": "Loose Loot",
-                    "t": "switch",
-                    "on": true,
-                    "tip": "snLoot",
-                    "ready": true
-                  },
-                  {
-                    "key": "snContainers",
-                    "text": "Containers",
-                    "t": "switch",
-                    "on": true,
-                    "tip": "snContainers",
-                    "ready": true
-                  },
-                  {
-                    "key": "snBodies",
-                    "text": "Dead Bodies",
-                    "t": "switch",
-                    "on": true,
-                    "tip": "snBodies",
-                    "ready": true
-                  },
-                  {
-                    "key": "snExfils",
-                    "text": "Exfil Points",
-                    "t": "switch",
-                    "on": true,
-                    "tip": "snExfils",
-                    "ready": true
-                  }
-                ],
-                "desc": []
-              }
-            ],
-            [
-              {
-                "title": "cardSenseDisplay",
-                "title_text": "SENSE · DISPLAY",
-                "rows": [
-                  {
-                    "key": "snMode",
-                    "text": "Display Mode",
-                    "t": "combo",
-                    "opts": [
-                      "Icons + Text",
-                      "Icons Only"
-                    ],
-                    "idx": 0,
-                    "multi": false,
-                    "checked": [],
-                    "empty": null,
-                    "preview": "Icons + Text",
-                    "width": "",
-                    "tip": "snMode",
-                    "ready": true,
-                    "gear": "senseDisplay"
-                  },
-                  {
-                    "key": "snCount",
-                    "text": "Container Loot Count",
-                    "t": "switch",
-                    "on": true,
-                    "tip": "snCount",
-                    "ready": true
-                  },
-                  {
-                    "key": "snIconSize",
-                    "text": "Icon Size",
-                    "t": "slider",
-                    "min": 16,
-                    "max": 64,
-                    "val": 32,
-                    "unit": "px",
-                    "tip": "snIconSize",
-                    "ready": true,
-                    "hidden": true
-                  },
-                  {
-                    "key": "snTextSize",
-                    "text": "Text Size",
-                    "t": "slider",
-                    "min": 8,
-                    "max": 18,
-                    "val": 11,
-                    "unit": "px",
-                    "tip": "snTextSize",
-                    "ready": true,
-                    "hidden": true
-                  },
-                  {
-                    "key": "snScaleClamp",
-                    "text": "Distance Scale Max",
-                    "t": "slider",
-                    "min": 1,
-                    "max": 4,
-                    "val": 3,
-                    "unit": "x",
-                    "tip": "snScaleClamp",
-                    "ready": true,
-                    "hidden": true
-                  },
-                  {
-                    "key": "snOffset",
-                    "text": "Vertical Offset",
-                    "t": "slider",
-                    "min": 0,
-                    "max": 1.5,
-                    "val": 0.22,
-                    "unit": "m",
-                    "tip": "snOffset",
-                    "ready": true,
-                    "hidden": true
-                  },
-                  {
-                    "key": "snExfilOffset",
-                    "text": "Exfil Offset",
-                    "t": "slider",
-                    "min": 0,
-                    "max": 8,
-                    "val": 1.6,
-                    "unit": "m",
-                    "tip": "snExfilOffset",
-                    "ready": true,
-                    "hidden": true
-                  },
-                  {
-                    "key": "snExfilIconSize",
-                    "text": "Exfil Icon Size",
-                    "t": "slider",
-                    "min": 12,
-                    "max": 80,
-                    "val": 24,
-                    "unit": "px",
-                    "tip": "snExfilIconSize",
-                    "ready": true,
-                    "hidden": true
-                  }
-                ],
-                "desc": []
-              },
-              {
-                "title": "cardSenseFx",
-                "title_text": "SENSE · FX",
-                "rows": [
-                  {
-                    "key": "snDof",
-                    "text": "Depth of Field Pulse",
-                    "t": "switch",
-                    "on": true,
-                    "tip": "snDof",
-                    "ready": true
-                  },
-                  {
-                    "key": "snSound",
-                    "text": "Trigger Sound",
-                    "t": "switch",
-                    "on": true,
-                    "tip": "snSound",
-                    "ready": true,
-                    "gear": "senseSound"
-                  },
-                  {
-                    "key": "snRareSound",
-                    "text": "Rare Sound",
-                    "t": "switch",
-                    "on": false,
-                    "tip": "snRareSound",
-                    "ready": true,
-                    "gear": "senseRareSound"
-                  },
-                  {
-                    "key": "snRareVol",
-                    "text": "Volume",
-                    "t": "slider",
-                    "min": 0,
-                    "max": 100,
-                    "val": 50,
-                    "unit": "%",
-                    "tip": "snRareVol",
-                    "ready": true,
-                    "hidden": true
-                  },
-                  {
-                    "key": "snRareAudio",
-                    "text": "Sound File",
-                    "t": "audio",
-                    "file": "SenseRare.wav",
-                    "tip": "snRareAudio",
-                    "ready": true,
-                    "hidden": true
-                  },
-                  {
-                    "key": "snFlea",
-                    "text": "Highlight Non-Flea",
-                    "t": "switch",
-                    "on": true,
-                    "tip": "snFlea",
-                    "ready": true
-                  },
-                  {
-                    "key": "snFleaAmmo",
-                    "text": "Include Ammo",
-                    "t": "switch",
-                    "on": false,
-                    "tip": "snFleaAmmo",
-                    "ready": true
-                  },
-                  {
-                    "key": "snGlow",
-                    "text": "Glow Highlight",
-                    "t": "switch",
-                    "on": true,
-                    "tip": "snGlow",
-                    "ready": true,
-                    "gear": "senseGlow"
-                  },
-                  {
-                    "key": "snVol",
-                    "text": "Volume",
-                    "t": "slider",
-                    "min": 0,
-                    "max": 100,
-                    "val": 50,
-                    "unit": "%",
-                    "tip": "snVol",
-                    "ready": true,
-                    "hidden": true
-                  },
-                  {
-                    "key": "snAudio",
-                    "text": "Sound File",
-                    "t": "audio",
-                    "file": "Sense.wav",
-                    "tip": "snAudio",
-                    "ready": true,
-                    "hidden": true
-                  },
-                  {
-                    "key": "snGlowInt",
-                    "text": "Light Intensity",
-                    "t": "slider",
-                    "min": 0,
-                    "max": 3,
-                    "val": 0.6,
-                    "unit": "x",
-                    "tip": "snGlowInt",
-                    "ready": true,
-                    "hidden": true
-                  },
-                  {
-                    "key": "snGlowRange",
-                    "text": "Light Range",
-                    "t": "slider",
-                    "min": 0.5,
-                    "max": 10,
-                    "val": 2.5,
-                    "unit": "m",
-                    "tip": "snGlowRange",
-                    "ready": true,
-                    "hidden": true
-                  },
-                  {
-                    "key": "snExfilGlowInt",
-                    "text": "Exfil Light Intensity",
-                    "t": "slider",
-                    "min": 0,
-                    "max": 3,
-                    "val": 1.0,
-                    "unit": "x",
-                    "tip": "snExfilGlowInt",
-                    "ready": true,
-                    "hidden": true
-                  },
-                  {
-                    "key": "snExfilGlowRange",
-                    "text": "Exfil Light Range",
-                    "t": "slider",
-                    "min": 5,
-                    "max": 80,
-                    "val": 50,
-                    "unit": "m",
-                    "tip": "snExfilGlowRange",
-                    "ready": true,
-                    "hidden": true
-                  }
-                ],
-                "desc": []
-              }
-            ]
-          ]
-        }
-      ]
-    },
     {
       "id": "players",
       "subtabs": [],
@@ -2808,7 +2532,8 @@
                     "on": true,
                     "tip": "pSkeleton",
                     "ready": true,
-                    "hidden": true
+                    "gear": "espSkel",
+                    "hidden": false
                   },
                   {
                     "key": "eHead",
@@ -3280,6 +3005,54 @@
                     "tip": "crShowHid",
                     "ready": true,
                     "hidden": true
+                  },
+                  {
+                    "key": "lLootVisibleOnly",
+                    "text": "lLootVisibleOnly",
+                    "t": "switch",
+                    "on": false,
+                    "tip": "lLootVisibleOnly",
+                    "ready": true,
+                    "hidden": true
+                  },
+                  {
+                    "key": "skelVisCustom",
+                    "text": "Custom Visible Color",
+                    "t": "switch",
+                    "on": true,
+                    "tip": "skelVisCustom",
+                    "ready": true,
+                    "hidden": true
+                  },
+                  {
+                    "key": "skelVisColor",
+                    "text": "Bone Visible Color",
+                    "t": "dot",
+                    "col": "#4DA3FF",
+                    "tip": "skelVisColor",
+                    "ready": true,
+                    "hidden": true
+                  },
+                  {
+                    "key": "skelHidColor",
+                    "text": "Bone Hidden Color",
+                    "t": "dot",
+                    "col": "#B14DFF",
+                    "tip": "skelHidColor",
+                    "ready": true,
+                    "hidden": true
+                  },
+                  {
+                    "key": "skelThick",
+                    "text": "Bone Thickness",
+                    "t": "slider",
+                    "min": 1.0,
+                    "max": 5.0,
+                    "val": 1.6,
+                    "unit": "",
+                    "tip": "skelThick",
+                    "ready": true,
+                    "hidden": true
                   }
                 ]
               }
@@ -3289,11 +3062,747 @@
       ]
     },
     {
-      "id": "visual",
+      "id": "map",
+      "subtabs": [
+        {
+          "id": "minimap",
+          "key": "subMapMini",
+          "text": "Minimap",
+          "active": true,
+          "muted": false
+        },
+        {
+          "id": "markers",
+          "key": "subMapMarkers",
+          "text": "Markers",
+          "active": false,
+          "muted": false
+        }
+      ],
+      "blocks": [
+        {
+          "sub": "minimap",
+          "cols": [
+            [
+              {
+                "title": "cardMinimap",
+                "title_text": "MINIMAP",
+                "rows": [
+                  {
+                    "key": "mmOn",
+                    "text": "Enable Minimap",
+                    "t": "switch",
+                    "on": true,
+                    "tip": "mmOn",
+                    "ready": true,
+                    "gear": "minimap"
+                  },
+                  {
+                    "key": "mmShape",
+                    "text": "Shape",
+                    "t": "combo",
+                    "opts": [
+                      "Square",
+                      "Round"
+                    ],
+                    "idx": 0,
+                    "multi": false,
+                    "checked": [],
+                    "empty": null,
+                    "preview": "Square",
+                    "width": "",
+                    "tip": "mmShape",
+                    "ready": true,
+                    "hidden": true
+                  },
+                  {
+                    "key": "mmPos",
+                    "text": "Position",
+                    "t": "combo",
+                    "opts": [
+                      "Top Left",
+                      "Top Right",
+                      "Bottom Left",
+                      "Bottom Right",
+                      "Custom"
+                    ],
+                    "idx": 1,
+                    "multi": false,
+                    "checked": [],
+                    "empty": null,
+                    "preview": "Top Right",
+                    "width": "",
+                    "tip": "mmPos",
+                    "ready": true,
+                    "hidden": true
+                  },
+                  {
+                    "key": "mmSize",
+                    "text": "Size",
+                    "t": "slider",
+                    "min": 120.0,
+                    "max": 360.0,
+                    "val": 200.0,
+                    "unit": "px",
+                    "tip": "mmSize",
+                    "ready": true,
+                    "hidden": true
+                  },
+                  {
+                    "key": "mmZoom",
+                    "text": "Zoom",
+                    "t": "slider",
+                    "min": 50.0,
+                    "max": 200.0,
+                    "val": 100.0,
+                    "unit": "%",
+                    "tip": "mmZoom",
+                    "ready": true,
+                    "hidden": true
+                  },
+                  {
+                    "key": "mmOpacity",
+                    "text": "Opacity",
+                    "t": "slider",
+                    "min": 30.0,
+                    "max": 100.0,
+                    "val": 85.0,
+                    "unit": "%",
+                    "tip": "mmOpacity",
+                    "ready": true,
+                    "hidden": true
+                  },
+                  {
+                    "key": "mmRotate",
+                    "text": "Rotate With View",
+                    "t": "switch",
+                    "on": true,
+                    "tip": "mmRotate",
+                    "ready": true
+                  },
+                  {
+                    "key": "mmAutoFloor",
+                    "text": "Auto Floor Level",
+                    "t": "switch",
+                    "on": true,
+                    "ready": true,
+                    "tip": "mmAutoFloor"
+                  }
+                ],
+                "desc": [
+                  {
+                    "key": "mmDesc",
+                    "text": "Corner map that keeps tracking you without covering the screen — Tarkov's full map hides everything while you read it."
+                  }
+                ]
+              }
+            ],
+            [
+              {
+                "title": "cardMapView",
+                "title_text": "MAP · VIEW",
+                "rows": [
+                  {
+                    "key": "mvSource",
+                    "text": "Map Source",
+                    "t": "combo",
+                    "opts": [
+                      "Off",
+                      "Dynamic Maps",
+                      "Vanilla"
+                    ],
+                    "idx": 1,
+                    "multi": false,
+                    "checked": [],
+                    "empty": null,
+                    "preview": "Dynamic Maps",
+                    "width": "",
+                    "tip": "mvSource",
+                    "ready": true
+                  },
+                  {
+                    "key": "mvAutoCenter",
+                    "text": "Auto Center",
+                    "t": "switch",
+                    "on": true,
+                    "tip": "mvAutoCenter",
+                    "ready": true
+                  }
+                ],
+                "desc": []
+              }
+            ]
+          ]
+        },
+        {
+          "sub": "markers",
+          "cols": [
+            [
+              {
+                "title": "cardMapEntities",
+                "title_text": "MAP · ENTITIES",
+                "rows": [
+                  {
+                    "key": "mmExtractState",
+                    "text": "mmExtractState",
+                    "t": "switch",
+                    "on": true,
+                    "tip": "mmExtractState",
+                    "ready": true
+                  },
+                  {
+                    "key": "mmSecret",
+                    "text": "mmSecret",
+                    "t": "switch",
+                    "on": true,
+                    "tip": "mmSecret",
+                    "ready": true
+                  },
+                  {
+                    "key": "mmTransit",
+                    "text": "mmTransit",
+                    "t": "switch",
+                    "on": true,
+                    "tip": "mmTransit",
+                    "ready": true
+                  },
+                  {
+                    "key": "mmAirdrop",
+                    "text": "mmAirdrop",
+                    "t": "switch",
+                    "on": true,
+                    "tip": "mmAirdrop",
+                    "ready": true
+                  },
+                  {
+                    "key": "mmDoorState",
+                    "text": "mmDoorState",
+                    "t": "switch",
+                    "on": true,
+                    "tip": "mmDoorState",
+                    "ready": true
+                  },
+                  {
+                    "key": "mColors",
+                    "text": "mColors",
+                    "t": "dot",
+                    "col": "#FF7A2A",
+                    "tip": "mColors",
+                    "ready": true,
+                    "hidden": false,
+                    "gear": "markerColor"
+                  }
+                ],
+                "desc": [
+                  {
+                    "key": "mEntitiesDesc",
+                    "text": "mEntitiesDesc"
+                  }
+                ]
+              }
+            ],
+            [
+              {
+                "title": "cardMapRoles",
+                "title_text": "MAP · MARKERS",
+                "rows": [
+                  {
+                    "key": "mmPlayers",
+                    "text": "mmPlayers",
+                    "t": "switch",
+                    "on": true,
+                    "tip": "mmPlayers",
+                    "ready": true
+                  },
+                  {
+                    "key": "mmCorpses",
+                    "text": "mmCorpses",
+                    "t": "switch",
+                    "on": true,
+                    "tip": "mmCorpses",
+                    "ready": true
+                  },
+                  {
+                    "key": "mmBackpack",
+                    "text": "mmBackpack",
+                    "t": "switch",
+                    "on": true,
+                    "tip": "mmBackpack",
+                    "ready": true
+                  },
+                  {
+                    "key": "mmStash",
+                    "text": "mmStash",
+                    "t": "switch",
+                    "on": true,
+                    "tip": "mmStash",
+                    "ready": true
+                  },
+                  {
+                    "key": "mmLoot",
+                    "text": "mmLoot",
+                    "t": "switch",
+                    "on": true,
+                    "tip": "mmLoot",
+                    "ready": true
+                  }
+                ],
+                "desc": [
+                  {
+                    "key": "mRolesDesc",
+                    "text": "mRolesDesc"
+                  }
+                ]
+              }
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "sense",
       "subtabs": [],
       "blocks": [
         {
           "sub": "",
+          "cols": [
+            [
+              {
+                "title": "cardSenseMain",
+                "title_text": "SENSE",
+                "rows": [
+                  {
+                    "key": "snOn",
+                    "text": "Enable Sense",
+                    "t": "switch",
+                    "on": true,
+                    "tip": "snOn",
+                    "ready": true,
+                    "gear": "sense"
+                  },
+                  {
+                    "key": "snPulse",
+                    "text": "Trigger Sense",
+                    "t": "act",
+                    "act": "sensePulse",
+                    "akey": "actRun",
+                    "atext": "Trigger",
+                    "tip": "snPulse",
+                    "ready": true
+                  },
+                  {
+                    "key": "snCooldown",
+                    "text": "Cooldown",
+                    "t": "slider",
+                    "min": 0,
+                    "max": 10,
+                    "val": 2,
+                    "unit": "s",
+                    "tip": "snCooldown",
+                    "ready": true,
+                    "hidden": true
+                  },
+                  {
+                    "key": "snDuration",
+                    "text": "Duration",
+                    "t": "slider",
+                    "min": 2,
+                    "max": 30,
+                    "val": 10,
+                    "unit": "s",
+                    "tip": "snDuration",
+                    "ready": true,
+                    "hidden": true
+                  },
+                  {
+                    "key": "snExfilDur",
+                    "text": "Exfil Duration",
+                    "t": "slider",
+                    "min": 5,
+                    "max": 60,
+                    "val": 30,
+                    "unit": "s",
+                    "tip": "snExfilDur",
+                    "ready": true,
+                    "hidden": true
+                  },
+                  {
+                    "key": "snRadius",
+                    "text": "Scan Radius",
+                    "t": "slider",
+                    "min": 2,
+                    "max": 30,
+                    "val": 10,
+                    "unit": "m",
+                    "tip": "snRadius",
+                    "ready": true,
+                    "hidden": true
+                  },
+                  {
+                    "key": "snBodyRadius",
+                    "text": "Corpse Radius",
+                    "t": "slider",
+                    "min": 2,
+                    "max": 40,
+                    "val": 20,
+                    "unit": "m",
+                    "tip": "snBodyRadius",
+                    "ready": true,
+                    "hidden": true
+                  },
+                  {
+                    "key": "snSpeed",
+                    "text": "Wave Speed",
+                    "t": "slider",
+                    "min": 5,
+                    "max": 60,
+                    "val": 20,
+                    "unit": "m/s",
+                    "tip": "snSpeed",
+                    "ready": true,
+                    "hidden": true
+                  },
+                  {
+                    "key": "snMaxH",
+                    "text": "Max Height",
+                    "t": "slider",
+                    "min": 0,
+                    "max": 5,
+                    "val": 3,
+                    "unit": "m",
+                    "tip": "snMaxH",
+                    "ready": true,
+                    "hidden": true
+                  },
+                  {
+                    "key": "snMinH",
+                    "text": "Min Height",
+                    "t": "slider",
+                    "min": -5,
+                    "max": 0,
+                    "val": -1,
+                    "unit": "m",
+                    "tip": "snMinH",
+                    "ready": true,
+                    "hidden": true
+                  },
+                  {
+                    "key": "snLoot",
+                    "text": "Loose Loot",
+                    "t": "switch",
+                    "on": true,
+                    "tip": "snLoot",
+                    "ready": true
+                  },
+                  {
+                    "key": "snContainers",
+                    "text": "Containers",
+                    "t": "switch",
+                    "on": true,
+                    "tip": "snContainers",
+                    "ready": true
+                  },
+                  {
+                    "key": "snBodies",
+                    "text": "Dead Bodies",
+                    "t": "switch",
+                    "on": true,
+                    "tip": "snBodies",
+                    "ready": true
+                  },
+                  {
+                    "key": "snExfils",
+                    "text": "Exfil Points",
+                    "t": "switch",
+                    "on": true,
+                    "tip": "snExfils",
+                    "ready": true
+                  }
+                ],
+                "desc": []
+              }
+            ],
+            [
+              {
+                "title": "cardSenseDisplay",
+                "title_text": "SENSE · DISPLAY",
+                "rows": [
+                  {
+                    "key": "snMode",
+                    "text": "Display Mode",
+                    "t": "combo",
+                    "opts": [
+                      "Icons + Text",
+                      "Icons Only"
+                    ],
+                    "idx": 0,
+                    "multi": false,
+                    "checked": [],
+                    "empty": null,
+                    "preview": "Icons + Text",
+                    "width": "",
+                    "tip": "snMode",
+                    "ready": true,
+                    "gear": "senseDisplay"
+                  },
+                  {
+                    "key": "snCount",
+                    "text": "Container Loot Count",
+                    "t": "switch",
+                    "on": true,
+                    "tip": "snCount",
+                    "ready": true
+                  },
+                  {
+                    "key": "snIconSize",
+                    "text": "Icon Size",
+                    "t": "slider",
+                    "min": 16,
+                    "max": 64,
+                    "val": 32,
+                    "unit": "px",
+                    "tip": "snIconSize",
+                    "ready": true,
+                    "hidden": true
+                  },
+                  {
+                    "key": "snTextSize",
+                    "text": "Text Size",
+                    "t": "slider",
+                    "min": 8,
+                    "max": 18,
+                    "val": 11,
+                    "unit": "px",
+                    "tip": "snTextSize",
+                    "ready": true,
+                    "hidden": true
+                  },
+                  {
+                    "key": "snScaleClamp",
+                    "text": "Distance Scale Max",
+                    "t": "slider",
+                    "min": 1,
+                    "max": 4,
+                    "val": 3,
+                    "unit": "x",
+                    "tip": "snScaleClamp",
+                    "ready": true,
+                    "hidden": true
+                  },
+                  {
+                    "key": "snOffset",
+                    "text": "Vertical Offset",
+                    "t": "slider",
+                    "min": 0,
+                    "max": 1.5,
+                    "val": 0.22,
+                    "unit": "m",
+                    "tip": "snOffset",
+                    "ready": true,
+                    "hidden": true
+                  },
+                  {
+                    "key": "snExfilOffset",
+                    "text": "Exfil Offset",
+                    "t": "slider",
+                    "min": 0,
+                    "max": 8,
+                    "val": 1.6,
+                    "unit": "m",
+                    "tip": "snExfilOffset",
+                    "ready": true,
+                    "hidden": true
+                  },
+                  {
+                    "key": "snExfilIconSize",
+                    "text": "Exfil Icon Size",
+                    "t": "slider",
+                    "min": 12,
+                    "max": 80,
+                    "val": 24,
+                    "unit": "px",
+                    "tip": "snExfilIconSize",
+                    "ready": true,
+                    "hidden": true
+                  }
+                ],
+                "desc": []
+              },
+              {
+                "title": "cardSenseFx",
+                "title_text": "SENSE · FX",
+                "rows": [
+                  {
+                    "key": "snDof",
+                    "text": "Depth of Field Pulse",
+                    "t": "switch",
+                    "on": true,
+                    "tip": "snDof",
+                    "ready": true
+                  },
+                  {
+                    "key": "snSound",
+                    "text": "Trigger Sound",
+                    "t": "switch",
+                    "on": true,
+                    "tip": "snSound",
+                    "ready": true,
+                    "gear": "senseSound"
+                  },
+                  {
+                    "key": "snRareSound",
+                    "text": "Rare Sound",
+                    "t": "switch",
+                    "on": false,
+                    "tip": "snRareSound",
+                    "ready": true,
+                    "gear": "senseRareSound"
+                  },
+                  {
+                    "key": "snRareVol",
+                    "text": "Volume",
+                    "t": "slider",
+                    "min": 0,
+                    "max": 100,
+                    "val": 50,
+                    "unit": "%",
+                    "tip": "snRareVol",
+                    "ready": true,
+                    "hidden": true
+                  },
+                  {
+                    "key": "snRareAudio",
+                    "text": "Sound File",
+                    "t": "audio",
+                    "file": "SenseRare.wav",
+                    "tip": "snRareAudio",
+                    "ready": true,
+                    "hidden": true
+                  },
+                  {
+                    "key": "snFlea",
+                    "text": "Highlight Non-Flea",
+                    "t": "switch",
+                    "on": true,
+                    "tip": "snFlea",
+                    "ready": true
+                  },
+                  {
+                    "key": "snFleaAmmo",
+                    "text": "Include Ammo",
+                    "t": "switch",
+                    "on": false,
+                    "tip": "snFleaAmmo",
+                    "ready": true
+                  },
+                  {
+                    "key": "snGlow",
+                    "text": "Glow Highlight",
+                    "t": "switch",
+                    "on": true,
+                    "tip": "snGlow",
+                    "ready": true,
+                    "gear": "senseGlow"
+                  },
+                  {
+                    "key": "snVol",
+                    "text": "Volume",
+                    "t": "slider",
+                    "min": 0,
+                    "max": 100,
+                    "val": 50,
+                    "unit": "%",
+                    "tip": "snVol",
+                    "ready": true,
+                    "hidden": true
+                  },
+                  {
+                    "key": "snAudio",
+                    "text": "Sound File",
+                    "t": "audio",
+                    "file": "Sense.wav",
+                    "tip": "snAudio",
+                    "ready": true,
+                    "hidden": true
+                  },
+                  {
+                    "key": "snGlowInt",
+                    "text": "Light Intensity",
+                    "t": "slider",
+                    "min": 0,
+                    "max": 3,
+                    "val": 0.6,
+                    "unit": "x",
+                    "tip": "snGlowInt",
+                    "ready": true,
+                    "hidden": true
+                  },
+                  {
+                    "key": "snGlowRange",
+                    "text": "Light Range",
+                    "t": "slider",
+                    "min": 0.5,
+                    "max": 10,
+                    "val": 2.5,
+                    "unit": "m",
+                    "tip": "snGlowRange",
+                    "ready": true,
+                    "hidden": true
+                  },
+                  {
+                    "key": "snExfilGlowInt",
+                    "text": "Exfil Light Intensity",
+                    "t": "slider",
+                    "min": 0,
+                    "max": 3,
+                    "val": 1.0,
+                    "unit": "x",
+                    "tip": "snExfilGlowInt",
+                    "ready": true,
+                    "hidden": true
+                  },
+                  {
+                    "key": "snExfilGlowRange",
+                    "text": "Exfil Light Range",
+                    "t": "slider",
+                    "min": 5,
+                    "max": 80,
+                    "val": 50,
+                    "unit": "m",
+                    "tip": "snExfilGlowRange",
+                    "ready": true,
+                    "hidden": true
+                  }
+                ],
+                "desc": []
+              }
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "world",
+      "subtabs": [
+        {
+          "id": "visual",
+          "key": "subVisual",
+          "text": "Visual",
+          "active": true,
+          "muted": false
+        },
+        {
+          "id": "world",
+          "key": "subWorldSettings",
+          "text": "World",
+          "active": false,
+          "muted": false
+        }
+      ],
+      "blocks": [
+        {
+          "sub": "visual",
+          "locked": false,
           "cols": [
             [
               {
@@ -3472,6 +3981,93 @@
                   {
                     "key": "ammoHudDesc",
                     "text": "ammoHudDesc"
+                  }
+                ]
+              },
+              {
+                "title": "cardFps",
+                "title_text": "FPS COUNTER",
+                "ready": true,
+                "rows": [
+                  {
+                    "key": "fpsOn",
+                    "text": "Show FPS",
+                    "t": "switch",
+                    "on": false,
+                    "tip": "fpsOn",
+                    "ready": true,
+                    "gear": "fps"
+                  },
+                  {
+                    "key": "fpsPos",
+                    "text": "Position",
+                    "t": "combo",
+                    "opts": [
+                      "Top Right",
+                      "Top Left",
+                      "Bottom Right",
+                      "Bottom Left",
+                      "Custom"
+                    ],
+                    "idx": 0,
+                    "multi": false,
+                    "checked": [],
+                    "empty": null,
+                    "preview": "Top Right",
+                    "width": "",
+                    "tip": "fpsPos",
+                    "ready": true,
+                    "hidden": true
+                  },
+                  {
+                    "key": "fpsSize",
+                    "text": "Font Size",
+                    "t": "slider",
+                    "min": 10,
+                    "max": 30,
+                    "val": 16,
+                    "unit": "px",
+                    "tip": "fpsSize",
+                    "ready": true,
+                    "hidden": true
+                  }
+                ],
+                "desc": [
+                  {
+                    "key": "fpsDesc",
+                    "text": "Shows only the current frame rate in a chosen screen corner."
+                  }
+                ]
+              },
+              {
+                "title": "cardRaidValue",
+                "title_text": "RAID PROFIT",
+                "ready": true,
+                "rows": [
+                  {
+                    "key": "rvOn",
+                    "text": "rvOn",
+                    "t": "switch",
+                    "tip": "rvDesc",
+                    "ready": true,
+                    "on": true,
+                    "gear": "raidValue"
+                  },
+                  {
+                    "key": "rvPos",
+                    "text": "rvPos",
+                    "t": "combo",
+                    "opts": [
+                      "Top Center",
+                      "Custom"
+                    ],
+                    "hidden": true
+                  }
+                ],
+                "desc": [
+                  {
+                    "key": "rvDesc",
+                    "text": "rvDesc"
                   }
                 ]
               }
@@ -3702,65 +4298,82 @@
                     "tip": "vLightColor",
                     "ready": true,
                     "hidden": true
+                  },
+                  {
+                    "key": "vIndoorOn",
+                    "text": "Brighter Interiors",
+                    "t": "switch",
+                    "on": false,
+                    "tip": "vIndoorOn",
+                    "ready": true,
+                    "gear": "visIndoor"
+                  },
+                  {
+                    "key": "vIndoor",
+                    "text": "Shadow Opacity",
+                    "t": "slider",
+                    "min": 0.0,
+                    "max": 100.0,
+                    "val": 75.0,
+                    "unit": "%",
+                    "tip": "vIndoor",
+                    "ready": true,
+                    "hidden": true
                   }
                 ],
                 "desc": []
-              },
+              }
+            ]
+          ]
+        },
+        {
+          "sub": "world",
+          "locked": false,
+          "cols": [
+            [
               {
-                "title": "cardFps",
-                "title_text": "FPS COUNTER",
+                "title": "wOther",
+                "title_text": "呼叫",
                 "ready": true,
                 "rows": [
                   {
-                    "key": "fpsOn",
-                    "text": "Show FPS",
-                    "t": "switch",
-                    "on": false,
-                    "tip": "fpsOn",
-                    "ready": true,
-                    "gear": "fps"
+                    "key": "wAirDrop",
+                    "text": "空投",
+                    "t": "act",
+                    "act": "airdrop",
+                    "akey": "actCall",
+                    "atext": "呼叫",
+                    "tip": "wAirDrop"
                   },
                   {
-                    "key": "fpsPos",
-                    "text": "Position",
-                    "t": "combo",
-                    "opts": [
-                      "Top Right",
-                      "Top Left",
-                      "Bottom Right",
-                      "Bottom Left",
-                      "Custom"
-                    ],
-                    "idx": 0,
-                    "multi": false,
-                    "checked": [],
-                    "empty": null,
-                    "preview": "Top Right",
-                    "width": "",
-                    "tip": "fpsPos",
-                    "ready": true,
-                    "hidden": true
+                    "key": "wMortar",
+                    "text": "迫击炮",
+                    "t": "act",
+                    "act": "mortar",
+                    "akey": "actCall",
+                    "atext": "呼叫",
+                    "tip": "wMortar"
                   },
                   {
-                    "key": "fpsSize",
-                    "text": "Font Size",
-                    "t": "slider",
-                    "min": 10,
-                    "max": 30,
-                    "val": 16,
-                    "unit": "px",
-                    "tip": "fpsSize",
-                    "ready": true,
-                    "hidden": true
+                    "key": "wTrain",
+                    "text": "召唤火车",
+                    "t": "act",
+                    "act": "train",
+                    "akey": "actCall",
+                    "atext": "呼叫",
+                    "tip": "wTrain"
                   }
                 ],
                 "desc": [
                   {
-                    "key": "fpsDesc",
-                    "text": "Shows only the current frame rate in a chosen screen corner."
+                    "key": "wCallDesc",
+                    "text": "这三项点一次触发一次：空投砸在你脚下，迫击炮也砸你自己站的位置，火车只对有火车的图有效。"
                   }
-                ]
-              },
+                ],
+                "_w": 5
+              }
+            ],
+            [
               {
                 "title": "cardItemTint",
                 "title_text": "ITEM BACKGROUND",
@@ -3981,66 +4594,12 @@
       ]
     },
     {
-      "id": "world",
-      "subtabs": [],
-      "blocks": [
-        {
-          "sub": "",
-          "cols": [
-            [
-              {
-                "title": "wOther",
-                "title_text": "呼叫",
-                "ready": true,
-                "rows": [
-                  {
-                    "key": "wAirDrop",
-                    "text": "空投",
-                    "t": "act",
-                    "act": "airdrop",
-                    "akey": "actCall",
-                    "atext": "呼叫",
-                    "tip": "wAirDrop"
-                  },
-                  {
-                    "key": "wMortar",
-                    "text": "迫击炮",
-                    "t": "act",
-                    "act": "mortar",
-                    "akey": "actCall",
-                    "atext": "呼叫",
-                    "tip": "wMortar"
-                  },
-                  {
-                    "key": "wTrain",
-                    "text": "召唤火车",
-                    "t": "act",
-                    "act": "train",
-                    "akey": "actCall",
-                    "atext": "呼叫",
-                    "tip": "wTrain"
-                  }
-                ],
-                "desc": [
-                  {
-                    "key": "wCallDesc",
-                    "text": "这三项点一次触发一次：空投砸在你脚下，迫击炮也砸你自己站的位置，火车只对有火车的图有效。"
-                  }
-                ],
-                "_w": 5
-              }
-            ]
-          ]
-        }
-      ]
-    },
-    {
       "id": "misc",
       "subtabs": [
         {
           "id": "save",
           "key": "subMiscSave",
-          "text": "Skills",
+          "text": "存档",
           "active": true,
           "muted": false
         },
@@ -4059,13 +4618,6 @@
           "muted": false
         },
         {
-          "id": "give",
-          "key": "subMiscGive",
-          "text": "Give",
-          "active": false,
-          "muted": false
-        },
-        {
           "id": "trader",
           "key": "subMiscTrader",
           "text": "Trader",
@@ -4076,6 +4628,13 @@
           "id": "manage",
           "key": "subMiscManage",
           "text": "Manage",
+          "active": false,
+          "muted": false
+        },
+        {
+          "id": "hideout",
+          "key": "subMiscHideout",
+          "text": "藏身处",
           "active": false,
           "muted": false
         }
@@ -4104,6 +4663,50 @@
                   {
                     "key": "skDesc",
                     "text": "Skill edits are written server-side — relog after raising elite skills."
+                  }
+                ]
+              }
+            ],
+            [
+              {
+                "title": "cardGiveMail",
+                "title_text": "GIVE · MAIL",
+                "rows": [
+                  {
+                    "key": "giBrowse",
+                    "text": "Item Browser",
+                    "t": "act",
+                    "act": "browse",
+                    "akey": "giOpen",
+                    "atext": "giOpen",
+                    "tip": "giBrowse",
+                    "ready": true
+                  },
+                  {
+                    "key": "gpWeapon",
+                    "text": "Weapon Preset",
+                    "t": "act",
+                    "act": "givePreset",
+                    "akey": "gpGive",
+                    "atext": "gpGive",
+                    "tip": "gpWeapon",
+                    "ready": true
+                  },
+                  {
+                    "key": "gpKit",
+                    "text": "Kit",
+                    "t": "act",
+                    "act": "giveKit",
+                    "akey": "gpGive",
+                    "atext": "gpGive",
+                    "tip": "gpKit",
+                    "ready": true
+                  }
+                ],
+                "desc": [
+                  {
+                    "key": "giMailDesc",
+                    "text": "Items are delivered by in-game mail from Gamesense. Toggle Found in Raid in the item browser before sending. Weapon preset / kit sends the most recently saved build in your profile."
                   }
                 ]
               }
@@ -4401,55 +5004,6 @@
           ]
         },
         {
-          "sub": "give",
-          "cols": [
-            [
-              {
-                "title": "cardGiveMail",
-                "title_text": "GIVE · MAIL",
-                "rows": [
-                  {
-                    "key": "giBrowse",
-                    "text": "Item Browser",
-                    "t": "act",
-                    "act": "browse",
-                    "akey": "giOpen",
-                    "atext": "giOpen",
-                    "tip": "giBrowse",
-                    "ready": true
-                  },
-                  {
-                    "key": "gpWeapon",
-                    "text": "Weapon Preset",
-                    "t": "act",
-                    "act": "givePreset",
-                    "akey": "gpGive",
-                    "atext": "gpGive",
-                    "tip": "gpWeapon",
-                    "ready": true
-                  },
-                  {
-                    "key": "gpKit",
-                    "text": "Kit",
-                    "t": "act",
-                    "act": "giveKit",
-                    "akey": "gpGive",
-                    "atext": "gpGive",
-                    "tip": "gpKit",
-                    "ready": true
-                  }
-                ],
-                "desc": [
-                  {
-                    "key": "giMailDesc",
-                    "text": "Items are delivered by in-game mail from Gamesense. Toggle Found in Raid in the item browser before sending. Weapon preset / kit sends the most recently saved build in your profile."
-                  }
-                ]
-              }
-            ]
-          ]
-        },
-        {
           "sub": "trader",
           "cols": [
             [
@@ -4483,41 +5037,8 @@
           ]
         },
         {
-          "sub": "manage",
           "cols": [
             [
-              {
-                "title": "cardRaidValue",
-                "title_text": "RAID PROFIT",
-                "ready": true,
-                "rows": [
-                  {
-                    "key": "rvOn",
-                    "text": "rvOn",
-                    "t": "switch",
-                    "tip": "rvDesc",
-                    "ready": true,
-                    "on": true,
-                    "gear": "raidValue"
-                  },
-                  {
-                    "key": "rvPos",
-                    "text": "rvPos",
-                    "t": "combo",
-                    "opts": [
-                      "Top Center",
-                      "Custom"
-                    ],
-                    "hidden": true
-                  }
-                ],
-                "desc": [
-                  {
-                    "key": "rvDesc",
-                    "text": "rvDesc"
-                  }
-                ]
-              },
               {
                 "title": "cardRepairEnh",
                 "title_text": "REPAIR ENHANCE",
@@ -4624,16 +5145,11 @@
                 ]
               }
             ]
-          ]
-        }
-      ]
-    },
-    {
-      "id": "hideout",
-      "subtabs": [],
-      "blocks": [
+          ],
+          "sub": "manage"
+        },
         {
-          "sub": "",
+          "sub": "hideout",
           "cols": [
             [
               {
@@ -4701,6 +5217,519 @@
     }
   ],
   "gear": {
+    "markerColor": [
+      {
+        "k": "mcFriendly",
+        "type": "col",
+        "v": "#4A9EFF"
+      },
+      {
+        "k": "mcEnemy",
+        "type": "col",
+        "v": "#FF4D4D"
+      },
+      {
+        "k": "mcScav",
+        "type": "col",
+        "v": "#E0A23D"
+      },
+      {
+        "k": "mcBoss",
+        "type": "col",
+        "v": "#C86BFF"
+      },
+      {
+        "k": "mcCorpse",
+        "type": "col",
+        "v": "#8A8A96"
+      },
+      {
+        "k": "mcExtract",
+        "type": "col",
+        "v": "#3DE08A"
+      },
+      {
+        "k": "mcAirdrop",
+        "type": "col",
+        "v": "#FFD24A"
+      },
+      {
+        "k": "mcBtr",
+        "type": "col",
+        "v": "#4ADEDE"
+      },
+      {
+        "k": "mcTransit",
+        "type": "col",
+        "v": "#FF7A2A"
+      },
+      {
+        "k": "mcBackpack",
+        "type": "col",
+        "v": "#C9A46B"
+      },
+      {
+        "k": "mcStash",
+        "type": "col",
+        "v": "#C58B4A"
+      },
+      {
+        "k": "mcLoot",
+        "type": "col",
+        "v": "#FFC857"
+      }
+    ],
+    "zoom": [
+      {
+        "k": "gInstant",
+        "type": "sw",
+        "v": true
+      },
+      {
+        "k": "gForceVM",
+        "type": "sw",
+        "v": true
+      },
+      {
+        "k": "gForceScope",
+        "type": "sw",
+        "v": false
+      },
+      {
+        "k": "gScopeMask",
+        "type": "combo",
+        "opts": [
+          "Remove Mask",
+          "Keep",
+          "Fade"
+        ],
+        "i": 0
+      }
+    ],
+    "third": [
+      {
+        "k": "gDist",
+        "type": "slider",
+        "min": 0,
+        "max": 200,
+        "v": 100,
+        "unit": "m"
+      },
+      {
+        "k": "gIgnoreWall",
+        "type": "sw",
+        "v": false
+      }
+    ],
+    "fog": [
+      {
+        "k": "gDensity",
+        "type": "slider",
+        "min": 0,
+        "max": 100,
+        "v": 50,
+        "unit": "%"
+      }
+    ],
+    "bomb": [
+      {
+        "k": "gDist",
+        "type": "slider",
+        "min": 0,
+        "max": 300,
+        "v": 150,
+        "unit": "m"
+      },
+      {
+        "k": "gIgnoreModel",
+        "type": "sw",
+        "v": true
+      },
+      {
+        "k": "gSpectate",
+        "type": "sw",
+        "v": true
+      }
+    ],
+    "weapon": [
+      {
+        "k": "gDist",
+        "type": "slider",
+        "min": 0,
+        "max": 200,
+        "v": 80,
+        "unit": "m"
+      },
+      {
+        "k": "gIgnoreModel",
+        "type": "sw",
+        "v": true
+      },
+      {
+        "k": "gSpectate",
+        "type": "sw",
+        "v": true
+      }
+    ],
+    "nade": [
+      {
+        "k": "gDist",
+        "type": "slider",
+        "min": 0,
+        "max": 120,
+        "v": 50,
+        "unit": "m"
+      },
+      {
+        "k": "gIgnoreModel",
+        "type": "sw",
+        "v": true
+      },
+      {
+        "k": "gSpectate",
+        "type": "sw",
+        "v": true
+      }
+    ],
+    "hitmark": [
+      {
+        "k": "g3D",
+        "type": "col",
+        "v": "#3DE08A",
+        "sw": true,
+        "on": true
+      },
+      {
+        "k": "gDmg",
+        "type": "col",
+        "v": "#4A9EFF",
+        "sw": true,
+        "on": true
+      },
+      {
+        "k": "gColor",
+        "type": "col",
+        "v": "#3DE08A"
+      },
+      {
+        "k": "gHitColor",
+        "type": "col",
+        "v": "#3DE08A",
+        "v2": "#4A9EFF"
+      }
+    ],
+    "hitsnd": [
+      {
+        "k": "gHead",
+        "type": "combo",
+        "opts": [
+          "Wood",
+          "Glass",
+          "Metal",
+          "Disabled"
+        ],
+        "i": 0
+      },
+      {
+        "k": "gBody",
+        "type": "combo",
+        "opts": [
+          "Wood",
+          "Glass",
+          "Metal",
+          "Disabled"
+        ],
+        "i": 0
+      },
+      {
+        "k": "gKillSnd",
+        "type": "combo",
+        "opts": [
+          "Wood",
+          "Glass",
+          "Metal",
+          "Disabled"
+        ],
+        "i": 0
+      },
+      {
+        "k": "gVolume",
+        "type": "slider",
+        "min": 0,
+        "max": 100,
+        "v": 76,
+        "unit": "%"
+      }
+    ],
+    "bullet": [
+      {
+        "k": "gBulletColor",
+        "type": "col",
+        "v": "#3DE08A"
+      },
+      {
+        "k": "gBulletSize",
+        "type": "slider",
+        "min": 1,
+        "max": 12,
+        "v": 4,
+        "unit": "px"
+      },
+      {
+        "k": "gBulletFade",
+        "type": "slider",
+        "min": 1,
+        "max": 30,
+        "v": 8,
+        "unit": "s"
+      },
+      {
+        "k": "gBulletLocal",
+        "type": "sw",
+        "v": false
+      }
+    ],
+    "nadepred": [
+      {
+        "k": "gPredFrag",
+        "type": "multi",
+        "opts": [
+          "F-1",
+          "RGD-5",
+          "M67",
+          "RGN",
+          "RGO",
+          "VOG-17",
+          "VOG-25",
+          "V40"
+        ],
+        "checked": [
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true
+        ]
+      },
+      {
+        "k": "gPredSmoke",
+        "type": "multi",
+        "opts": [
+          "M18",
+          "RDG-2B"
+        ],
+        "checked": [
+          true,
+          true
+        ]
+      },
+      {
+        "k": "gPredFlash",
+        "type": "multi",
+        "opts": [
+          "M7290",
+          "Zarya"
+        ],
+        "checked": [
+          true,
+          true
+        ]
+      },
+      {
+        "k": "gFragMark",
+        "type": "col",
+        "v": "#E8C34A",
+        "sw": true,
+        "on": true
+      },
+      {
+        "k": "gaColor",
+        "type": "col",
+        "v": "#3DE08A"
+      },
+      {
+        "k": "gaWidth",
+        "type": "slider",
+        "min": 1,
+        "max": 10,
+        "v": 3,
+        "unit": "px"
+      },
+      {
+        "k": "gaLift",
+        "type": "slider",
+        "min": -50,
+        "max": 50,
+        "v": 0,
+        "unit": "%"
+      },
+      {
+        "k": "gaDist",
+        "type": "slider",
+        "min": 10,
+        "max": 200,
+        "v": 60,
+        "unit": "m"
+      },
+      {
+        "k": "tlMine",
+        "type": "col",
+        "v": "#4A9EFF"
+      },
+      {
+        "k": "tlEnemy",
+        "type": "col",
+        "v": "#E8A0A0"
+      },
+      {
+        "k": "tlWidth",
+        "type": "slider",
+        "min": 1,
+        "max": 10,
+        "v": 2,
+        "unit": "px"
+      },
+      {
+        "k": "tlFade",
+        "type": "slider",
+        "min": 1,
+        "max": 10,
+        "v": 3,
+        "unit": "s"
+      }
+    ],
+    "pmark": [
+      {
+        "k": "pmTeammate",
+        "type": "col",
+        "v": "#3DE08A"
+      },
+      {
+        "k": "pmBear",
+        "type": "col",
+        "v": "#E8663A"
+      },
+      {
+        "k": "pmUsec",
+        "type": "col",
+        "v": "#4A9EFF"
+      },
+      {
+        "k": "pmScav",
+        "type": "col",
+        "v": "#E8C34A"
+      },
+      {
+        "k": "pmGuard",
+        "type": "col",
+        "v": "#B45CE0"
+      },
+      {
+        "k": "pmBoss",
+        "type": "col",
+        "v": "#D4389B"
+      },
+      {
+        "k": "pmLightPower",
+        "type": "slider",
+        "min": 0,
+        "max": 100,
+        "v": 40,
+        "unit": "%"
+      },
+      {
+        "k": "pmLightRange",
+        "type": "slider",
+        "min": 1,
+        "max": 30,
+        "v": 6,
+        "unit": "m"
+      }
+    ],
+    "trap": [
+      {
+        "k": "tpColor",
+        "type": "col",
+        "v": "#E8663A"
+      },
+      {
+        "k": "tpDist",
+        "type": "slider",
+        "min": 5,
+        "max": 100,
+        "v": 30,
+        "unit": "m"
+      },
+      {
+        "k": "tpZone",
+        "type": "sw",
+        "v": true
+      }
+    ],
+    "quick": [
+      {
+        "k": "qtMode",
+        "type": "combo",
+        "opts": [
+          "Anim Speed",
+          "Direct Key"
+        ],
+        "i": 0
+      },
+      {
+        "k": "qtSpeed",
+        "type": "slider",
+        "min": 1,
+        "max": 6,
+        "v": 3,
+        "unit": "x"
+      }
+    ],
+    "price": [
+      {
+        "k": "pcT1",
+        "type": "slider",
+        "min": 1000,
+        "max": 20000,
+        "v": 3000,
+        "unit": "₽"
+      },
+      {
+        "k": "pcT2",
+        "type": "slider",
+        "min": 5000,
+        "max": 60000,
+        "v": 10000,
+        "unit": "₽"
+      },
+      {
+        "k": "pcT3",
+        "type": "slider",
+        "min": 10000,
+        "max": 120000,
+        "v": 20000,
+        "unit": "₽"
+      },
+      {
+        "k": "pcT4",
+        "type": "slider",
+        "min": 20000,
+        "max": 300000,
+        "v": 50000,
+        "unit": "₽"
+      },
+      {
+        "k": "pcT5",
+        "type": "slider",
+        "min": 50000,
+        "max": 600000,
+        "v": 100000,
+        "unit": "₽"
+      }
+    ],
     "minimap": [
       {
         "k": "mmShape",
@@ -5060,6 +6089,59 @@
         "volk": "snRareVol"
       }
     ],
+    "crosshair": [
+      {
+        "k": "chShape",
+        "type": "combo",
+        "opts": [
+          "Cross",
+          "Dot",
+          "Cross + Dot",
+          "Ring",
+          "Ring + Dot",
+          "T-Shape",
+          "X-Shape"
+        ],
+        "i": 0
+      },
+      {
+        "k": "chSize",
+        "type": "slider",
+        "min": 2,
+        "max": 64,
+        "v": 14,
+        "unit": "px"
+      },
+      {
+        "k": "chGap",
+        "type": "slider",
+        "min": 0,
+        "max": 24,
+        "v": 4,
+        "unit": "px"
+      },
+      {
+        "k": "chThick",
+        "type": "slider",
+        "min": 1,
+        "max": 8,
+        "v": 2,
+        "unit": "px"
+      },
+      {
+        "k": "chAlpha",
+        "type": "slider",
+        "min": 10,
+        "max": 100,
+        "v": 90,
+        "unit": "%"
+      },
+      {
+        "k": "chHex",
+        "type": "col",
+        "v": "#3DE08A"
+      }
+    ],
     "fov": [
       {
         "k": "foVal",
@@ -5141,6 +6223,98 @@
       },
       {
         "k": "wHudMode",
+        "type": "sw",
+        "v": true
+      }
+    ],
+    "hitFeedback": [
+      {
+        "k": "hmColor",
+        "type": "col",
+        "v": "#FFFFFF"
+      },
+      {
+        "k": "hmSize",
+        "type": "slider",
+        "min": 4,
+        "max": 30,
+        "v": 12,
+        "unit": "px"
+      },
+      {
+        "k": "hmGap",
+        "type": "slider",
+        "min": 0,
+        "max": 24,
+        "v": 5,
+        "unit": "px"
+      },
+      {
+        "k": "hmThick",
+        "type": "slider",
+        "min": 1,
+        "max": 5,
+        "v": 2,
+        "unit": "px"
+      },
+      {
+        "k": "hmAlpha",
+        "type": "slider",
+        "min": 20,
+        "max": 100,
+        "v": 100,
+        "unit": "%"
+      },
+      {
+        "k": "hmKillDur",
+        "type": "slider",
+        "min": 0.8,
+        "max": 6,
+        "v": 2.4,
+        "unit": "s"
+      }
+    ],
+    "ammoLoad": [
+      {
+        "k": "alSpeed",
+        "type": "slider",
+        "min": 10,
+        "max": 100,
+        "v": 45,
+        "unit": "%"
+      },
+      {
+        "k": "alReachableOnly",
+        "type": "sw",
+        "v": true
+      },
+      {
+        "k": "alTabs",
+        "type": "sw",
+        "v": true
+      },
+      {
+        "k": "alPresetFallback",
+        "type": "sw",
+        "v": true
+      },
+      {
+        "k": "alMagSwap",
+        "type": "sw",
+        "v": true
+      },
+      {
+        "k": "alQuick",
+        "type": "sw",
+        "v": true
+      },
+      {
+        "k": "alSort",
+        "type": "sw",
+        "v": true
+      },
+      {
+        "k": "alTint",
         "type": "sw",
         "v": true
       }
@@ -5276,6 +6450,36 @@
         "type": "btn"
       }
     ],
+    "worldSound": [
+      {
+        "k": "hmHitAudio",
+        "type": "audio",
+        "v": "hit.wav",
+        "volk": "hmHitVol"
+      },
+      {
+        "k": "hmHitVol",
+        "type": "slider",
+        "min": 0,
+        "max": 100,
+        "v": 60,
+        "unit": "%"
+      },
+      {
+        "k": "hmKillAudio",
+        "type": "audio",
+        "v": "kill.wav",
+        "volk": "hmKillVol"
+      },
+      {
+        "k": "hmKillVol",
+        "type": "slider",
+        "min": 0,
+        "max": 100,
+        "v": 70,
+        "unit": "%"
+      }
+    ],
     "raidValue": [
       {
         "k": "rvPos",
@@ -5334,6 +6538,11 @@
         "k": "lLootTierColor",
         "type": "sw",
         "v": true
+      },
+      {
+        "k": "lLootVisibleOnly",
+        "type": "sw",
+        "v": false
       }
     ],
     "espChams": [
@@ -5526,6 +6735,31 @@
         "unit": ""
       }
     ],
+    "espSkel": [
+      {
+        "k": "skelVisCustom",
+        "type": "sw",
+        "v": true
+      },
+      {
+        "k": "skelVisColor",
+        "type": "col",
+        "v": "#4DA3FF"
+      },
+      {
+        "k": "skelHidColor",
+        "type": "col",
+        "v": "#B14DFF"
+      },
+      {
+        "k": "skelThick",
+        "type": "slider",
+        "min": 1,
+        "max": 5,
+        "v": 1.6,
+        "unit": ""
+      }
+    ],
     "espStatus": [
       {
         "k": "pHealthNum",
@@ -5539,11 +6773,6 @@
       },
       {
         "k": "eHelmet",
-        "type": "sw",
-        "v": true
-      },
-      {
-        "k": "pSkeleton",
         "type": "sw",
         "v": true
       },
@@ -5710,6 +6939,142 @@
         "v": 12,
         "unit": "h"
       }
+    ],
+    "visIndoor": [
+      {
+        "k": "vIndoor",
+        "type": "slider",
+        "min": 0,
+        "max": 100,
+        "v": 75,
+        "unit": "%"
+      }
+    ],
+    "aiHitGear": [
+      {
+        "k": "aiHitChance",
+        "type": "slider",
+        "min": 1,
+        "max": 100,
+        "v": 74,
+        "unit": "%"
+      }
+    ],
+    "aiFovGear": [
+      {
+        "k": "aiFovCol",
+        "type": "col",
+        "v": "#FF2A2A"
+      },
+      {
+        "k": "aiFovAlpha",
+        "type": "slider",
+        "min": 0,
+        "max": 100,
+        "v": 75,
+        "unit": "%"
+      }
+    ],
+    "aiRcsGear": [
+      {
+        "k": "aiRcsPitch",
+        "type": "slider",
+        "min": 0,
+        "max": 100,
+        "v": 100,
+        "unit": "%"
+      },
+      {
+        "k": "aiRcsYaw",
+        "type": "slider",
+        "min": 0,
+        "max": 100,
+        "v": 100,
+        "unit": "%"
+      }
+    ],
+    "aiFirstGear": [
+      {
+        "k": "aiFsFov",
+        "type": "slider",
+        "min": 1,
+        "max": 180,
+        "v": 45,
+        "unit": "°"
+      },
+      {
+        "k": "aiFsSmooth",
+        "type": "slider",
+        "min": 0,
+        "max": 100,
+        "v": 0,
+        "unit": "%"
+      }
+    ],
+    "rgGear": [
+      {
+        "k": "rgSilent",
+        "type": "sw",
+        "v": false
+      }
+    ],
+    "gnWarn": [
+      {
+        "k": "gnShowOwn",
+        "type": "sw",
+        "v": true
+      },
+      {
+        "k": "gnTrailOn",
+        "type": "sw",
+        "v": true
+      },
+      {
+        "k": "gnRange",
+        "type": "slider",
+        "min": 15,
+        "max": 125,
+        "v": 60,
+        "unit": "m"
+      },
+      {
+        "k": "gnTrailTime",
+        "type": "slider",
+        "min": 1,
+        "max": 5,
+        "v": 2,
+        "unit": "s"
+      },
+      {
+        "k": "gnEnemyColor",
+        "type": "col",
+        "v": "#FF5A5A"
+      },
+      {
+        "k": "gnSelfColor",
+        "type": "col",
+        "v": "#4DA3FF"
+      }
+    ],
+    "gnArc": [
+      {
+        "k": "gnArcDist",
+        "type": "slider",
+        "min": 10,
+        "max": 60,
+        "v": 30,
+        "unit": "m"
+      },
+      {
+        "k": "gnArcLine",
+        "type": "col",
+        "v": "#F2F5FA"
+      },
+      {
+        "k": "gnArcLand",
+        "type": "col",
+        "v": "#FF5A4D"
+      }
     ]
   },
   "axis": {
@@ -5850,6 +7215,7 @@
     "codWait": "脱战几秒后开始回血",
     "codBleed": "回血后仍保留出血状态",
     "svFall": "摔下去不掉血",
+    "svStam": "体力用不完",
     "svEnergy": "精力用不完",
     "svHydra": "水分不会掉",
     "svWeight": "装备重量按百分比缩放",
@@ -5954,7 +7320,9 @@
     "cHeal": "自动用医疗品维持血量",
     "cInteract": "拉长可交互的距离",
     "cMedical": "医疗品回得更多更快",
+    "cNoRecoil": "开枪没有后坐",
     "cNoSpread": "子弹不会随机偏移",
+    "cReload": "换弹动作大幅加快",
     "eArmor": "在方框右侧显示护甲等级与耐久百分比",
     "eArrows": "目标出屏时给指向箭头",
     "eBoxStyle": "方框画法：Off 关闭，2D Box 平面框，3D Box 立体框，Corner 四角框",
@@ -5975,7 +7343,11 @@
     "pName": "在方框上方显示玩家昵称",
     "pOutline": "在方框外侧再画一圈淡色描边，增强亮色背景下的可读性",
     "pRender": "2D 标记与骨骼的最大绘制距离",
-    "pSkeleton": "按 PlayerBones 的真实姿态绘制全身骨骼（含手臂、双腿）",
+    "pSkeleton": "在人物模型内部绘制全身骨骼（含胸、胃、骨盆、肩膀、四肢与头部）",
+    "skelVisCustom": "开启后可见部分使用单独颜色；关闭则可见部分跟随不可见颜色",
+    "skelVisColor": "人物直接可见时骨骼与头圈的颜色",
+    "skelHidColor": "人物被墙或掩体遮挡时骨骼与头圈的颜色",
+    "skelThick": "骨骼线条粗细（屏幕像素），独立于方框粗细",
     "exBatch": "一次排队多个手术",
     "exBone": "骨骼线的粗细",
     "exCount": "显示场上还有多少人",
@@ -6056,8 +7428,16 @@
     "aiKey": "左键点击后按任意键绑定快捷键；右键清空＝始终生效",
     "aiPart": "可同时勾选多个部位；会优先锁定已选部位里最贴近准星的一个，一个都不勾则不锁人",
     "aiFov": "自瞄生效角度范围，同时作为屏幕中央 FOV 圈的半径",
+    "aiSpeed": "数值越大转得越快；100 接近瞬间贴上去，数值越小越平滑",
+    "aiDist": "超过这个距离的目标不会被锁定",
+    "aiVisible": "只锁定没有被墙或掩体挡住的目标",
+    "aiFriend": "组队时忽略同一队伍的队友",
+    "aiSilent": "不转动视角，开枪时把子弹方向改到锁定的目标身上（需要按住瞄准按键）",
     "aiAutoFire": "在自瞄视野内自动瞄准并射击敌人；只有目标进入设定的 FOV 内才会开火",
+    "aiTrigg": "独立于自瞄：不用按瞄准键，准星压到可见敌人时自动扣扳机",
     "aiDrawFov": "在屏幕中央绘制径向渐变 FOV 圈：中心最浅，越靠边越深",
+    "ai360": "不受 FOV 圈限制，可以锁定屏幕外或身后的目标",
+    "aiDesc": "自瞄开着且按住瞄准键才工作；自动扳机是独立开关，不按瞄准键也会在准星压到敌人时开火。",
     "rAim": "开启后自动锁人",
     "rAimCircle": "把 FOV 圆圈画出来",
     "rAimDist": "最远锁多远",
@@ -6116,6 +7496,14 @@
     "xhStyle": "准星的样式",
     "xhPreview": "按上面的设置实时画出准星，改哪一项这里立刻跟着变",
     "xhThick": "准星线的粗细",
+    "alOn": "总开关；关闭后本页所有装填功能都不生效",
+    "alReachableOnly": "只从口袋 / 战术背心 / 臂章 / 安全箱找弹药和弹匣；关闭后连背包也一起算",
+    "alSpeed": "背包外装填期间的移动速度上限（占正常速度的百分比）",
+    "alTabs": "战局内切换任务 / 地图 / 角色 / 技能等背包页签时，不打断正在进行的装填",
+    "alPresetFallback": "弹匣预设缺弹药时，改用当前可用的兼容弹药继续装填",
+    "alNotify": "显示快捷装填和预设装填的通知提示",
+    "alQuickMode": "快捷装填挑弹策略；选“上次弹匣预设”时按最近一次右键套用的弹匣预设装填",
+    "alQuickKey": "快捷装填键：按一下装填；按住 + 滚轮打开选弹器；装填中再按一次取消",
     "snPulse": "点击立即触发一次；右键这一行可自定义快捷键，按住按冷却时间连续触发",
     "snGlow": "在原版感知标记位置加发光光源，照亮物资/容器/尸体/撤离点",
     "snGlowInt": "物品/容器/尸体的发光强度",
@@ -6137,11 +7525,12 @@
     "tpOn": "相机拉到身后，能看到自己的角色",
     "tpDist": "相机离角色多远，越大看得越广、越容易穿墙",
     "tpHeight": "相机高度偏移，负数往下、正数往上",
+    "tpKey": "给第三人称单独绑一个开关键",
     "fsOn": "总开关：关掉即全部恢复原版；改动推到服务端即时生效，部分客户端界面需重启游戏",
     "fsMarket": "跳蚤市场不再需要 15 级，1 级即可使用（重启游戏后界面里的等级校验才刷新）",
     "fsBlacklist": "解除 SPT 自带的跳蚤黑名单，绝大多数原本不能上架的物品都能买卖（货币、狗牌、剧情物品保留锁定）",
     "fsLevels": "物品不再有购买/出售等级门槛（模板与类别的等级限制清零）",
-    "fsAmmo": "正式版把部分弹药设为 -1 级（永久锁定）并禁止 AI 挂单；开启后解除这两道限制",
+    "fsAmmo": "强制允许所有弹药与弹药盒上架（解除它们的黑名单与等级门槛，可单独于跳蚤黑名单开关使用）",
     "fsSlots": "跳蚤市场同时挂单数量直接拉满到满级档（含珍藏版名额）",
     "fsGuard": "拦截超过上限的商人/NPC 天价挂单，防止搜索加载失败；只影响商人挂单，玩家挂单不受影响",
     "fsGuardLimit": "价格护栏阈值，单位百万卢布：100 = 1 亿卢布，超过即剔除",
@@ -6149,6 +7538,25 @@
     "fpsPos": "帧率文字贴在屏幕哪个角",
     "fpsSize": "帧率文字字号（10–30）",
     "bushOn": "穿过灌木 / 水面不再被减速、不再打断奔跑；只影响你自己，人机不生效",
+    "wpnAuto": "枪掏到手里 / 入手时自动切到全自动档（只对带全自动档的枪；枪在故障状态下不切）",
+    "wpnUnjam": "枪出现故障时，按左键（射击键）自动执行检查武器 / 检查弹膛来排除故障，健康时左键照常开火",
+    "chOn": "开后在屏幕正中画自定义准星；点齿轮调整样式和颜色，下方实时预览",
+    "chShape": "准星形状：十字 / 圆点 / 十字+点 / 圆环 / 圆环+点 / T 形 / X 形",
+    "chSize": "准星主体大小（2–64 像素）",
+    "chGap": "十字 / T 形中心留空距离（0–24）",
+    "chThick": "线条粗细（1–8 像素）",
+    "chColor": "准星颜色；选 Custom 时用下面三个 RGB 滑条的数值",
+    "chAlpha": "准星整体不透明度（10–100%）",
+    "chR": "自定义颜色的红分量（0–255）",
+    "chG": "自定义颜色的绿分量（0–255）",
+    "chB": "自定义颜色的蓝分量（0–255）",
+    "exNow": "一键撤离：点一下立即以撤离成功结算当前战局；触发后 2 秒内不会再次触发（防误触）",
+    "hdWalk": "用普通医疗包（非食物/饮料/药片/注射剂）治疗时不再被腿部伤限制移动，可边跑边打药",
+    "hdStop": "配合可行走用药：部位血打满或药量用完时自动中断治疗（有流血时不中断）",
+    "hdCont": "连续治疗多个部位时去掉每棒的起手延迟（第一棒保持原版 1 秒）",
+    "psOn": "战局里可以直接把护甲里的插板拔出来 / 换插板 / 拖入新插板（绕过已装备锁定检查）",
+    "qtOn": "0.5 秒内连按两次 G（投掷键）：手里有雷直接拉环投出，没拿雷自动掏背包里第一颗投掷物快速投",
+    "osOn": "容器 / 上锁的门交互菜单多一个「芝麻开门」选项，直接打开不扣费（不消耗钥匙）",
     "ibOn": "物品底色按价值分档：普通物品按每格跳蚤价，子弹/弹药盒按穿透力；货币不染；不可上架跳蚤市场的物品优先按禁售档位色染色",
     "ibAlpha": "档位颜色的不透明度（0 = 不染色，100 = 实色）",
     "trOn": "商人界面的商品卡片改成一行横向排列，可以用滚轮左右翻（原版是一排固定卡片）",
@@ -6156,6 +7564,8 @@
     "srCorpse": "打开尸体 / 容器背包时，按顺序自动逐个搜索身上还没搜过的弹挂、口袋、背包",
     "srOrder": "自动搜索的部位顺序",
     "srCtx": "正在搜索物品时也能弹出物品右键菜单（原版搜索中禁用了右键菜单）",
+    "chHex": "点击色点打开取色器，实时预览",
+    "hmSndOn": "命中/击杀时播放音效；点右侧齿轮设置音效文件和音量。",
     "ibP1": "低于此档线归为灰白档（单位：千卢布，按每格跳蚤价）",
     "ibN1": "穿透力低于此档线归为灰白档",
     "ibP2": "低于此档线归为绿色档（单位：千卢布）",
@@ -6173,6 +7583,7 @@
     "eCorpse": "在尸体位置绘制 2D 方框（需要扫描 GameWorld 里的 Corpse）",
     "eFactionCol": "按阵营自动换色：BEAR/USEC/SCAV/BOSS/RAIDER/ROGUE 各自配色",
     "lLootDist": "物资 ESP 的最大显示距离",
+    "lLootVisibleOnly": "物资透视·仅可见目标：只显示没有被墙/建筑结构、地形或关闭的门挡住的物资；家具、电脑、椅子、箱子容器、物品自身模型、人物和玻璃窗不算遮挡，避免频闪（只影响战利品透视，不影响上方人物的仅显示可见目标）",
     "lLootMax": "同屏最多绘制的物资标记数量",
     "lLootLabelDist": "超过此距离只保留圆点，不显示名称",
     "lLootValuable": "只显示价值高于该数值的物品（0 表示不过滤）",
@@ -6215,6 +7626,8 @@
     "vLift": "抬高暗部亮度，让阴影里的物体更清楚（类似去阴影/夜间提亮）",
     "vTimeOn": "客户端时间覆盖：只改本机渲染用的天空/太阳时间，不向服务端发送任何数据",
     "vTime": "客户端显示时间（0–24 时），决定太阳方位、天空颜色与环境光",
+    "vIndoorOn": "更明亮的室内（Brighter Interiors）：压淡游戏室内的假阴影，让室内更亮；只改本机渲染，不向服务端发送任何数据",
+    "vIndoor": "室内假阴影不透明度（0–100%）：越低室内越亮，75% 为原 mod 默认，100% 等于原版阴影，0% 完全移除假阴影",
     "vFogOn": "覆盖天气雾浓度（客户端渲染，接入游戏雾密度重映射）",
     "vFog": "雾浓度倍率：50% 为当前天气原样，0% 无雾，100% 加倍",
     "vCloudOn": "覆盖云量（客户端渲染）",
@@ -6234,10 +7647,43 @@
     "crPulse": "边缘脉冲呼吸速度",
     "vLightColor": "静态物体上色颜色",
     "vNightColor": "夜间模式染色颜色",
+    "aiAct": "选择「快捷键」：按住绑定键时才自瞄；选择「自动瞄准」：开启后持续自动锁定目标",
+    "aiDisable": "多选禁用条件：任一已勾选条件成立时暂时禁用自瞄；也可以一个都不选",
+    "aiRcs": "自动压枪：默认与独立模式都按百分比在原始后坐力和完全压住之间插值",
+    "aiSmooth": "越高越平滑；0% = 1 帧瞬拉（不管开不开镜，准星都会一帧拉到目标身上），100% = 慢慢滑过去",
+    "aiFirstOvr": "这一次开火的第一枪（不是弹夹第一颗子弹）单独使用首发视野范围和首发平滑，后续连发恢复主设置",
+    "aiWall": "允许自瞄穿透可穿透墙体射击；开启后不再要求目标必须可见",
+    "aiKillDelay": "击杀敌人后暂时禁用自瞄的时间（毫秒，500 ≈ 0.5 秒）",
+    "aiFirstDelay": "延迟第一枪以提高拟人化效果（毫秒）",
+    "aiFsFov": "首发覆盖时第一枪使用的视野范围",
+    "aiFsSmooth": "首发覆盖时第一枪使用的平滑度（0% = 1 帧瞬拉）",
     "aiPrio": "在右侧 Legitbot 骨骼预览中点击蓝点设置优先命中部位；再次点击取消",
-    "hiGiveMaterials": "按当前存档里前置已满足、只差材料的设施计算缺料，通过 Gamesense 邮件发送",
+    "aiHitChance": "命中率：敌人静止时哪怕 1% 也稳定命中，只是命中部位随机；敌人移动时才按命中率产生拟人偏差",
+    "aiFovCol": "FOV 圈颜色",
+    "aiFovAlpha": "FOV 圈不透明度；拉到 0% 完全不显示",
+    "aiRcsPitch": "垂直后坐力控制百分比；100% = 完全压住上跳，0% = 游戏原版",
+    "aiRcsYaw": "水平后坐力控制百分比；100% = 完全压住横向漂移，0% = 游戏原版",
+    "rgOn": "暴力总开关；开启后不需要按键，自动锁定目标并开火",
+    "rgSilent": "静默瞄准：视角保持不动，子弹仍然飞向目标；关闭则瞬间把准星拉到目标身上",
+    "rgFov": "暴力锁定的视野范围（半角，180° 等于全向 360°）",
+    "rgDist": "只锁定并射击这个距离内的敌人（米）；更远的敌人不会自动瞄准或开火",
+    "rgHit": "允许瞄准的命中区域，可多选；全部不选时按 头部/胸部/腹部 处理",
+    "rgBody": "默认：按命中区域正常选部位；优先：优先打躯干，躯干打不到才打头；强制：只打躯干、不打头",
+    "gnWarnOn": "标出敌方/其他玩家扔出的手雷，带距离与飞行尾迹；点齿轮调预警距离、尾迹时长与颜色",
+    "gnArcOn": "手持手雷时实时画出抛物线、落点圆球和落点圆环；点齿轮调显示时机、预测距离与颜色",
+    "gnShowOwn": "也标记自己扔出的手雷与尾迹",
+    "gnTrailOn": "手雷飞行时在身后留下彩色尾迹",
+    "gnRange": "手雷离镜头多近时显示 [!] 预警标记（最远 125 米内始终跟踪尾迹）",
+    "gnTrailTime": "尾迹在身后保留多少秒",
+    "gnEnemyColor": "敌方/其他玩家手雷的标记与尾迹颜色",
+    "gnSelfColor": "自己手雷的标记与尾迹颜色",
+    "gnArcMode": "手持即显示：拿起手雷就画抛物线；拉环后显示：按住投掷键准备投出时才画",
+    "gnArcDist": "抛物线最多向前模拟多少米（按水平距离截断）",
+    "gnArcLine": "抛物线起点颜色（向落点颜色渐变）",
+    "gnArcLand": "落点圆球与圆环颜色",
+    "hiInstantBuild": "点「完成」按钮单次触发：有进行中的建造 / 升级立即完成；没有则就绪下一次建造，点安装后立即完成。材料与前置仍按原版检查",
     "hiInstantCraft": "点「完成」按钮单次触发：立即完成当前所有排队中的生产并进入待领取；排除比特币矿场与燃料",
-    "hiInstantBuild": "点「完成」按钮单次触发：有进行中的建造 / 升级立即完成；没有则就绪下一次建造，点安装后立即完成。材料与前置仍按原版检查"
+    "hiGiveMaterials": "按当前存档里前置已满足、只差材料的设施计算缺料，通过 Gamesense 邮件发送"
   },
   "tips_en": {
     "rSilent": "Hits without snapping your view — the crosshair never moves",
@@ -6288,6 +7734,7 @@
     "codWait": "Seconds without damage before regen starts",
     "codBleed": "Keeps the bleeding state after regen",
     "svFall": "Falls never hurt you",
+    "svStam": "Stamina never runs out",
     "svEnergy": "Energy never runs out",
     "svHydra": "Hydration never drops",
     "svWeight": "How much your gear weighs, in percent",
@@ -6392,7 +7839,9 @@
     "cHeal": "Keeps healing you with meds automatically",
     "cInteract": "Extends the reach of interactions",
     "cMedical": "Meds heal more and faster",
+    "cNoRecoil": "Removes weapon recoil",
     "cNoSpread": "Removes bullet spread",
+    "cReload": "Speeds up reloading",
     "eArmor": "Show armor class and durability percent on the right",
     "eArrows": "Arrows pointing to off-screen targets",
     "eBoxStyle": "Box style: Off, 2D Box, 3D Box, or Corner brackets",
@@ -6413,7 +7862,11 @@
     "pName": "Show player nickname above the box",
     "pOutline": "Draws a subtle outer outline around the box",
     "pRender": "Maximum distance for 2D markers and skeleton",
-    "pSkeleton": "Draw the full skeleton from real PlayerBones positions",
+    "pSkeleton": "Draw the full skeleton inside the player model (chest, stomach, pelvis, shoulders, limbs and head)",
+    "skelVisCustom": "When on, the visible skeleton uses its own color; when off, it follows the hidden color",
+    "skelVisColor": "Skeleton and head circle color while directly visible",
+    "skelHidColor": "Skeleton and head circle color while occluded by walls or cover",
+    "skelThick": "Skeleton line thickness in screen pixels, independent of box thickness",
     "exBatch": "Queue several surgeries at once",
     "exBone": "Thickness of skeleton lines",
     "exCount": "Shows how many players are alive",
@@ -6494,8 +7947,16 @@
     "aiKey": "Left click then press any key to bind; right-click to clear = always active",
     "aiPart": "Tick multiple bones; locks the selected bone closest to the crosshair; no bone ticked means no lock",
     "aiFov": "Aim angle limit; also the radius of the FOV circle on screen",
+    "aiSpeed": "Higher turns faster; 100 is nearly instant, lower is smoother",
+    "aiDist": "Targets farther than this are ignored",
+    "aiVisible": "Only lock targets not blocked by walls or cover",
+    "aiFriend": "Ignore teammates when in a group",
+    "aiSilent": "Does not move the camera; fired bullets are redirected to the locked target (hold the aim key)",
     "aiAutoFire": "Aims and shoots automatically inside the aim FOV; only fires when the target is within the configured FOV",
+    "aiTrigg": "Works without the aim key: fires whenever the crosshair is on a visible enemy",
     "aiDrawFov": "Draws a radial-gradient FOV circle at screen centre: light in the middle, darker toward the edge",
+    "ai360": "Ignores the FOV circle and can lock targets outside the view or behind you",
+    "aiDesc": "Aimbot works while enabled and the aim key is held; Triggerbot is separate and fires on any visible enemy under the crosshair without the aim key.",
     "rAim": "Turns the aimbot on",
     "rAimCircle": "Draws the FOV circle",
     "rAimDist": "Max lock distance",
@@ -6554,6 +8015,14 @@
     "xhStyle": "Shape of the crosshair",
     "xhPreview": "Live preview of the crosshair — every change above follows instantly",
     "xhThick": "Line thickness",
+    "alOn": "Master switch for all reload functions on this page",
+    "alReachableOnly": "Only search pockets, tactical vest, armband and secure container; turn off to include backpack",
+    "alSpeed": "Movement speed cap while loading outside the inventory (percent of normal speed)",
+    "alTabs": "Keep loading while switching inventory tabs such as tasks, map, character and skills in raid",
+    "alPresetFallback": "Fall back to available compatible ammo when a magazine preset is missing ammo",
+    "alNotify": "Show notifications for quick load and preset loading",
+    "alQuickMode": "Ammo choice for quick load; Last Magazine Preset uses the most recent preset applied from the context menu",
+    "alQuickKey": "Quick load key: tap to load, hold + scroll to open the ammo selector, press again while loading to cancel",
     "snPulse": "Click to trigger once; right-click this row to bind a custom key, hold it to repeat at cooldown",
     "snGlow": "Place a colored light at each sense marker to illuminate loot, containers, bodies and exfils",
     "snGlowInt": "Glow intensity for items, containers and bodies",
@@ -6575,11 +8044,12 @@
     "tpOn": "Pull the camera behind the player so you can see your own body",
     "tpDist": "How far back the camera sits; larger sees more but clips walls sooner",
     "tpHeight": "Vertical offset; negative looks down, positive looks up",
+    "tpKey": "Bind a separate key to flip third person on and off",
     "fsOn": "Master switch: off restores everything to vanilla. Applied on the server right away; some UI parts need a game restart",
     "fsMarket": "Flea market no longer requires level 15 — usable at level 1 (restart the game to refresh the UI level check)",
     "fsBlacklist": "Turns off the built-in flea blacklist so almost every item can be traded (currency, dog tags and story items stay locked)",
     "fsLevels": "Removes the flea buy/sell level requirement from all items and handbook categories",
-    "fsAmmo": "Lifts the -1 (permanent lock) level on ammo and the AI category gate",
+    "fsAmmo": "Force-unlocks all loose ammo and ammo boxes for flea listing (clears their blacklist and level gates; works independently of the blacklist switch)",
     "fsSlots": "Sets the active offer slot count to the max tier for every level (includes special edition slots)",
     "fsGuard": "Drops trader/NPC offers above the ceiling so they cannot break flea search; player offers are never touched",
     "fsGuardLimit": "Price ceiling in millions of roubles: 100 = 100M RUB; offers above it are filtered out",
@@ -6587,6 +8057,25 @@
     "fpsPos": "Which corner of the screen the FPS text sticks to",
     "fpsSize": "Font size of the FPS text (10-30)",
     "bushOn": "Bushes and water no longer slow you down or interrupt sprint. Only affects you, not bots.",
+    "wpnAuto": "Switching to a gun automatically selects full-auto when the gun supports it (skipped while the gun is jammed)",
+    "wpnUnjam": "While the gun is jammed, pressing fire triggers Examine / Check Chamber to clear the fault; fires normally when healthy",
+    "chOn": "Draws a custom crosshair at screen center; click the gear to adjust style and color, with live preview below",
+    "chShape": "Crosshair shape: cross, dot, cross+dot, ring, ring+dot, T-shape or X-shape",
+    "chSize": "Crosshair size in pixels (2-64)",
+    "chGap": "Center gap for cross / T shapes (0-24)",
+    "chThick": "Line thickness in pixels (1-8)",
+    "chColor": "Crosshair color. Pick Custom to use the RGB sliders below.",
+    "chAlpha": "Overall crosshair opacity (10-100%)",
+    "chR": "Red channel for Custom color (0-255)",
+    "chG": "Green channel for Custom color (0-255)",
+    "chB": "Blue channel for Custom color (0-255)",
+    "exNow": "One-click extract: immediately ends the raid as Survived. Ignores further clicks for 2 s after triggering.",
+    "hdWalk": "Allows moving while using regular medkits (not food/drinks/pills/injectors).",
+    "hdStop": "With walk-healing: stops the medkit when the body part is full or the kit runs out (not while bleeding).",
+    "hdCont": "Removes the start delay between body parts when healing continuously (first part keeps 1 s).",
+    "psOn": "Lets you pull, swap and insert armor plates on equipped armor during a raid.",
+    "qtOn": "Double-tap throw key within 0.5 s: throws the grenade in hand, or quick-throws the first grenade from your backpack.",
+    "osOn": "Adds an 'Open Sesame' action to containers and locked doors: opens them without consuming the key.",
     "ibOn": "Tints item slots by value tier: normal items by flea price per cell, ammo/ammo boxes by penetration; money is not tinted; flea-banned items use the banned color first",
     "ibAlpha": "Opacity of tier colors (0 = no tint, 100 = solid)",
     "trOn": "Lays out trader offer cards in a single horizontal scrollable row (mouse wheel scrolls sideways).",
@@ -6594,6 +8083,8 @@
     "srCorpse": "When you open a corpse or loot container, automatically searches its vest, pockets and backpack one by one.",
     "srOrder": "Order of equipment slots to auto-search",
     "srCtx": "Allows the item right-click context menu to open while a search is in progress.",
+    "chHex": "Click the color dot to open the picker with live preview",
+    "hmSndOn": "Play hit/kill sounds; click the gear to choose files and volume.",
     "ibP1": "Below this line = gray-white tier (thousand roubles, flea price per slot)",
     "ibN1": "Penetration below this line = gray-white tier",
     "ibP2": "Below this line = green tier (thousand roubles)",
@@ -6611,6 +8102,7 @@
     "eCorpse": "Draw a 2D box around corpses found in GameWorld",
     "eFactionCol": "Automatically color targets by faction",
     "lLootDist": "Maximum distance for loot ESP",
+    "lLootVisibleOnly": "Loot ESP only visible targets: only show loot not blocked by walls, buildings, terrain or closed doors; furniture, computers, chairs, containers, item models, characters and glass windows do not block (affects loot ESP only, not the player Visible Only row above)",
     "lLootMax": "Maximum number of loot markers drawn at once",
     "lLootLabelDist": "Beyond this distance only the dot is shown",
     "lLootValuable": "Only show items above this value (0 = no filter)",
@@ -6653,6 +8145,8 @@
     "vLift": "Lifts shadow brightness so dark areas and objects in shadow stay readable",
     "vTimeOn": "Client-side sky time override: changes only local sun/sky rendering, sends nothing to the server",
     "vTime": "Local time of day (0-24h) used for sun angle, sky color and ambient lighting",
+    "vIndoorOn": "Brighter Interiors: fades the game's fake interior shadows so interiors are brighter; client-side only, sends nothing to the server",
+    "vIndoor": "Fake interior shadow opacity (0-100%): lower is brighter; 75% is the original mod default, 100% is vanilla shadows, 0% removes fake shadows",
     "vFogOn": "Override weather fog density locally via the game fog remap",
     "vFog": "Fog density multiplier: 50% = current weather, 0% = no fog, 100% = double",
     "vCloudOn": "Override cloud density locally",
@@ -6672,9 +8166,42 @@
     "crPulse": "Edge pulse breathing speed",
     "vLightColor": "Static object tint color",
     "vNightColor": "Night mode tint color",
+    "aiAct": "Key: hold the bound key to aim. Auto: lock targets automatically while enabled",
+    "aiDisable": "Multiple conditions; aim is temporarily disabled while any selected condition is true. None may be selected.",
+    "aiRcs": "Recoil control: Default and Custom blend between vanilla recoil and full compensation by percentage",
+    "aiSmooth": "Higher is smoother; 0% = instant 1-frame snap (even hip-fire), 100% = slow slide",
+    "aiFirstOvr": "The first shot of a trigger pull (not the first bullet of the magazine) uses the first-shot FOV and smoothing; later shots use the main settings",
+    "aiWall": "Allow aimbot to aim at targets behind penetrable walls; no longer requires visibility",
+    "aiKillDelay": "Temporarily disables aimbot after a kill (milliseconds, 500 = 0.5s)",
+    "aiFirstDelay": "Delays the first shot to look more human (milliseconds)",
+    "aiFsFov": "Field of view used for the first shot when First shot override is on",
+    "aiFsSmooth": "Smoothing used for the first shot (0% = instant 1-frame snap)",
     "aiPrio": "Click the dots on the Legitbot skeleton preview to set hitbox priorities; click again to remove",
-    "hiGiveMaterials": "Calculates missing materials for facilities whose prerequisites are already met and mails them from Gamesense",
+    "aiHitChance": "Hit chance: stationary enemies are hit reliably even at 1% with random hitboxes; moving enemies get human-like error based on this percentage",
+    "aiFovCol": "FOV circle color",
+    "aiFovAlpha": "FOV circle opacity; 0% hides it completely",
+    "aiRcsPitch": "Vertical recoil compensation percentage; 100% = fully compensated, 0% = vanilla",
+    "aiRcsYaw": "Horizontal recoil compensation percentage; 100% = fully compensated, 0% = vanilla",
+    "rgOn": "Rage master switch; once on it locks and fires automatically with no key needed",
+    "rgSilent": "Silent aim: camera stays still while bullets fly to the target; off means instant snap to the target",
+    "rgFov": "Rage target selection cone (half angle; 180 degrees covers the full 360)",
+    "rgDist": "Only lock and shoot enemies within this distance in meters; farther enemies are ignored",
+    "rgHit": "Allowed hit regions, multi-select; if none are checked, Head/Chest/Abdomen are used",
+    "rgBody": "Default: pick by hit regions; Prefer: prefer torso, fall back to head; Force: torso only, never head",
+    "gnWarnOn": "Marks grenades thrown by enemies or other players with distance and a flight trail. Click the gear to adjust range, trail duration and colors.",
+    "gnArcOn": "Draws a live throw arc, landing point and landing ring while you hold a grenade. Click the gear to adjust timing, distance and colors.",
+    "gnShowOwn": "Also marks grenades you throw and their trails",
+    "gnTrailOn": "Leaves a colored trail behind the flying grenade",
+    "gnRange": "How close a grenade must be to show the [!] marker (trails are tracked up to 125 m)",
+    "gnTrailTime": "How many seconds the trail stays behind the grenade",
+    "gnEnemyColor": "Marker and trail color for enemy or other players' grenades",
+    "gnSelfColor": "Marker and trail color for your own grenades",
+    "gnArcMode": "In Hand: draw the arc whenever a grenade is held. When Primed: draw only while holding the throw key to throw.",
+    "gnArcDist": "Maximum forward distance simulated for the arc (horizontal cap)",
+    "gnArcLine": "Color at the start of the arc (fades toward the landing color)",
+    "gnArcLand": "Color of the landing point and landing ring",
+    "hiInstantBuild": "Click Finish once: completes the active build/upgrade immediately; if none, arms the next build so it completes right after you click Install. Vanilla materials and prerequisites still apply",
     "hiInstantCraft": "Click Finish once: immediately finishes all queued crafts and moves them to ready-to-claim; excludes the Bitcoin farm and fuel",
-    "hiInstantBuild": "Click Finish once: completes the active build/upgrade immediately; if none, arms the next build so it completes right after you click Install. Vanilla materials and prerequisites still apply"
+    "hiGiveMaterials": "Calculates missing materials for facilities whose prerequisites are already met and mails them from Gamesense"
   }
 }

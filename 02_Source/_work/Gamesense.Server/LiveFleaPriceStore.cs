@@ -45,7 +45,6 @@ public sealed class LiveFleaPriceStore(
     private bool _enabled;
     private string _mode = "pve";
     private string _proxyPrefix = string.Empty;
-    private int _snapshotCount = -1;
     private Dictionary<MongoId, double> _originalPrices = new();
     private readonly HashSet<MongoId> _addedKeys = new();
     private bool _handbookOriginal = true;
@@ -53,7 +52,8 @@ public sealed class LiveFleaPriceStore(
     private readonly List<FleaLiveSyncRecord> _history = new();
 
     private string ConfigPath => System.IO.Path.Combine(_dir, "FleaLiveConfig.json");
-    private string SnapshotPath => System.IO.Path.Combine(_dir, "FleaLivePrices.json");
+    private string LegacySnapshotPath => System.IO.Path.Combine(_dir, "FleaLivePrices.json");
+    private string SnapshotPath(string mode) => System.IO.Path.Combine(_dir, $"FleaLivePrices.{mode}.json");
     private string HistoryPath => System.IO.Path.Combine(_dir, "FleaLiveHistory.json");
 
     private static HttpClient CreateHttp()
@@ -85,14 +85,17 @@ public sealed class LiveFleaPriceStore(
         _originalPrices = new Dictionary<MongoId, double>(templateTable.Prices);
         _handbookOriginal = ragfairConfig.Dynamic.GenerateBaseFleaPrices.UseHandbookPrice;
 
+        MigrateLegacySnapshotIfNeeded();
+
         if (_enabled)
         {
-            var snapshot = TryReadSnapshot();
-            if (snapshot != null)
+            var snapshot = TryReadSnapshot(_mode);
+            if (snapshot != null && snapshot.Count > 0)
             {
-                ApplyMap(snapshot);
+                ApplyLiveMap(snapshot);
                 ragfairConfig.Dynamic.GenerateBaseFleaPrices.UseHandbookPrice = false;
                 _marketLive = true;
+                RegenerateOffers();
                 AddHistory(new FleaLiveSyncRecord
                 {
                     Type = "startupApply",
@@ -103,11 +106,11 @@ public sealed class LiveFleaPriceStore(
                     DetailZh = $"快照回放 {snapshot.Count} 条（零联网）",
                     DetailEn = $"Snapshot replayed: {snapshot.Count} entries (offline)"
                 });
-                logger.Info(ServerInfo.LogTag + $"FleaLive snapshot replayed: {snapshot.Count} entries (offline)", null);
+                logger.Info(ServerInfo.LogTag + $"FleaLive snapshot replayed ({_mode}): {snapshot.Count} entries (offline, offers regenerated)", null);
             }
             else
             {
-                logger.Info(ServerInfo.LogTag + "FleaLive enabled but no snapshot yet; market stays vanilla until a sync", null);
+                logger.Info(ServerInfo.LogTag + $"FleaLive enabled but no {_mode} snapshot yet; market stays vanilla until a sync", null);
             }
         }
 
@@ -115,16 +118,50 @@ public sealed class LiveFleaPriceStore(
         return Task.CompletedTask;
     }
 
+    /// <summary>旧版共用 FleaLivePrices.json 按当前配置模式迁移为分模式文件，并剔掉原版基线价只保留 live 条目。</summary>
+    private void MigrateLegacySnapshotIfNeeded()
+    {
+        try
+        {
+            if (!File.Exists(LegacySnapshotPath)) return;
+            if (File.Exists(SnapshotPath("pve")) || File.Exists(SnapshotPath("regular"))) return;
+
+            var raw = JsonSerializer.Deserialize<Dictionary<string, double>>(File.ReadAllText(LegacySnapshotPath), ConfigIO.CamelCase);
+            if (raw == null || raw.Count == 0) return;
+
+            var live = new Dictionary<string, double>();
+            foreach (var kv in raw)
+            {
+                if (!IsValidHex24(kv.Key)) continue;
+                var tpl = new MongoId(kv.Key);
+                if (!templateTable.Items.ContainsKey(tpl)) continue;
+                if (_originalPrices.TryGetValue(tpl, out var baseline) && Math.Abs(baseline - kv.Value) < 0.001) continue;
+                live[kv.Key.ToLowerInvariant()] = kv.Value;
+            }
+            if (live.Count == 0) return;
+
+            PersistSnapshot(_mode, live);
+            logger.Info(ServerInfo.LogTag + $"FleaLive migrated legacy snapshot to {_mode}: {live.Count} live entries (removed {raw.Count - live.Count} baseline entries)", null);
+        }
+        catch (Exception ex)
+        {
+            logger.Warning(ServerInfo.LogTag + "FleaLive legacy snapshot migration failed (legacy file kept): " + ex.Message, null);
+        }
+    }
+
     public async Task<(bool Saved, string Message, FleaLiveView View)> ApplyConfigAsync(FleaLiveSyncPayload payload, CancellationToken ct)
     {
+        payload ??= new FleaLiveSyncPayload();
         string lang = payload.Lang ?? "zh";
         string mode = (payload.Mode == "regular" || payload.Mode == "pve") ? payload.Mode! : "pve";
         bool enabled = payload.Enabled ?? _enabled;
         string oldMode;
+        bool wasLive;
 
         lock (_gate)
         {
             oldMode = _mode;
+            wasLive = _marketLive;
             _enabled = enabled;
             _mode = mode;
             if (payload.ProxyPrefix != null) _proxyPrefix = payload.ProxyPrefix.Trim();
@@ -135,13 +172,82 @@ public sealed class LiveFleaPriceStore(
         try
         {
             string message;
-            if (enabled && !_marketLive)
+            string modeName = ModeDisplay(mode);
+            if (!enabled)
             {
-                var snapshot = TryReadSnapshot();
-                if (snapshot != null)
+                if (_marketLive)
                 {
                     var sw = Stopwatch.StartNew();
-                    ApplyMap(snapshot);
+                    RestoreVanillaPrices();
+                    ragfairConfig.Dynamic.GenerateBaseFleaPrices.UseHandbookPrice = _handbookOriginal;
+                    RegenerateOffers();
+                    _marketLive = false;
+                    AddHistory(new FleaLiveSyncRecord
+                    {
+                        Type = "disableRestore",
+                        Ok = true,
+                        Mode = mode,
+                        Applied = _originalPrices.Count,
+                        Detail = "disabled and restored vanilla prices",
+                        DetailZh = "停用并还原 SPT 原版价格，挂单池已重生成",
+                        DetailEn = "Disabled and restored vanilla prices; offers regenerated",
+                        Ms = sw.Elapsed.TotalMilliseconds
+                    });
+                    message = LocText(lang,
+                        "已停用：市场已还原为 SPT 原版价格，即时生效",
+                        "Disabled: restored vanilla prices, effective now");
+                }
+                else
+                {
+                    message = LocText(lang, "已保存（市场维持原版行情）", "Saved (market stays vanilla)");
+                }
+            }
+            else if (mode != oldMode)
+            {
+                var snapshot = TryReadSnapshot(mode);
+                if (snapshot != null && snapshot.Count > 0)
+                {
+                    var sw = Stopwatch.StartNew();
+                    ApplyLiveMap(snapshot);
+                    ragfairConfig.Dynamic.GenerateBaseFleaPrices.UseHandbookPrice = false;
+                    RegenerateOffers();
+                    _marketLive = true;
+                    AddHistory(new FleaLiveSyncRecord
+                    {
+                        Type = "modeSwitch",
+                        Ok = true,
+                        Mode = mode,
+                        Applied = snapshot.Count,
+                        Detail = $"switched to {mode} and applied its snapshot: {snapshot.Count}",
+                        DetailZh = $"已切换到 {modeName} 并应用该模式快照 {snapshot.Count} 条，挂单池已重生成",
+                        DetailEn = $"Switched to {modeName} and applied that mode's snapshot ({snapshot.Count} entries); offers regenerated",
+                        Ms = sw.Elapsed.TotalMilliseconds
+                    });
+                    message = LocText(lang,
+                        $"已切换到 {modeName}：已应用该模式快照 {snapshot.Count} 条，即时生效",
+                        $"Switched to {modeName}: applied that mode's snapshot ({snapshot.Count} entries), effective now");
+                }
+                else
+                {
+                    if (_marketLive || wasLive)
+                    {
+                        RestoreVanillaPrices();
+                        ragfairConfig.Dynamic.GenerateBaseFleaPrices.UseHandbookPrice = _handbookOriginal;
+                        RegenerateOffers();
+                    }
+                    _marketLive = false;
+                    message = LocText(lang,
+                        $"已切换为 {modeName}：本地暂无该模式快照，市场已恢复原版；请点「立即同步」拉取该模式行情",
+                        $"Switched to {modeName}: no snapshot for this mode yet, market restored to vanilla. Click Sync to pull this mode's prices.");
+                }
+            }
+            else if (!_marketLive)
+            {
+                var snapshot = TryReadSnapshot(mode);
+                if (snapshot != null && snapshot.Count > 0)
+                {
+                    var sw = Stopwatch.StartNew();
+                    ApplyLiveMap(snapshot);
                     ragfairConfig.Dynamic.GenerateBaseFleaPrices.UseHandbookPrice = false;
                     RegenerateOffers();
                     _marketLive = true;
@@ -167,39 +273,9 @@ public sealed class LiveFleaPriceStore(
                         "Enabled: no local snapshot yet; market stays vanilla until you click Sync");
                 }
             }
-            else if (!enabled && _marketLive)
-            {
-                var sw = Stopwatch.StartNew();
-                RestoreVanillaPrices();
-                ragfairConfig.Dynamic.GenerateBaseFleaPrices.UseHandbookPrice = _handbookOriginal;
-                RegenerateOffers();
-                _marketLive = false;
-                AddHistory(new FleaLiveSyncRecord
-                {
-                    Type = "disableRestore",
-                    Ok = true,
-                    Mode = mode,
-                    Applied = _originalPrices.Count,
-                    Detail = "disabled and restored vanilla prices",
-                    DetailZh = $"停用并还原 SPT 原版价格，挂单池已重生成",
-                    DetailEn = "Disabled and restored vanilla prices; offers regenerated",
-                    Ms = sw.Elapsed.TotalMilliseconds
-                });
-                message = LocText(lang,
-                    "已停用：市场已还原为 SPT 原版价格，即时生效",
-                    "Disabled: restored vanilla prices, effective now");
-            }
-            else if (enabled && _marketLive && mode != oldMode)
-            {
-                message = LocText(lang,
-                    $"数据源已切换为 {(mode == "regular" ? "PVP" : "PVE")}，当前仍在使用上一份快照；请点「立即同步」拉取新行情",
-                    $"Price source switched to {(mode == "regular" ? "PVP" : "PVE")}; still using the previous snapshot. Click Sync to pull the new market.");
-            }
             else
             {
-                message = LocText(lang,
-                    enabled ? "已保存（行情已处于快照状态）" : "已保存（市场维持原版行情）",
-                    enabled ? "Saved (market already using snapshot prices)" : "Saved (market stays vanilla)");
+                message = LocText(lang, "已保存（行情已处于快照状态）", "Saved (market already using snapshot prices)");
             }
 
             return (true, message, BuildView());
@@ -209,6 +285,8 @@ public sealed class LiveFleaPriceStore(
             _syncLock.Release();
         }
     }
+
+    private static string ModeDisplay(string mode) => mode == "regular" ? "PVP" : "PVE";
 
     public async Task<BasicResponse> SyncAsync(string? lang, CancellationToken ct)
     {
@@ -273,7 +351,6 @@ public sealed class LiveFleaPriceStore(
                     $"Parse/process failed: {ex.Message}. Market unchanged.");
             }
 
-            bool snapshotSaved = PersistSnapshot(proc.Prices);
             string dataTs = proc.DataTs?.ToLocalTime().ToString("HH:mm") ?? string.Empty;
             if (proc.Applied <= 0)
             {
@@ -282,6 +359,9 @@ public sealed class LiveFleaPriceStore(
                     "Fetched successfully but no local items matched valid prices. Market unchanged.");
             }
 
+            // 只有有效行情才落盘，避免零匹配把上一份好快照覆盖成空/基线数据
+            bool snapshotSaved = PersistSnapshot(mode, proc.Prices);
+            string modeName = ModeDisplay(mode);
             string detailZh = $"拉取 {proc.Fetched} · live 覆盖 {proc.Applied} · 跳过 {proc.Skipped} · 弹药盒重算 {proc.BoxRecalc}" +
                               (dataTs.Length > 0 ? $" · 数据时点 {dataTs}" : string.Empty);
             string detailEn = $"Fetched {proc.Fetched} · live applied {proc.Applied} · skipped {proc.Skipped} · ammo boxes recalculated {proc.BoxRecalc}" +
@@ -289,7 +369,7 @@ public sealed class LiveFleaPriceStore(
 
             if (enabled)
             {
-                ApplyMap(proc.Prices);
+                ApplyLiveMap(proc.Prices);
                 ragfairConfig.Dynamic.GenerateBaseFleaPrices.UseHandbookPrice = false;
                 RegenerateOffers();
                 _marketLive = true;
@@ -298,8 +378,8 @@ public sealed class LiveFleaPriceStore(
             }
             else
             {
-                detailZh += " · 已保存快照未应用（未启用）";
-                detailEn += " · snapshot saved but not applied (disabled)";
+                detailZh += $" · 已保存 {modeName} 快照未应用（未启用）";
+                detailEn += $" · {modeName} snapshot saved but not applied (disabled)";
             }
 
             if (!snapshotSaved)
@@ -386,7 +466,8 @@ public sealed class LiveFleaPriceStore(
         using var doc = JsonDocument.Parse(json);
         var items = doc.RootElement.GetProperty("data").GetProperty("items");
 
-        var map = _originalPrices.ToDictionary(kv => kv.Key.ToString(), kv => kv.Value);
+        // 只保存真正的 live 覆盖项（不再把整份原版基线价混进快照里）
+        var live = new Dictionary<string, double>();
         int fetched = 0, withPrice = 0, applied = 0, skipped = 0, boxRecalc = 0;
         DateTime? dataTs = null;
         var boxes = new List<(string Tpl, JsonElement El)>();
@@ -410,12 +491,13 @@ public sealed class LiveFleaPriceStore(
                 if (!dataTs.HasValue || dt > dataTs.Value) dataTs = dt;
             }
 
-            if (!(IsValidHex24(prop.Name) && templateTable.Items.ContainsKey(new MongoId(prop.Name))))
+            string key = prop.Name.ToLowerInvariant();
+            if (!(IsValidHex24(key) && templateTable.Items.ContainsKey(new MongoId(key))))
             {
                 skipped++;
                 continue;
             }
-            map[prop.Name.ToLowerInvariant()] = priceEl.GetDouble();
+            live[key] = priceEl.GetDouble();
             applied++;
         }
 
@@ -428,14 +510,19 @@ public sealed class LiveFleaPriceStore(
             int count = first.TryGetProperty("count", out var countEl) && countEl.ValueKind == JsonValueKind.Number ? countEl.GetInt32() : 0;
             if (string.IsNullOrEmpty(inner) || count <= 0) continue;
             if (!IsValidHex24(inner) || !IsValidHex24(boxTpl)) continue;
-            if (!map.TryGetValue(inner.ToLowerInvariant(), out var innerPrice)) continue;
-            if (!templateTable.Items.ContainsKey(new MongoId(boxTpl))) continue;
-            map[boxTpl.ToLowerInvariant()] = innerPrice * count;
+            string innerKey = inner.ToLowerInvariant();
+            string boxKey = boxTpl.ToLowerInvariant();
+            double innerPrice;
+            if (!live.TryGetValue(innerKey, out innerPrice) &&
+                !_originalPrices.TryGetValue(new MongoId(innerKey), out innerPrice))
+                continue;
+            if (!templateTable.Items.ContainsKey(new MongoId(boxKey))) continue;
+            live[boxKey] = innerPrice * count;
             boxRecalc++;
         }
 
-        logger.Info(ServerInfo.LogTag + $"FleaLive processed ({mode}): entries {fetched} · priced {withPrice} · applied {applied} · skipped {skipped} · ammoBox {boxRecalc} · final {map.Count}", null);
-        return new ProcessResult(map, fetched, withPrice, applied, skipped, boxRecalc, dataTs);
+        logger.Info(ServerInfo.LogTag + $"FleaLive processed ({mode}): entries {fetched} · priced {withPrice} · applied {applied} · skipped {skipped} · ammoBox {boxRecalc} · live {live.Count}", null);
+        return new ProcessResult(live, fetched, withPrice, applied, skipped, boxRecalc, dataTs);
     }
 
     private static bool IsAmmoBox(JsonElement el)
@@ -446,6 +533,13 @@ public sealed class LiveFleaPriceStore(
         return false;
     }
 
+    private void ApplyLiveMap(Dictionary<string, double> map)
+    {
+        // 先还原原版价再套 live 覆盖，避免上一模式/上一轮快照里已不存在的条目残留
+        RestoreVanillaPrices();
+        ApplyMap(map);
+    }
+
     private void ApplyMap(Dictionary<string, double> map)
     {
         int bad = 0;
@@ -453,6 +547,7 @@ public sealed class LiveFleaPriceStore(
         {
             if (!IsValidHex24(kv.Key)) { bad++; continue; }
             var tpl = new MongoId(kv.Key);
+            if (!templateTable.Items.ContainsKey(tpl)) { bad++; continue; }
             if (!templateTable.Prices.ContainsKey(tpl)) _addedKeys.Add(tpl);
             templateTable.Prices[tpl] = kv.Value;
         }
@@ -488,17 +583,30 @@ public sealed class LiveFleaPriceStore(
 
     public Dictionary<string, double> GetPriceSnapshot()
     {
-        return TryReadSnapshot() ?? new Dictionary<string, double>();
+        string mode;
+        lock (_gate) { mode = _mode; }
+
+        // 给物品背景/战局收益接口返回「原版基线 + 当前模式 live 覆盖」的完整价格表；
+        // 快照文件本身只存 live 条目，避免把基线混进快照计数。
+        var full = new Dictionary<string, double>(_originalPrices.Count);
+        foreach (var kv in _originalPrices) full[kv.Key.ToString()] = kv.Value;
+        var live = TryReadSnapshot(mode);
+        if (live != null)
+        {
+            foreach (var kv in live) full[kv.Key.ToLowerInvariant()] = kv.Value;
+        }
+        return full;
     }
 
     public FleaLiveView BuildView()
     {
-        int count = _snapshotCount;
-        if (count < 0) count = TryReadSnapshot()?.Count ?? 0;
+        string mode;
+        lock (_gate) { mode = _mode; }
+        int count = TryReadSnapshot(mode)?.Count ?? 0;
 
         lock (_gate)
         {
-            var last = _history.FirstOrDefault(r => r.Ok && r.Type == "sync");
+            var last = _history.FirstOrDefault(r => r.Ok && r.Type == "sync" && r.Mode == mode);
             return new FleaLiveView
             {
                 Online = true,
@@ -561,37 +669,33 @@ public sealed class LiveFleaPriceStore(
         catch (Exception ex) { logger.Warning(ServerInfo.LogTag + "FleaLive config write failed: " + ex.Message, null); }
     }
 
-    private Dictionary<string, double>? TryReadSnapshot()
+    private Dictionary<string, double>? TryReadSnapshot(string mode)
     {
         try
         {
-            if (!File.Exists(SnapshotPath)) return null;
-            var snapshot = JsonSerializer.Deserialize<Dictionary<string, double>>(File.ReadAllText(SnapshotPath), ConfigIO.CamelCase);
-            if (snapshot != null)
-            {
-                lock (_gate) { _snapshotCount = snapshot.Count; }
-            }
+            string path = SnapshotPath(mode);
+            if (!File.Exists(path)) return null;
+            var snapshot = JsonSerializer.Deserialize<Dictionary<string, double>>(File.ReadAllText(path), ConfigIO.CamelCase);
             return snapshot;
         }
         catch (Exception ex)
         {
-            logger.Warning(ServerInfo.LogTag + "FleaLive snapshot read failed (treated as missing): " + ex.Message, null);
+            logger.Warning(ServerInfo.LogTag + $"FleaLive {mode} snapshot read failed (treated as missing): " + ex.Message, null);
             return null;
         }
     }
 
-    private bool PersistSnapshot(Dictionary<string, double> map)
+    private bool PersistSnapshot(string mode, Dictionary<string, double> map)
     {
         try
         {
-            ConfigIO.WriteAtomicReplace(SnapshotPath, JsonSerializer.Serialize(map, ConfigIO.CamelCase));
-            lock (_gate) { _snapshotCount = map.Count; }
+            ConfigIO.WriteAtomicReplace(SnapshotPath(mode), JsonSerializer.Serialize(map, ConfigIO.CamelCase));
             return true;
         }
         catch (Exception ex)
         {
             // 快照落盘失败不该让整次同步变成 500：价格本身已经拿到，照常应用
-            logger.Warning(ServerInfo.LogTag + "FleaLive snapshot write failed (prices will still be applied): " + ex.Message, null);
+            logger.Warning(ServerInfo.LogTag + $"FleaLive {mode} snapshot write failed (prices will still be applied): " + ex.Message, null);
             return false;
         }
     }

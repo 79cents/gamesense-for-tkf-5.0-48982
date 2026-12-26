@@ -5,6 +5,7 @@
 //   3. 建窗推迟到第一个 Update —— Plugin.Load() 时 TMP_Settings 还没初始化，
 //      这时 CreateFontAsset 会失败，字体全空
 using UnityEngine;
+using Stopwatch = System.Diagnostics.Stopwatch;
 
 namespace Gamesense.UI
 {
@@ -139,6 +140,10 @@ namespace Gamesense.UI
         }
     }
 
+    // 帧末统一收口要排在所有游戏相机/倍镜更新器之后：EFT 的 OpticCameraUpdaterRs.LateUpdate
+    // 会更新光学相机位姿/FOV，若驱动先跑，开镜过渡与切倍率时 ESP 会拿到上一帧矩阵，
+    // 表现为开镜那几帧框/骨骼整体跳一下或错位。
+    [DefaultExecutionOrder(20000)]
     public class GsDriver : MonoBehaviour
     {
         static bool MenuKeyDown()
@@ -155,6 +160,13 @@ namespace Gamesense.UI
 
         void Update()
         {
+            GsPerf.BeginUpdate();
+            UpdateCore();
+            GsPerf.EndUpdate();
+        }
+
+        void UpdateCore()
+        {
             if (!GsBootstrap.Ready)
             {
                 // 建窗失败就彻底停手，不再每帧重试
@@ -164,13 +176,19 @@ namespace Gamesense.UI
 
             // 实体快照每 0.1 秒自己节流，这里每帧调一下就行。
             // 放在启动动画检查之前：动画期间也得扫，否则动画一结束 ESP 会空一帧。
+            long pt0 = Stopwatch.GetTimestamp();
             GsWorld.Tick(Time.unscaledTime);
+            GsPerf.Mark(GsPerf.SlotWorld, pt0);
 
             // 地图自己 0.25 秒认一次图，换图时才重载底图纹理。
+            pt0 = Stopwatch.GetTimestamp();
             GsMap.Tick(Time.unscaledTime);
+            GsPerf.Mark(GsPerf.SlotMapTick, pt0);
 
             // 感知：触发键/自动扫描/景深脉冲（用 unscaled 时间，暂停界面里也维持）
+            pt0 = Stopwatch.GetTimestamp();
             GsSense.Tick(Time.unscaledDeltaTime);
+            GsPerf.Mark(GsPerf.SlotSenseTick, pt0);
 
             // 连锁开抽屉：自动搜索链（面板没开时空转）
             GsCabinet.Tick(Time.unscaledDeltaTime);
@@ -187,14 +205,18 @@ namespace Gamesense.UI
             GsSearchEnh.Tick(Time.unscaledDeltaTime);
             GsItemTint.Tick(Time.unscaledDeltaTime);
             GsAmmoHud.Tick(Time.unscaledDeltaTime);
+            pt0 = Stopwatch.GetTimestamp();
             GsChams.Tick(Time.unscaledDeltaTime);
+            GsPerf.Mark(GsPerf.SlotChams, pt0);
             GsEnv.Tick(Time.unscaledDeltaTime);
             GsRaidValue.Tick(Time.unscaledDeltaTime);
             GsQuickDeposit.Tick(Time.unscaledDeltaTime);
             GsHideout.Tick(Time.unscaledDeltaTime);
 
             // JS 加载器：每帧派发 onTick（单脚本异常/超时只停用它自己，不拖累这一帧）
+            pt0 = Stopwatch.GetTimestamp();
             GsScriptManager.Tick(Time.unscaledDeltaTime);
+            GsPerf.Mark(GsPerf.SlotScript, pt0);
 
             // 启动动画期间不响应呼出键和 Esc：窗口这时候是关着的，
             // 让它中途弹出来会和动画的淡出叠在一起。
@@ -236,6 +258,13 @@ namespace Gamesense.UI
 
         void LateUpdate()
         {
+            GsPerf.BeginLate();
+            try { LateUpdateCore(); }
+            finally { GsPerf.EndLate(); }
+        }
+
+        void LateUpdateCore()
+        {
             // EFT 的 CursorController 每帧都会把光标锁回准星。只在开窗那一刻设一次会被它盖掉，
             // 表现就是菜单弹出来了、鼠标却拖不动点不着。所以在帧末持续压住，直到窗口关闭。
             if (!GsBootstrap.Ready) return;
@@ -244,18 +273,20 @@ namespace Gamesense.UI
             GsVisual.LateTick();
             GsEnv.LateTick();
 
-            // 手雷预警标记（屏幕投影）与自己的手雷抛物线（世界空间渲染件）跟着帧末相机走
-
-            // 暴力同样是帧末写 MovementContext：普通模式一帧瞬拉；静默模式只改 GsSilent 的子弹方向不动视角。
-
-            // 自瞄的视角写入必须压在帧末：MovementContext 自己的更新跑在 Update 段，
-            // 在 Update 里写会被它随后重算掉，表现就是"平滑拉到 0 还是要划过去"。
-
             // ESP 跟着帧末走：这一帧的相机矩阵已经算完，画出来的框不会慢一帧。
             // 菜单开不开都画，只是菜单 sortingOrder 更高会把它压住。
+            long pt0 = Stopwatch.GetTimestamp();
             GsEsp.Draw();
+            GsPerf.Mark(GsPerf.SlotEsp, pt0);
+
+            pt0 = Stopwatch.GetTimestamp();
             GsSense.Draw();
+            GsPerf.Mark(GsPerf.SlotSenseDraw, pt0);
+
+            pt0 = Stopwatch.GetTimestamp();
             GsMap.Draw();
+            GsPerf.Mark(GsPerf.SlotMapDraw, pt0);
+
             GsScriptManager.LateDraw();
 
             var w = GsWindow.Instance;
@@ -283,6 +314,7 @@ namespace Gamesense.UI
         {
             // 插件被卸载/重载时把客户端时间、天气、环境光、后处理全部还原
             try { GsEnv.ResetAll(); } catch { }
+            try { GsSkeletonWorld.Shutdown(); } catch { }
             try { GsScriptManager.Shutdown(); } catch { }
         }
     }

@@ -41,7 +41,7 @@ namespace Gamesense.UI
         // ---------- 实时 3D 覆盖层元件（一次创建，逐帧更新位置） ----------
         Image _fill;
         Image[] _b2 = new Image[4], _bc = new Image[8], _b3 = new Image[12], _bo = new Image[4];
-        Image[] _skel = new Image[16];
+        Image[] _skel = new Image[18];
         Image[] _skelDot = new Image[9];
         Image[] _headRing = new Image[12];
         Image _hpBg, _hpFill, _ammoBg, _ammoFill;
@@ -82,11 +82,12 @@ namespace Gamesense.UI
         static readonly string[] GroupTitleEn = { "Main", "Model", "Extra" };
         const int GroupCount = 3;
 
-        // 3D 骨骼连线表（关节索引：0 HeadTop 1 Head 2 Neck 3 Spine3 4 Spine1 5 Pelvis
+        // 3D 骨骼连线表（20 关节，18 段，含左右肩 18/19：
+        //   0 HeadTop 1 Head 2 Neck 3 Spine3 4 Spine1 5 Pelvis
         //   6 LUpperArm 7 LForearm 8 LPalm 9 RUpperArm 10 RForearm 11 RPalm
-        //   12 LThigh 13 LShin 14 LFoot 15 RThigh 16 RShin 17 RFoot）
-        static readonly int[] SkelSegA = { 1, 2, 3, 4, 3, 6, 7, 3, 9, 10, 5, 12, 13, 5, 15, 16 };
-        static readonly int[] SkelSegB = { 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17 };
+        //   12 LThigh 13 LShin 14 LFoot 15 RThigh 16 RShin 17 RFoot 18 LShoulder 19 RShoulder）
+        static readonly int[] SkelSegA = { 1, 2, 3, 4, 3, 18, 6, 7, 3, 19, 9, 10, 5, 12, 13, 5, 15, 16 };
+        static readonly int[] SkelSegB = { 2, 3, 4, 5, 18, 6, 7, 8, 19, 9, 10, 11, 12, 13, 14, 15, 16, 17 };
         static readonly int[] SkelDotIdx = { 1, 3, 5, 7, 10, 13, 16, 8, 11 };
         Transform[] _joints;
 
@@ -96,9 +97,10 @@ namespace Gamesense.UI
             public bool pEsp, boxOn, factionCol, fill, outline, visibleOnly;
             public bool nameOn, roleOn, distOn, hpOn, hpNumOn, skelOn, headOn, weaponOn, ammoBarOn, armorOn, helmetOn;
             public bool eChams, chNoOccl, chShowVis, chShowHid;
-            public float fillOpacity, thick, font, chBright, chFill, chOutline, chPulse;
+            public bool skelVisCustom;
+            public float fillOpacity, thick, skelThick, font, chBright, chFill, chOutline, chPulse;
             public int boxStyle, chStyle;
-            public Color boxCol, occlCol, chVis, chHid;
+            public Color boxCol, occlCol, chVis, chHid, skelVis, skelHid;
         }
 
         Snap _s = new Snap();
@@ -153,6 +155,8 @@ namespace Gamesense.UI
             s.hpNumOn = CfgB("pHealthNum", true);
             s.skelOn = CfgB("pSkeleton", true);
             s.headOn = CfgB("eHead", true);
+            s.skelThick = Mathf.Clamp(CfgF("skelThick", 1.6f), 1f, 5f);
+            s.skelVisCustom = CfgB("skelVisCustom", true);
             s.font = Mathf.Clamp(CfgF("eFontSize", 12f), 8f, 20f);
             s.armorOn = CfgB("eArmor", true);
             s.helmetOn = CfgB("eHelmet", true);
@@ -171,6 +175,8 @@ namespace Gamesense.UI
             s.occlCol = ParseHex(CfgCol("pOcclColor", "#A78BFA"), new Color(0.65f, 0.55f, 0.98f, 1f));
             s.chVis = ParseHex(CfgCol("chVisColor", "#4DA3FF"), new Color(0.30f, 0.64f, 1f, 1f));
             s.chHid = ParseHex(CfgCol("chHidColor", "#B14DFF"), new Color(0.69f, 0.30f, 1f, 1f));
+            s.skelVis = ParseHex(CfgCol("skelVisColor", "#4DA3FF"), new Color(0.30f, 0.64f, 1f, 1f));
+            s.skelHid = ParseHex(CfgCol("skelHidColor", "#B14DFF"), new Color(0.69f, 0.30f, 1f, 1f));
             return s;
         }
 
@@ -194,7 +200,11 @@ namespace Gamesense.UI
               .Append(ColorUtility.ToHtmlStringRGBA(s.boxCol))
               .Append(ColorUtility.ToHtmlStringRGBA(s.occlCol))
               .Append(ColorUtility.ToHtmlStringRGBA(s.chVis))
-              .Append(ColorUtility.ToHtmlStringRGBA(s.chHid));
+              .Append(ColorUtility.ToHtmlStringRGBA(s.chHid))
+              .Append(((int)(s.skelThick * 10f)).ToString(CultureInfo.InvariantCulture))
+              .Append(s.skelVisCustom ? '1' : '0')
+              .Append(ColorUtility.ToHtmlStringRGBA(s.skelVis))
+              .Append(ColorUtility.ToHtmlStringRGBA(s.skelHid));
             return sb.ToString();
         }
 
@@ -534,12 +544,7 @@ namespace Gamesense.UI
             _ovGear = GsUI.Txt(_ov, "gear", 0f, 0f, 40f, 30f, "", 9.5f, Color.white, TextAlignmentOptions.Left);
             Shadow(_ovName); Shadow(_ovSub); Shadow(_ovHp); Shadow(_ovGear);
 
-            _joints = new Transform[]
-            {
-                null, null, null, null, null, null,
-                null, null, null, null, null, null,
-                null, null, null, null, null, null,
-            };
+            _joints = new Transform[20];
         }
 
         void BuildFoot()
@@ -811,10 +816,12 @@ namespace Gamesense.UI
             _joints[9] = _stage3D.RUpperArm; _joints[10] = _stage3D.RForearm; _joints[11] = _stage3D.RPalm;
             _joints[12] = _stage3D.LThigh; _joints[13] = _stage3D.LShin; _joints[14] = _stage3D.LFoot;
             _joints[15] = _stage3D.RThigh; _joints[16] = _stage3D.RShin; _joints[17] = _stage3D.RFoot;
+            _joints[18] = _stage3D.LShoulder ?? _stage3D.LUpperArm ?? _stage3D.Spine3;
+            _joints[19] = _stage3D.RShoulder ?? _stage3D.RUpperArm ?? _stage3D.Spine3;
 
             var proj = _projBuf;
             float minX = 9999f, minY = 9999f, maxX = -9999f, maxY = -9999f;
-            for (int i = 0; i < 18; i++)
+            for (int i = 0; i < 20; i++)
             {
                 Vector2 p;
                 if (_joints[i] != null && _stage3D.Project(_joints[i], out p))
@@ -837,8 +844,9 @@ namespace Gamesense.UI
 
             Color baseCol = s.factionCol ? ScavColor : s.boxCol;
             Color boxCol = baseCol;
-            Color hidCol = s.visibleOnly ? baseCol : ((s.eChams && s.chShowHid) ? s.chHid : s.occlCol);
-            Color visCol = (s.eChams && s.chShowVis) ? s.chVis : baseCol;
+            // 骨骼与头圈使用独立配色；关闭“可见色自定义”时可见部分回退为不可见色
+            Color hidCol = s.skelHid;
+            Color visCol = s.skelVisCustom ? s.skelVis : s.skelHid;
             float thick = Mathf.Max(1.1f, s.thick);
 
             // ---- 方框填充 ----
@@ -908,11 +916,11 @@ namespace Gamesense.UI
                 }
             }
 
-            // ---- 骨骼 ----
+            // ---- 骨骼（20 关节 / 18 段，含左右肩；粗细独立于方框） ----
             if (s.skelOn)
             {
-                float st = Mathf.Max(1.15f, thick * 0.92f);
-                for (int i = 0; i < 16; i++)
+                float st = Mathf.Max(1.15f, s.skelThick);
+                for (int i = 0; i < SkelSegA.Length; i++)
                 {
                     int ia = SkelSegA[i], ib = SkelSegB[i];
                     Vector2 pa = proj[ia], pb = proj[ib];
@@ -1061,7 +1069,7 @@ namespace Gamesense.UI
             else Show(_ovGear, false);
         }
 
-        readonly Vector2[] _projBuf = new Vector2[18];
+        readonly Vector2[] _projBuf = new Vector2[20];
 
         static void Shadow(TextMeshProUGUI tx)
         {

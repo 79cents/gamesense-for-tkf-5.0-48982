@@ -21,7 +21,7 @@ namespace Gamesense
     {
         public const string Guid = "com.gamesense.tarkov";
         public const string Author = "79c1nt";
-        public const string Version = "0.5.0";
+        public const string Version = "0.5.1";
 
         public static ManualLogSource LogSource;
 
@@ -145,6 +145,12 @@ namespace Gamesense
 
             // 启动即预加载模型/后处理 Shader bundle，进战局无需等待
             try { Gamesense.UI.GsChams.Init(); } catch { }
+
+            // 倍镜 ESP：捕获 ScopeOverlayRenderer 实例以读取游戏生成的镜片遮罩
+            try { Gamesense.UI.GsScopeMask.Install(_harmony); } catch { }
+
+            // 地图空投落地监听
+            try { Gamesense.UI.GsMap.Install(_harmony); } catch { }
 
             // 搜索增强：尸体自动搜索 + 搜索时右键菜单
             try { Gamesense.UI.GsSearchEnh.Install(_harmony); }

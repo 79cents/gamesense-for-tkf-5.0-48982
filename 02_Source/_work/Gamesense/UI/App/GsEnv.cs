@@ -60,6 +60,11 @@ namespace Gamesense.UI
         static bool StaticOn { get { try { return GsVars.B("vLightOn", false); } catch { return false; } } }
         static float StaticStr { get { try { return Mathf.Clamp(GsVars.F("vLightPow", 60f) / 100f, 0f, 1f); } catch { return 0.6f; } } }
 
+        // 更明亮的室内（BrighterInteriors）：缩放室内假阴影（StencilShadow.Ambient）的不透明度
+        static bool IndoorOn { get { try { return GsVars.B("vIndoorOn", false); } catch { return false; } } }
+        static float IndoorStr { get { try { return Mathf.Clamp(GsVars.F("vIndoor", 75f) / 100f, 0f, 1f); } catch { return 0.75f; } } }
+        static float IndoorFactor { get { return IndoorOn ? IndoorStr : 1f; } }
+
         static Color ParseCol(string key, string defHex)
         {
             try
@@ -85,7 +90,7 @@ namespace Gamesense.UI
         static Camera _cam;
         static bool _inRaid;
         static float _nextLog;
-        static bool _logTimeErr, _logPostErr, _logPatchErr;
+        static bool _logTimeErr, _logPostErr, _logPatchErr, _logIndoorErr;
 
         static void LogWarnOnce(ref bool flag, string msg)
         {
@@ -159,10 +164,125 @@ namespace Gamesense.UI
                 }
             }
             catch (Exception e) { LogWarnOnce(ref _logPatchErr, "雾效补丁失败 " + e.Message); }
+            try
+            {
+                var mAdd = AccessTools.Method(typeof(global::AmbientLight), "AddStencilShadow");
+                var postAdd = typeof(GsEnv).GetMethod(nameof(IndoorAddPostfix), BindingFlags.Static | BindingFlags.NonPublic);
+                if (mAdd != null && postAdd != null)
+                {
+                    harmony.Patch(mAdd, postfix: new HarmonyMethod(postAdd));
+                    Debug.Log("[Gamesense] 视觉环境：AmbientLight.AddStencilShadow 补丁已挂（更明亮的室内）");
+                }
+                else
+                {
+                    LogWarnOnce(ref _logPatchErr, "未找到 AmbientLight.AddStencilShadow，室内阴影功能不可用");
+                }
+            }
+            catch (Exception e) { LogWarnOnce(ref _logPatchErr, "室内阴影添加补丁失败 " + e.Message); }
+            try
+            {
+                var mRemove = AccessTools.Method(typeof(global::AmbientLight), "RemoveStencilShadow");
+                var postRemove = typeof(GsEnv).GetMethod(nameof(IndoorRemovePostfix), BindingFlags.Static | BindingFlags.NonPublic);
+                if (mRemove != null && postRemove != null)
+                {
+                    harmony.Patch(mRemove, postfix: new HarmonyMethod(postRemove));
+                    Debug.Log("[Gamesense] 视觉环境：AmbientLight.RemoveStencilShadow 补丁已挂（更明亮的室内）");
+                }
+                else
+                {
+                    LogWarnOnce(ref _logPatchErr, "未找到 AmbientLight.RemoveStencilShadow，室内阴影功能不可用");
+                }
+            }
+            catch (Exception e) { LogWarnOnce(ref _logPatchErr, "室内阴影移除补丁失败 " + e.Message); }
         }
 
         static bool _patched;
         static float _nextTodEnforce;
+
+        // ---- 更明亮的室内（BrighterInteriors 移植）：跟踪 StencilShadow 原始 Ambient ----
+        static readonly Dictionary<global::StencilShadow, Color> _indoorOrig = new Dictionary<global::StencilShadow, Color>();
+        static float _indoorLastFactor = -1f;
+
+        // 原 mod 是 shadow.Ambient *= ShadowOpacity，RGBA 四个通道都要一起缩放
+        static Color ScaleShadowColor(Color c, float m)
+        {
+            return new Color(c.r * m, c.g * m, c.b * m, c.a * m);
+        }
+
+        static void IndoorAddPostfix(global::StencilShadow shadow)
+        {
+            try
+            {
+                if (shadow == null) return;
+                Color orig;
+                if (!_indoorOrig.TryGetValue(shadow, out orig))
+                {
+                    orig = shadow.Ambient;
+                    _indoorOrig[shadow] = orig;
+                }
+                if (_inRaid)
+                {
+                    float factor = IndoorFactor;
+                    if (factor < 0.9995f) shadow.Ambient = ScaleShadowColor(orig, factor);
+                }
+            }
+            catch (Exception e) { LogWarnOnce(ref _logIndoorErr, "记录室内阴影失败 " + e.Message); }
+        }
+
+        static void IndoorRemovePostfix(global::StencilShadow shadow)
+        {
+            try
+            {
+                if (shadow == null) return;
+                Color orig;
+                if (_indoorOrig.TryGetValue(shadow, out orig))
+                {
+                    try { shadow.Ambient = orig; } catch { }
+                    _indoorOrig.Remove(shadow);
+                }
+            }
+            catch (Exception e) { LogWarnOnce(ref _logIndoorErr, "还原室内阴影失败 " + e.Message); }
+        }
+
+        static void ApplyIndoor()
+        {
+            float factor = IndoorFactor;
+            if (Mathf.Abs(factor - _indoorLastFactor) < 0.0005f) return;
+            _indoorLastFactor = factor;
+            if (_indoorOrig.Count == 0) return;
+            try
+            {
+                foreach (var kv in _indoorOrig)
+                {
+                    try
+                    {
+                        var sh = kv.Key;
+                        if (sh != null) sh.Ambient = ScaleShadowColor(kv.Value, factor);
+                    }
+                    catch { }
+                }
+            }
+            catch (Exception e) { LogWarnOnce(ref _logIndoorErr, "应用室内阴影失败 " + e.Message); }
+        }
+
+        static void RestoreIndoor()
+        {
+            try
+            {
+                foreach (var kv in _indoorOrig)
+                {
+                    try
+                    {
+                        var sh = kv.Key;
+                        if (sh != null) sh.Ambient = kv.Value;
+                    }
+                    catch { }
+                }
+            }
+            catch { }
+            _indoorOrig.Clear();
+            _indoorLastFactor = -1f;
+        }
 
         static void TodFixedPostfix()
         {
@@ -250,6 +370,7 @@ namespace Gamesense.UI
             ApplyTime();
             ApplyWeather();
             ApplyWorld();
+            ApplyIndoor();
             ApplyPostFx();
         }
 
@@ -260,6 +381,7 @@ namespace Gamesense.UI
             RestoreWeather();
             RestoreAmbient();
             RestoreSkyBright();
+            RestoreIndoor();
             DisablePostFx();
             _cam = null;
             _wc = null;

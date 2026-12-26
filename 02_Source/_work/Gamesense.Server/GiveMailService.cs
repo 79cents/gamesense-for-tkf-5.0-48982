@@ -27,7 +27,8 @@ public sealed class GiveMailService(
     SaveServer saveServer,
     PresetHelper presetHelper,
     LocaleService localeService,
-    ICloner cloner)
+    ICloner cloner,
+    TarcoinStoreService tarcoinStoreService)
 {
     private const string SenderIdRaw = "47616d6573656e7365000001";
     private static readonly MongoId SenderId = new(SenderIdRaw);
@@ -116,6 +117,11 @@ public sealed class GiveMailService(
 
             int count = Math.Clamp(req.Count ?? 1, 1, MaxCount);
             displayName = LocalizedItemName(tpl, lang);
+
+            // 塔币是通行证/扩展包商城货币，不能带进战局；给予时直接充入账户余额，不再发实体物品邮件。
+            if (tpl == ItemTpl.MONEY_TARCOIN)
+                return await CreditTarCoinsAsync(sessionId, count, displayName, lang, ct);
+
             totalCount = count;
 
             var preset = presetHelper.GetDefaultPreset(tpl);
@@ -175,6 +181,63 @@ public sealed class GiveMailService(
         {
             _inflight.TryRemove(key, out _);
         }
+    }
+
+    private async Task<BasicResponse> CreditTarCoinsAsync(MongoId sessionId, int amount, string displayName, string? lang, CancellationToken ct)
+    {
+        int before = 0;
+        try { before = tarcoinStoreService.GetBalance(sessionId); } catch { }
+
+        bool credited = false;
+        try
+        {
+            await tarcoinStoreService.CreditAsync(sessionId, amount);
+            credited = tarcoinStoreService.GetBalance(sessionId) >= before + amount;
+        }
+        catch (Exception ex)
+        {
+            logger.Warning(ServerInfo.LogTag + $"TarCoin credit notify failed: {ex.Message}", null);
+        }
+
+        // 通知通道异常时兜底直接改存档字段，确保余额一定到账
+        if (!credited)
+        {
+            try
+            {
+                var pmc = saveServer.GetProfile(sessionId)?.CharacterData?.PmcData;
+                if (pmc != null)
+                {
+                    pmc.TarCoinBalance = before + amount;
+                    credited = true;
+                }
+            }
+            catch (Exception ex)
+            {
+                logger.Error(ServerInfo.LogTag + $"TarCoin balance fallback failed: {ex.GetType().Name}: {ex.Message}", null);
+            }
+        }
+        if (!credited)
+            return Fail(lang, "塔币入账失败。", "Failed to credit TarCoin balance.");
+
+        try { await saveServer.SaveProfileAsync(sessionId, ct); }
+        catch (Exception ex)
+        {
+            logger.Warning(ServerInfo.LogTag + $"TarCoin profile save failed: {ex.Message}", null);
+        }
+
+        int balance = before + amount;
+        try { balance = Math.Max(balance, tarcoinStoreService.GetBalance(sessionId)); } catch { }
+        logger.Info(ServerInfo.LogTag + $"TarCoin credited to {sessionId}: +{amount}, balance={balance}", null);
+        return new BasicResponse
+        {
+            Ok = true,
+            Message = LocText(lang,
+                $"已将 {amount} 个塔币直接存入账户余额（当前余额 {balance}）。",
+                $"Credited {amount} TarCoin directly to your account balance (current balance {balance})."),
+            Name = displayName,
+            Count = amount,
+            Applied = amount
+        };
     }
 
     private async Task<BasicResponse> GivePresetAsync(GiveRequest req, SptProfile profile, MongoId sessionId, string? lang, bool fir, string kind, CancellationToken ct)

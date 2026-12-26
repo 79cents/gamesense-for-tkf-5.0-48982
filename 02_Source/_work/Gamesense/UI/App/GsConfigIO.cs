@@ -594,6 +594,8 @@ namespace Gamesense.UI
                 bool aimRemap = false;
                 bool legitRemap = false;
                 bool combatRemap = false;
+                bool raidValueRemap = false;
+                bool stable050Remap = false;
                 int vers = 1;
                 int miscPi = -1, cabPi = -1, cabBi = -1, cabCi = -1, cabKi = -1;
                 int visPi = -1;
@@ -616,9 +618,61 @@ namespace Gamesense.UI
                         var cur = Fingerprint();
                         if (!string.IsNullOrEmpty(v0) && v0 != cur)
                         {
+                            // 1fd900cd -> 当前：正式版 0.5.0 结构（独立视觉/世界/藏身处页）并入世界页与杂项子页，
+// 页面/卡片索引全部重排；按旧五级坐标显式映射，避免正式版升级后旧配置被整份拒绝。
+                            if (v0 == "1fd900cd" && cur != v0)
+                            {
+                                stable050Remap = true;
+                                Debug.Log("[Gamesense] 配置来自上一版结构（" + v0 + " -> " + cur + "），已按旧索引映射载入（正式版 0.5.0 布局重排）");
+                            }
+                            // 71825e66 -> 当前：ESP·模型透视卡片末尾追加骨骼独立配色与粗细隐藏行
+                            // （skelVisCustom / skelVisColor / skelHidColor / skelThick），并把 pSkeleton 改为可见行；
+                            // 原有行索引不变，旧配置直接按原坐标载入，新行取默认值。
+                            else if (v0 == "71825e66" && cur != v0)
+                            {
+                                Debug.Log("[Gamesense] 配置来自上一版结构（" + v0 + " -> " + cur + "），新增骨骼设置行在卡片末尾，按原坐标直接载入");
+                            }
+                            // bc9690fd -> 当前：战斗·暴力主功能卡片末尾追加「射击距离」滑条（rgDist），
+                            // 原有行索引不变，旧配置直接按原坐标载入，新行取默认 250m。
+                            else if (v0 == "bc9690fd" && cur != v0)
+                            {
+                                Debug.Log("[Gamesense] 配置来自上一版结构（" + v0 + " -> " + cur + "），新增暴力射击距离行在卡片末尾，按原坐标直接载入");
+                            }
+                            // 059ccb1a -> 当前：环境调节卡片末尾追加「更明亮的室内」开关与隐藏滑条（vIndoorOn / vIndoor），
+                            // 原有行索引不变，旧配置直接按原坐标载入，新行取默认值（关闭 / 75%）。
+                            else if (v0 == "059ccb1a" && cur != v0)
+                            {
+                                Debug.Log("[Gamesense] 配置来自上一版结构（" + v0 + " -> " + cur + "），新增更明亮的室内行在环境卡片末尾，按原坐标直接载入");
+                            }
+                            // 82998a75 -> 当前：ESP·物资卡片末尾追加「仅可见」隐藏开关（lLootVisibleOnly），
+                            // 原有行索引不变，旧配置直接按原坐标载入，新行取默认值（关闭）。
+                            else if (v0 == "82998a75" && cur != v0)
+                            {
+                                Debug.Log("[Gamesense] 配置来自上一版结构（" + v0 + " -> " + cur + "），新增物资仅可见行在卡片末尾，按原坐标直接载入");
+                            }
+                            // 7753c072 / 5739144c -> 当前：战局收益从杂项·仓库管理移到世界·视觉左列（帧率下方），
+                            // 同时帧率卡从视觉 block col1 整理到 col0 末尾；藏身处沿用上一版已并入杂项的布局（旧 page 6 行自动跳过）。
+                            // 这里用旧指纹做精确坐标重映射：rvOn/rvPos、fps*、修理增强三组值不丢且不会错位。
+                            else if ((v0 == "7753c072" || v0 == "5739144c") && cur != v0)
+                            {
+                                raidValueRemap = true;
+                                Debug.Log("[Gamesense] 配置来自上一版结构（" + v0 + " -> " + cur + "），战局收益移到世界·视觉，按旧坐标映射载入");
+                            }
+                            // 3eaa34ae / 8ad1ef1e -> 当前：藏身处·核心的两行从开关改成椭圆按钮点击单次触发（RowKind.Act），
+                            // 行坐标/数量不变；旧配置里这两行的开关值忽略，其余配置正常载入。
+                            else if ((v0 == "3eaa34ae" || v0 == "8ad1ef1e") && cur != v0)
+                            {
+                                Debug.Log("[Gamesense] 配置来自上一版结构（" + v0 + " -> " + cur + "），藏身处核心改为按钮点击单次触发，按原坐标直接载入");
+                            }
+                            // 58032b73 -> 当前：schemas 末尾追加「藏身处」页面（page index 6），
+                            // 原有页面/卡片/行索引全部不变，旧配置直接按原坐标载入，新页取默认值。
+                            else if (v0 == "58032b73" && cur != v0)
+                            {
+                                Debug.Log("[Gamesense] 配置来自上一版结构（" + v0 + " -> " + cur + "），新增藏身处页面在 pages 末尾，按原索引直接载入");
+                            }
                             // 2736a54f -> 当前：战斗页拆成「杂项 / 自瞄」两个子页，原来的「战斗 · 自瞄」卡片
                             // 从 0.0.1.6 拆到 自瞄子页：前 8 行 -> 0.1.0.0，后 5 行 -> 0.1.1.0。
-                            if (v0 == "2736a54f" && cur != v0)
+                            else if (v0 == "2736a54f" && cur != v0)
                             {
                                 aimRemap = true;
                                 legitRemap = true;
@@ -690,12 +744,6 @@ namespace Gamesense.UI
                                 mergeWorldRemap = true;
                                 Debug.Log("[Gamesense] 配置来自上一版结构（" + v0 + " -> " + cur + "），已按旧索引映射载入（视觉并入世界）");
                             }
-                            // 7246d19c -> 当前：pages 末尾追加「藏身处」页面（page index 6），
-                            // 原有页面/卡片/行索引全部不变，旧配置按原坐标直接载入，新页取默认值。
-                            else if (v0 == "7246d19c" && cur != v0)
-                            {
-                                Debug.Log("[Gamesense] 配置来自上一版结构（" + v0 + " -> " + cur + "），新增藏身处页面在 pages 末尾，按原索引直接载入");
-                            }
                             // 连锁开抽屉卡片从 杂项→搜索 移到 战斗→杂项：
                             //   · 战斗主杂项列末尾追加卡片，原有卡片/行索引不变；
                             //   · 杂项页删掉空的「搜索」子页，后面的 flea/trader/manage 块索引整体前移 1。
@@ -725,6 +773,9 @@ namespace Gamesense.UI
                     else if (k0 == "accent") GsSettings.ApplyAccentHex(v0);
                 }
 
+                // 快捷键和 schema 坐标无关，校验通过后直接恢复进 GsKeybinds.Binds
+                LoadKeybinds(lines);
+
                 int applied = 0, skipped = 0;
                 for (int i = 0; i < lines.Length; i++)
                 {
@@ -744,6 +795,8 @@ namespace Gamesense.UI
                     if (combatRemap) key = RemapCombatMiscKey(key);
                     if (aimRemap) key = RemapAimTabKey(key);
                     if (legitRemap) key = RemapLegitAimKey(s, key);
+                    if (raidValueRemap) key = RemapRaidValueKey(key);
+                    if (stable050Remap) key = RemapStable050Key(key);
                     var r = Find(s, key);
                     if (r == null) { skipped++; continue; }
                     if (Decode(r, val))
@@ -755,7 +808,6 @@ namespace Gamesense.UI
                     else skipped++;
                 }
                 Debug.Log("[Gamesense] 已载入 " + applied + " 项" + (skipped > 0 ? "（跳过 " + skipped + " 项）" : "") + " <- " + p);
-                LoadKeybinds(lines);
                 return applied;
             }
             catch (Exception e)
@@ -958,6 +1010,81 @@ namespace Gamesense.UI
             }
             if (pi > worldPi + 1)                             // 旧杂项在 world 之后，合并后前移 1 页
                 return (pi - 1) + "." + bi + "." + ci + "." + ki + "." + ri;
+            return key;
+        }
+
+        /// <summary>7753c072 / 5739144c 旧坐标 → 战局收益移入世界·视觉后的坐标。</summary>
+        static string RemapRaidValueKey(string key)
+        {
+            // 战局收益：杂项·仓库管理 col0 card0 → 世界·视觉 col0 card3（帧率卡下方）
+            if (key.StartsWith("5.3.0.0.", StringComparison.Ordinal))
+                return "4.0.0.3." + key.Substring(8);
+            // 修理增强：原仓库管理 col0 card1 前移到 col0 card0
+            if (key.StartsWith("5.3.0.1.", StringComparison.Ordinal))
+                return "5.3.0.0." + key.Substring(8);
+            // 帧率显示：原视觉 col1 card1 整理到 col0 card2（战局收益上方）
+            if (key.StartsWith("4.0.1.1.", StringComparison.Ordinal))
+                return "4.0.0.2." + key.Substring(8);
+            return key;
+        }
+
+        /// <summary>正式版 0.5.0（1fd900cd）旧坐标 → 当前正式版布局坐标。</summary>
+        static string RemapStable050Key(string key)
+        {
+            var parts = key.Split('.');
+            if (parts.Length != 5) return key;
+            int pi, bi, ci, ki, ri;
+            if (!int.TryParse(parts[0], NumberStyles.None, Inv, out pi)
+                || !int.TryParse(parts[1], NumberStyles.None, Inv, out bi)
+                || !int.TryParse(parts[2], NumberStyles.None, Inv, out ci)
+                || !int.TryParse(parts[3], NumberStyles.None, Inv, out ki)
+                || !int.TryParse(parts[4], NumberStyles.None, Inv, out ri))
+                return key;
+
+            // 旧 0=地图 / 1=感知 / 2=ESP；新 0=ESP / 1=地图 / 2=感知
+            if (pi == 0) return "1." + bi + "." + ci + "." + ki + "." + ri;
+            if (pi == 1) return "2." + bi + "." + ci + "." + ki + "." + ri;
+            if (pi == 2) return "0." + bi + "." + ci + "." + ki + "." + ri;
+
+            // 旧 3=视觉页：合并进新 3=世界页（视觉子页 + 世界设置子页）
+            if (pi == 3)
+            {
+                if (bi == 0 && ci == 0 && ki == 0) return "3.0.0.0." + ri;   // FOV
+                if (bi == 0 && ci == 0 && ki == 1) return "3.0.0.1." + ri;   // 弹药 HUD
+                if (bi == 0 && ci == 1 && ki == 0) return "3.0.1.0." + ri;   // 环境调节
+                if (bi == 0 && ci == 1 && ki == 1) return "3.0.0.2." + ri;   // 帧率
+                if (bi == 0 && ci == 1 && ki == 2) return "3.1.1.0." + ri;   // 物品背景 → 世界设置
+                return key;
+            }
+
+            // 旧 4=世界页（空投/迫击炮/火车）→ 新世界设置 wOther（行序不变）
+            if (pi == 4 && bi == 0 && ci == 0 && ki == 0)
+                return "3.1.0.0." + ri;
+
+            // 旧 5=杂项页（存档/搜索/跳蚤/给予/商人/仓库管理）
+            if (pi == 5)
+            {
+                if (bi == 0 && ci == 0 && ki == 0) return "4.0.0.0." + ri;   // 技能
+                if (bi == 1) return "4.1." + ci + "." + ki + "." + ri;       // 搜索子页（卡片结构不变）
+                if (bi == 2) return "4.2.0.0." + ri;                         // 跳蚤
+                if (bi == 3) return "4.0.1.0." + ri;                         // 给予 → 存档子页 cardGiveMail
+                if (bi == 4) return "4.3.0.0." + ri;                         // 商人
+                if (bi == 5)
+                {
+                    if (ci == 0 && ki == 0) return "3.0.0.3." + ri;          // 战局收益 → 世界·视觉
+                    if (ci == 0 && ki == 1) return "4.4.0.0." + ri;          // 修理增强
+                    if (ci == 1 && ki == 0) return "4.4.1.0." + ri;          // 快速归仓
+                }
+                return key;
+            }
+
+            // 旧 6=藏身处独立页 → 新杂项·藏身处子页
+            if (pi == 6)
+            {
+                if (bi == 0 && ci == 0 && ki == 0) return "4.5.0.0." + ri;   // 核心
+                if (bi == 0 && ci == 1 && ki == 0) return "4.5.1.0." + ri;   // 材料
+                return key;
+            }
             return key;
         }
 

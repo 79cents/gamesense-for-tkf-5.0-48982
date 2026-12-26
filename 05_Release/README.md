@@ -48,7 +48,7 @@ Gamesense-v<版本>-正式版\
 │   │   ├── images\                   感知的图标（60 个）
 │   │   ├── sounds\                   感知音效（2 个）
 │   │   ├── shaders\                  模型上色 / 视觉环境 Shader
-│   │   └── maps\                     地图底图（69 个，含各楼层 .raw 与 layers.txt）
+│   │   └── maps\                     地图底图（70 个，含各楼层 .raw、layers.txt、questpoints.txt）
 │   └── SPT_Runtime\user\mods\Gamesense\
 │       └── Gamesense.Server.dll      服务端（邮件给予 / 跳蚤行情）
 ├── 3-装完怎么用.txt
@@ -61,7 +61,7 @@ Gamesense-v<版本>-正式版\
 ## 运行时资源从哪来
 
 `_assets\`（**不入库**，约 195 MB）：`images\` 60 个、`Items.json`、`sounds\` 2 个、
-`maps\` 69 个。图标和物品清单由 `_mapbuild\build_sense_assets.py` 生成，
+`maps\` 70 个。图标和物品清单由 `_mapbuild\build_sense_assets.py` 生成，
 地图底图由 `_mapbuild` 那套 `raw.ps1` / `toraw.py` 从游戏数据重建。
 `_package.ps1` 直接从 `_assets\` 取，缺一个文件会直接报错停下，不会打出残缺的包。
 

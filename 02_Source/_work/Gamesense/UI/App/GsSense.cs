@@ -472,10 +472,14 @@ namespace Gamesense.UI
             return active;
         }
 
+        static readonly List<string> _lostTmp = new List<string>(32);
+        static readonly HashSet<string> _aliveIdSet = new HashSet<string>();
+
         static void TrackAlive(float now, GameWorld w)
         {
             if (now < _aliveScanNext) return;
             _aliveScanNext = now + 0.25f;
+            _aliveIdSet.Clear();
 
             // 记录当前存活玩家位置，并在下一轮发现消失时兜底补尸体点
             try
@@ -491,6 +495,7 @@ namespace Gamesense.UI
                         string id = null;
                         try { id = p.ProfileId; } catch { }
                         if (string.IsNullOrEmpty(id)) continue;
+                        _aliveIdSet.Add(id);
                         if (!_aliveSeen.ContainsKey(id))
                         {
                             if (!_dead.ContainsKey(id)) _aliveRef[id] = p;
@@ -499,28 +504,13 @@ namespace Gamesense.UI
                     }
                 }
 
-                var lost = new List<string>();
+                // 不再对每个已见玩家做 O(n²) 的 ProfileId 比对：存活 ID 已进 HashSet。
+                _lostTmp.Clear();
                 foreach (var kv in _aliveSeen)
+                    if (!_aliveIdSet.Contains(kv.Key)) _lostTmp.Add(kv.Key);
+                for (int i = 0; i < _lostTmp.Count; i++)
                 {
-                    string id = kv.Key;
-                    bool found = false;
-                    if (alive != null)
-                    {
-                        for (int i = 0; i < alive.Count; i++)
-                        {
-                            Player p = null;
-                            try { p = alive[i]; } catch { }
-                            if (p == null) continue;
-                            string pid = null;
-                            try { pid = p.ProfileId; } catch { }
-                            if (pid == id) { found = true; break; }
-                        }
-                    }
-                    if (!found) lost.Add(id);
-                }
-                for (int i = 0; i < lost.Count; i++)
-                {
-                    string id = lost[i];
+                    string id = _lostTmp[i];
                     if (_dead.ContainsKey(id)) { _aliveSeen.Remove(id); _aliveRef.Remove(id); continue; }
                     Player p = null;
                     _aliveRef.TryGetValue(id, out p);

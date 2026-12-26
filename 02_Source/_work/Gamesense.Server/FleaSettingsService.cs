@@ -9,6 +9,7 @@ using SPTarkov.Server.Core.Helpers.Server;
 using SPTarkov.Server.Core.Models.Common;
 using SPTarkov.Server.Core.Models.Eft.Common.Tables;
 using SPTarkov.Server.Core.Models.Eft.Ragfair;
+using SPTarkov.Server.Core.Models.Enums;
 using SPTarkov.Server.Core.Models.Spt.Config;
 using SPTarkov.Server.Core.Models.Spt.Tables;
 
@@ -21,7 +22,7 @@ namespace Gamesense.Server;
 /// 所有改动都在服务端内存里的配置 / 模板表上做，启动时先拍一份基线快照，关掉开关按快照还原，
 /// 不写 SPT 的 configs/*.json / db/*.json，不会弄脏玩家的原始文件。
 /// </summary>
-[Injectable(InjectionType.Singleton)]
+[Injectable(InjectionType.Singleton, TypePriority = 850000)]
 public sealed class FleaSettingsService(
     ISptLogger<FleaSettingsService> logger,
     ModHelper modHelper,
@@ -77,7 +78,10 @@ public sealed class FleaSettingsService(
     private readonly HashSet<MongoId> _customBase = new();
     private readonly HashSet<MongoId> _baselineLocked = new();
     private readonly HashSet<MongoId> _keepCurrency = new();
+    private readonly HashSet<MongoId> _customKeep = new();
     private readonly List<TemplateItem> _blacklistUnlockItems = new();
+    private readonly List<(TemplateItem Item, bool CanSell, int Level)> _ammoBase = new();
+    private readonly HashSet<MongoId> _ammoIds = new();
     private readonly List<(TemplateItem Item, int Value)> _levelTplBase = new();
     private readonly List<(int Index, int? Value)> _levelCatBase = new();
     private readonly List<(int Index, int? Value)> _ammoCatBase = new();
@@ -124,7 +128,7 @@ public sealed class FleaSettingsService(
 
         logger.Success(ServerInfo.LogTag +
             $"FleaSettings loaded: enabled={_enabled} market={_unlockMarket} blacklist={_unlockBlacklist} levels={_unlockLevels} ammo={_unlockAmmo} slots={_offerSlots} guard={_priceGuard}@{_priceGuardLimit:N0}; " +
-            $"baseline locked={_baselineLocked.Count}, unlockable={_blacklistUnlockItems.Count}, keepCurrency={_keepCurrency.Count}, " +
+            $"baseline locked={_baselineLocked.Count}, unlockable={_blacklistUnlockItems.Count}, keepCurrency={_keepCurrency.Count}, ammoItems={_ammoBase.Count}, " +
             $"levelTpl={_levelTplBase.Count}, levelCat={_levelCatBase.Count}, ammoCat={_ammoCatBase.Count}, " +
             $"marketBase={_marketBase}, slotsBase={_slotsBase.Count}(max {_slotsMaxCount}/{_slotsMaxSpecial})", null);
         return Task.CompletedTask;
@@ -189,6 +193,28 @@ public sealed class FleaSettingsService(
             if (p != null && p.IsRagfairCurrency == true && _baselineLocked.Contains(item.Id)) _keepCurrency.Add(item.Id);
         }
 
+        // 2.5) 原版 Custom 里本就应该继续保留的特殊项（货币 / 狗牌 / 剧情 / 未知模板）
+        _customKeep.Clear();
+        foreach (var id in _customBase)
+        {
+            if (_keepCurrency.Contains(id)) { _customKeep.Add(id); continue; }
+            if (!templateTable.Items.TryGetValue(id, out var customItem)) { _customKeep.Add(id); continue; }
+            if (customItem.IsDogtag() || customItem.IsStoryItem()) _customKeep.Add(id);
+        }
+
+        // 2.6) 弹药与弹药盒基线（“解除弹药限制”现在直接解除这些物品的上架限制）
+        _ammoBase.Clear();
+        _ammoIds.Clear();
+        foreach (var item in templateTable.Items.Values)
+        {
+            var p = item.Properties;
+            if (p == null) continue;
+            if (item.Parent != BaseClasses.AMMO && item.Parent != BaseClasses.AMMO_BOX) continue;
+            if (_keepCurrency.Contains(item.Id) || item.IsDogtag() || item.IsStoryItem()) continue;
+            _ammoBase.Add((item, p.CanSellOnRagfair, p.RagfairLevelToTrade));
+            _ammoIds.Add(item.Id);
+        }
+
         // 3) 解锁候选：手册里有 + 基线锁定 + 非货币 + 非狗牌/剧情
         var seen = new HashSet<MongoId>();
         foreach (var h in templateTable.Handbook.Items)
@@ -247,9 +273,12 @@ public sealed class FleaSettingsService(
     private void ApplyAllLocked()
     {
         bool on = _enabled;
-        ApplyBlacklistLocked(on && _unlockBlacklist);
-        ApplyLevelsLocked(on && _unlockLevels);
-        ApplyAmmoLocked(on && _unlockAmmo);
+        bool blacklistOn = on && _unlockBlacklist;
+        bool levelsOn = on && _unlockLevels;
+        bool ammoOn = on && _unlockAmmo;
+        ApplyBlacklistLocked(blacklistOn, ammoOn);
+        ApplyLevelsLocked(levelsOn);
+        ApplyAmmoLocked(ammoOn, levelsOn);
         ApplyMarketLocked(on && _unlockMarket);
         ApplySlotsLocked(on && _offerSlots && _slotsCaptured);
 
@@ -258,27 +287,50 @@ public sealed class FleaSettingsService(
         if (_guardActive && !_guardMounted) MountGuardLocked();
     }
 
-    private void ApplyBlacklistLocked(bool on)
+    private void ApplyBlacklistLocked(bool on, bool ammoOn)
     {
         var bl = ragfairConfig.Dynamic.Blacklist;
-        if (on)
+
+        // 黑名单解锁与弹药解锁激活时都保留 SPT 的 CanSellOnRagfair 校验，
+        // 只放开我们应该放开的模板；狗牌/剧情/非手册物品仍由原字段拦截。
+        bl.EnableBsgList = (on || ammoOn) ? true : _enableBsgListBase;
+
+        bl.Custom.Clear();
+        if (!on && !ammoOn)
         {
-            bl.EnableBsgList = false;
+            foreach (var id in _customBase) bl.Custom.Add(id);
+        }
+        else if (on)
+        {
+            // 黑名单解锁：只保留货币/狗牌/剧情等特殊项，原版 8 个自定义黑名单物品全部移出
+            foreach (var id in _customKeep) bl.Custom.Add(id);
             foreach (var id in _keepCurrency) bl.Custom.Add(id);
-            foreach (var item in _blacklistUnlockItems)
-            {
-                if (item.Properties != null) item.Properties.CanSellOnRagfair = true;
-            }
         }
         else
         {
-            bl.EnableBsgList = _enableBsgListBase;
-            bl.Custom.Clear();
-            foreach (var id in _customBase) bl.Custom.Add(id);
-            foreach (var item in _blacklistUnlockItems)
+            // 仅弹药解锁：保留非弹药的自定义黑名单项
+            foreach (var id in _customBase)
             {
-                if (item.Properties != null) item.Properties.CanSellOnRagfair = false;
+                if (!_ammoIds.Contains(id)) bl.Custom.Add(id);
             }
+            foreach (var id in _keepCurrency) bl.Custom.Add(id);
+        }
+
+        // 非弹药的手册解锁项跟随黑名单开关
+        foreach (var item in _blacklistUnlockItems)
+        {
+            if (item.Properties == null || _ammoIds.Contains(item.Id)) continue;
+            item.Properties.CanSellOnRagfair = on;
+        }
+
+        // 弹药/弹药盒：基线锁定项由黑名单或弹药开关任一放行；基线可售项保持 true
+        foreach (var (item, baseCanSell, _) in _ammoBase)
+        {
+            if (item.Properties == null) continue;
+            if (!baseCanSell)
+                item.Properties.CanSellOnRagfair = on || ammoOn;
+            else
+                item.Properties.CanSellOnRagfair = baseCanSell;
         }
     }
 
@@ -295,8 +347,15 @@ public sealed class FleaSettingsService(
         }
     }
 
-    private void ApplyAmmoLocked(bool on)
+    private void ApplyAmmoLocked(bool on, bool levelsOn)
     {
+        // 弹药/弹药盒的模板等级门槛：等级解锁或弹药解锁任一开都清零，否则还原基线
+        foreach (var (item, _, baseLevel) in _ammoBase)
+        {
+            if (item.Properties != null)
+                item.Properties.RagfairLevelToTrade = (on || levelsOn) ? 0 : baseLevel;
+        }
+        // 旧数据里的负值类别（永封弹药）仍兼容清零；同时关掉自定义类别闸
         var cats = templateTable.Handbook.Categories;
         foreach (var (index, value) in _ammoCatBase)
         {
@@ -344,7 +403,7 @@ public sealed class FleaSettingsService(
     {
         lock (_gate)
         {
-            if (_captured) ApplyBlacklistLocked(_enabled && _unlockBlacklist);
+            if (_captured) ApplyAllLocked();
         }
         if (Interlocked.Exchange(ref _unlockAnchorLogged, 1) == 0)
             logger.Info(ServerInfo.LogTag + "flea unlock pass applied after RagfairPriceService.Load", null);
@@ -352,10 +411,10 @@ public sealed class FleaSettingsService(
 
     // ================================================================== 价格护栏过滤
 
-    /// <summary>由 FleaPriceGuardPatch 在 RagfairController.GetOffers 返回前调用：剔除超过上限的非玩家挂单。</summary>
-    internal void FilterOffers(GetOffersResult? result)
+    /// <summary>由 FleaPriceGuardPatch 在 RagfairController.GetOffersForSearchType 返回后调用：剔除超过上限的非玩家挂单，后续分类统计/排序/分页基于过滤后的列表。</summary>
+    internal void FilterOffers(IList<RagfairOffer>? offers)
     {
-        if (result?.Offers == null || result.Offers.Count == 0) return;
+        if (offers == null || offers.Count == 0) return;
 
         bool active;
         int limit;
@@ -370,13 +429,13 @@ public sealed class FleaSettingsService(
         double maxCost = 0;
         string sample = string.Empty;
 
-        for (int i = result.Offers.Count - 1; i >= 0; i--)
+        for (int i = offers.Count - 1; i >= 0; i--)
         {
-            var offer = result.Offers[i];
+            var offer = offers[i];
             if (offer == null || offer.IsPlayerOffer()) continue;
             double cost = offer.RequirementsCost.GetValueOrDefault();
             if (cost <= limit) continue;
-            result.Offers.RemoveAt(i);
+            offers.RemoveAt(i);
             intercepted++;
             if (cost > maxCost)
             {
@@ -504,7 +563,7 @@ public sealed class FleaSettingsService(
         if (_unlockMarket) parts.Add(zh ? "市场 1 级可用" : "market L1");
         if (_unlockBlacklist) parts.Add(zh ? $"黑名单解锁 {num(_blacklistUnlockItems.Count)} 项" : $"blacklist +{num(_blacklistUnlockItems.Count)}");
         if (_unlockLevels) parts.Add(zh ? $"等级门槛解除 {num(_levelTplBase.Count + _levelCatBase.Count)} 项" : $"level gates +{num(_levelTplBase.Count + _levelCatBase.Count)}");
-        if (_unlockAmmo) parts.Add(zh ? $"弹药限制解除 {num(_ammoCatBase.Count)} 项" : $"ammo limits +{num(_ammoCatBase.Count)}");
+        if (_unlockAmmo) parts.Add(zh ? $"弹药解锁 {num(_ammoBase.Count)} 项" : $"ammo unlocked {num(_ammoBase.Count)}");
         if (_offerSlots && _slotsCaptured) parts.Add(zh ? $"挂单名额 {_slotsMaxCount}" : $"offer slots {_slotsMaxCount}");
         if (_priceGuard) parts.Add((zh ? "价格护栏 " : "price guard ") + num(_priceGuardLimit) + " ₽");
 

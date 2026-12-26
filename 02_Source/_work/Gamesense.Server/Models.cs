@@ -83,6 +83,25 @@ public class ItemListEntry
     [JsonPropertyName("name")] public string Name { get; set; } = string.Empty;
     [JsonPropertyName("short")] public string Short { get; set; } = string.Empty;
     [JsonPropertyName("cat")] public string Cat { get; set; } = string.Empty;
+    [JsonPropertyName("w")] public int W { get; set; } = 1;
+    [JsonPropertyName("h")] public int H { get; set; } = 1;
+    [JsonPropertyName("price")] public double Price { get; set; }
+}
+
+public class ItemCategoryEntry
+{
+    [JsonPropertyName("id")] public string Id { get; set; } = string.Empty;
+    [JsonPropertyName("parent")] public string Parent { get; set; } = string.Empty;
+    [JsonPropertyName("name")] public string Name { get; set; } = string.Empty;
+    [JsonPropertyName("icon")] public string Icon { get; set; } = string.Empty;
+    [JsonPropertyName("count")] public int Count { get; set; }
+}
+
+public class ItemCatalogView
+{
+    public List<ItemListEntry> Items { get; set; } = new();
+    public List<ItemCategoryEntry> Categories { get; set; } = new();
+    public Dictionary<string, string> Icons { get; set; } = new();
 }
 
 public class ItemsResponse
@@ -90,6 +109,8 @@ public class ItemsResponse
     [JsonPropertyName("ok")] public bool Ok { get; set; }
     [JsonPropertyName("message")] public string? Message { get; set; }
     [JsonPropertyName("items")] public List<ItemListEntry> Items { get; set; } = new();
+    [JsonPropertyName("categories")] public List<ItemCategoryEntry> Categories { get; set; } = new();
+    [JsonPropertyName("icons")] public Dictionary<string, string> Icons { get; set; } = new();
 }
 
 public class FleaLiveSyncPayload : IRequestData

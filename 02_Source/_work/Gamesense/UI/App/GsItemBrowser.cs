@@ -1,5 +1,5 @@
-// GsItemBrowser.cs — 库存页「物品浏览」→ 打开，对应 index.html 的 .iv-window（880×548 三栏）
-// 结构：顶栏(标题 + 搜索 + ×) / 分类列 100 / 列表列 296 / 详情列
+// GsItemBrowser.cs — 库存页「物品浏览」→ 打开
+// 结构：顶栏(标题 + 全局搜索 + ×) / 左侧跳蚤市场式可展开分类树 / 中间虚拟列表 / 右侧详情
 using System;
 using System.Collections.Generic;
 using TMPro;
@@ -11,28 +11,38 @@ namespace Gamesense.UI
 {
     public class GsItemBrowser : MonoBehaviour
     {
-        // ---------- 数据：照抄 index.html 的 IV_CATS / IV_ITEMS ----------
-        struct It { public string Cat, Name, Short, Letter, Tpl, Search; }
-
-        static readonly string[][] Cats =
+        // ---------- 数据 ----------
+        struct It
         {
-            new[]{ "all", "All", "全部" },
-            new[]{ "weapons", "Weapons", "武器" },
-            new[]{ "ammo", "Ammo", "弹药" },
-            new[]{ "armor", "Armor", "护甲" },
-            new[]{ "medical", "Medical", "医疗" },
-            new[]{ "keys", "Keys", "钥匙" },
-            new[]{ "valuables", "Valuables", "贵重品" },
-            new[]{ "barter", "Barter", "杂物" },
-        };
+            public string Cat, Name, Short, Letter, Tpl, Search;
+            public int W, H;
+            public double Price;
+        }
+
+        sealed class CatNode
+        {
+            public string Id, Parent, Name, Icon;
+            public int Count, Depth;
+            public readonly List<CatNode> Children = new List<CatNode>();
+            public bool HasChildren => Children.Count > 0;
+        }
+
+        const string OtherCat = "__other__";
 
         static readonly List<It> Items = new List<It>();
+        static readonly List<CatNode> CatNodes = new List<CatNode>();
+        static readonly List<CatNode> CatRoots = new List<CatNode>();
+        static readonly Dictionary<string, CatNode> CatById = new Dictionary<string, CatNode>(StringComparer.Ordinal);
+        static readonly HashSet<string> CatExpanded = new HashSet<string>(StringComparer.Ordinal);
+        static readonly Dictionary<string, Sprite> CatIconSprites = new Dictionary<string, Sprite>(StringComparer.Ordinal);
+        static bool _catExpInit;
         static string _loadErr;
+
         // ---------- 尺寸（CSS .iv-*）----------
-        const float W = 880f, H = 548f;
-        const float BarH = 40f, CatW = 100f, ListW = 296f;
-        const float CatRowH = 28f, ItemRowH = 40f;
-        const int RowPool = 16;      // 可视区 12.4 行 + 上下缓冲；只建这么多行控件，滚动复用
+        const float W = 1060f, H = 604f;
+        const float BarH = 40f, CatW = 260f, ListW = 340f;
+        const float CatRowH = 26f, ItemRowH = 40f;
+        const int RowPool = 18;      // 可视区约 14 行 + 上下缓冲；只建这么多行控件，滚动复用
 
         static GsItemBrowser _inst;
         RectTransform _box;
@@ -56,7 +66,7 @@ namespace Gamesense.UI
         bool _drag; Vector2 _dragOff;
         string _itemsLang = null;
 
-        // 虚拟列表：固定 16 个行控件循环绑定当前可视区条目
+        // 虚拟列表：固定 18 个行控件循环绑定当前可视区条目
         readonly List<RectTransform> _rowRoots = new List<RectTransform>();
         readonly List<Image> _rowBgs = new List<Image>();
         readonly List<Image> _rowIcoImg = new List<Image>();
@@ -95,10 +105,10 @@ namespace Gamesense.UI
             _inst._box.gameObject.SetActive(true);
             _inst._box.SetAsLastSibling();
             _inst._cg.alpha = 0f;
-            // 列表缓存内存里：只有首次/切语言/上次失败才重新请求服务端（之前每次打开都同步拉 5000 条+重建 4 万个节点，必卡）
+            // 列表缓存内存里：只有首次/切语言/上次失败才重新请求服务端
             if (Items.Count == 0 || _inst._itemsLang != GsI18n.Lang || _loadErr != null)
                 _inst.ReloadItems();
-            _inst.RebuildCats();
+            _inst.RebuildCats(true);
             _inst.RebuildList();
 
             var b = _inst._box;
@@ -137,6 +147,7 @@ namespace Gamesense.UI
             _rowRoots.Clear(); _rowBgs.Clear(); _rowIcoImg.Clear();
             _rowLetter.Clear(); _rowName.Clear(); _rowSub.Clear(); _slotIdx.Clear();
             _first = -2; _iconVer = -1;
+            _q = "";
             var cv = GsUI.MakeCanvas("GsItemCanvas", 9450, transform);
             var root = (RectTransform)cv.transform;
 
@@ -188,17 +199,12 @@ namespace Gamesense.UI
             GsUI.TxtIn(bar, "title", L("Item Browser", "物品浏览"), 13f, GsTheme.Text,
                        TextAlignmentOptions.Left, 12f, 0f, 0f, 0f);
 
-            // 搜索框
-            var searchBox = GsUI.Panel(bar, "search", 106f, 7f, 380f, 26f,
+            // 搜索框（全局搜索：与左侧选中分类无关，始终搜全部物品）
+            var searchBox = GsUI.Panel(bar, "search", 106f, 7f, 430f, 26f,
                                        new Color(1f, 1f, 1f, 0.035f), 4,
                                        new Color(1f, 1f, 1f, 0.07f), 1f);
             var sh2 = searchBox.rectTransform.parent as RectTransform;
-            _search = MakeInput(sh2, "in", L("Search name or ID", "搜索名称或 ID"), 12f, s =>
-            {
-                _q = s ?? "";
-                _sel = 0;
-                RebuildList();
-            }, 9f);
+            _search = MakeInput(sh2, "in", L("Search all items: name / short / ID", "搜索全部物品：名称 / 简写 / ID"), 12f, OnSearchChanged, 9f);
 
             // 关闭
             var xh = GsUI.Place(bar, "xh", W - 36f, 8f, 24f, 24f);
@@ -237,7 +243,7 @@ namespace Gamesense.UI
             float bodyH = H - BarH;
             var body = GsUI.Place(_box, "body", 0f, BarH, W, bodyH);
 
-            // 左：分类
+            // 左：可展开分类树
             _catsHost = GsUI.Place(body, "cats", 0f, 0f, CatW, bodyH);
             var catBg = GsUI.Img(_catsHost, "cbg", GsTheme.Hex("#090A0F"));
             catBg.rectTransform.anchorMin = Vector2.zero;
@@ -416,68 +422,178 @@ namespace Gamesense.UI
             return inf;
         }
 
-        // ---------------------------------------------------------------- 分类列
-        readonly System.Collections.Generic.List<Image> _catBgs = new System.Collections.Generic.List<Image>();
-        readonly System.Collections.Generic.List<TextMeshProUGUI> _catTxs = new System.Collections.Generic.List<TextMeshProUGUI>();
+        // ---------------------------------------------------------------- 搜索
+        void OnSearchChanged(string s)
+        {
+            string next = s ?? "";
+            if (next == _q) return;
+            _q = next;
+            // 搜索是全局的：一开始输入就回到「全部物品」，避免左侧还高亮某分类但列表显示全部结果的歧义
+            if (_q.Trim().Length > 0 && _cat != "all")
+            {
+                _cat = "all";
+                RefreshCats();
+            }
+            _sel = 0;
+            RebuildList();
+        }
 
-        void RebuildCats()
+        // ---------------------------------------------------------------- 分类树
+        readonly List<string> _catRowIds = new List<string>();
+        readonly List<Image> _catBgs = new List<Image>();
+        readonly List<TextMeshProUGUI> _catTxs = new List<TextMeshProUGUI>();
+        readonly List<TextMeshProUGUI> _catArrows = new List<TextMeshProUGUI>();
+        readonly List<TextMeshProUGUI> _catCounts = new List<TextMeshProUGUI>();
+
+        void RebuildCats(bool resetScroll)
         {
             var content = _catsScroll.Content;
             GsUI.DestroyChildren(content);
+            _catRowIds.Clear();
             _catBgs.Clear();
             _catTxs.Clear();
+            _catArrows.Clear();
+            _catCounts.Clear();
 
             float y = 0f;
-            for (int i = 0; i < Cats.Length; i++)
+            AddCatRow(content, "all", L("All items", "全部物品"), Items.Count, 0, false, false, null, ref y);
+            for (int i = 0; i < CatRoots.Count; i++)
+                AddCatTreeRows(CatRoots[i], content, ref y);
+
+            float totalH = y;
+            if (resetScroll)
             {
-                var c = Cats[i];
-                var row = GsUI.Place(content, "c" + i, 0f, y, CatW - 10f, CatRowH);
-
-                var bg = GsUI.Img(row, "bg", new Color(0f, 0f, 0f, 0f));
-                var brt = bg.rectTransform;
-                brt.anchorMin = Vector2.zero; brt.anchorMax = Vector2.one;
-                brt.offsetMin = Vector2.zero; brt.offsetMax = Vector2.zero;
-                bg.sprite = GsSprites.RoundRect(4); bg.type = Image.Type.Sliced;
-                bg.raycastTarget = true;
-
-                var tx = GsUI.TxtIn(row, "t", L(c[1], c[2]), 12.5f, GsTheme.TextSoft,
-                                    TextAlignmentOptions.Left, 9f, 0f, 9f, 0f);
-
-                _catBgs.Add(bg);
-                _catTxs.Add(tx);
-
-                string id = c[0];
-                var bgImg = bg;
-                var ptr = GsUI.Pointer(bg);
-                ptr.Enter = () => { if (_cat != id) bgImg.color = new Color(1f, 1f, 1f, 0.05f); };
-                ptr.Exit = () => RefreshCats();
-                ptr.ClickE = _ =>
-                {
-                    if (_cat == id) return;
-                    _cat = id;
-                    _sel = 0;
-                    RefreshCats();
-                    RebuildList();
-                };
-                y += CatRowH;
+                _catsScroll.SetContentHeight(totalH);
+                _catsScroll.ScrollToTop();
             }
-            _catsScroll.SetContentHeight(y);
-            _catsScroll.ScrollToTop();
+            else
+            {
+                // 展开/折叠保持当前滚动位置，不把树弹回顶部
+                _catsScroll.SetContentHeightKeep(totalH);
+            }
             RefreshCats();
+        }
+
+        void AddCatTreeRows(CatNode n, RectTransform content, ref float y)
+        {
+            if (n == null) return;
+            bool expanded = CatExpanded.Contains(n.Id);
+            AddCatRow(content, n.Id, n.Name, n.Count, n.Depth, n.HasChildren, expanded, n, ref y);
+            if (expanded && n.HasChildren)
+            {
+                for (int i = 0; i < n.Children.Count; i++)
+                    AddCatTreeRows(n.Children[i], content, ref y);
+            }
+        }
+
+        void AddCatRow(RectTransform content, string id, string name, int count, int depth,
+                       bool hasChildren, bool expanded, CatNode node, ref float y)
+        {
+            float rowW = CatW - 10f;
+            var row = GsUI.Place(content, "c" + _catRowIds.Count, 0f, y, rowW, CatRowH);
+
+            var bg = GsUI.Img(row, "bg", new Color(0f, 0f, 0f, 0f));
+            var brt = bg.rectTransform;
+            brt.anchorMin = Vector2.zero;
+            brt.anchorMax = Vector2.one;
+            brt.offsetMin = Vector2.zero;
+            brt.offsetMax = Vector2.zero;
+            bg.sprite = GsSprites.RoundRect(4);
+            bg.type = Image.Type.Sliced;
+            bg.raycastTarget = true;
+
+            float baseX = 4f + depth * 11f;
+            TextMeshProUGUI arrowTx = null;
+            if (hasChildren)
+            {
+                var ah = GsUI.Place(row, "arh", baseX, 1f, 15f, CatRowH - 2f);
+                var ab = GsUI.Img(ah, "hit", new Color(0f, 0f, 0f, 0.001f));
+                ab.rectTransform.anchorMin = Vector2.zero;
+                ab.rectTransform.anchorMax = Vector2.one;
+                ab.rectTransform.offsetMin = Vector2.zero;
+                ab.rectTransform.offsetMax = Vector2.zero;
+                ab.raycastTarget = true;
+                arrowTx = GsUI.TxtIn(ah, "ar", expanded ? "▾" : "▸", 10.5f, GsTheme.TextDisabled,
+                                     TextAlignmentOptions.Center);
+                var apt = GsUI.Pointer(ab);
+                var nref = node;
+                apt.ClickE = _ => { if (nref != null) ToggleCat(nref); };
+            }
+
+            float iconX = baseX + 16f;
+            Sprite iconSp = null;
+            if (node != null && !string.IsNullOrEmpty(node.Icon))
+                CatIconSprites.TryGetValue(node.Icon, out iconSp);
+            if (iconSp != null)
+            {
+                var icRt = GsUI.Place(row, "ic", iconX, (CatRowH - 16f) * 0.5f, 16f, 16f);
+                var ic = icRt.gameObject.AddComponent<Image>();
+                ic.sprite = iconSp;
+                ic.preserveAspect = true;
+                ic.raycastTarget = false;
+                ic.color = new Color(1f, 1f, 1f, 0.9f);
+            }
+
+            float nameLeft = baseX + 36f;
+            var tx = GsUI.TxtIn(row, "t", name, 12f, GsTheme.TextSoft,
+                                TextAlignmentOptions.Left, nameLeft, 0f, 46f, 0f);
+            var ct = GsUI.TxtIn(row, "ct", count.ToString(), 10.5f, GsTheme.TextDisabled,
+                                TextAlignmentOptions.Right, rowW - 42f, 0f, 10f, 0f);
+
+            string rowId = id;
+            var bgImg = bg;
+            var ptr = GsUI.Pointer(bg);
+            ptr.Enter = () => { if (_cat != rowId) bgImg.color = new Color(1f, 1f, 1f, 0.05f); };
+            ptr.Exit = () => RefreshCats();
+            ptr.ClickE = _ => SelectCat(rowId);
+
+            _catRowIds.Add(rowId);
+            _catBgs.Add(bg);
+            _catTxs.Add(tx);
+            _catArrows.Add(arrowTx);
+            _catCounts.Add(ct);
+            y += CatRowH;
+        }
+
+        void ToggleCat(CatNode n)
+        {
+            if (n == null || !n.HasChildren) return;
+            if (!CatExpanded.Remove(n.Id)) CatExpanded.Add(n.Id);
+            RebuildCats(false);
+        }
+
+        void SelectCat(string id)
+        {
+            bool hadSearch = !string.IsNullOrEmpty(_q);
+            if (!hadSearch && _cat == id) return;
+            if (hadSearch)
+            {
+                _q = "";
+                if (_search != null) _search.SetTextWithoutNotify("");
+            }
+            _cat = id ?? "all";
+            _sel = 0;
+            RefreshCats();
+            RebuildList();
         }
 
         // 只改选中态，不重建 —— 重建会把滚动位置打回顶部，同一帧还会闪一下
         void RefreshCats()
         {
-            for (int i = 0; i < _catBgs.Count && i < Cats.Length; i++)
+            if (_catBgs == null) return;
+            for (int i = 0; i < _catBgs.Count; i++)
             {
-                bool on = Cats[i][0] == _cat;
+                bool on = i < _catRowIds.Count && _catRowIds[i] == _cat;
                 if (_catBgs[i] != null)
                     _catBgs[i].color = on
                         ? new Color(GsTheme.Accent.r, GsTheme.Accent.g, GsTheme.Accent.b, 0.24f)
                         : new Color(0f, 0f, 0f, 0f);
                 if (_catTxs[i] != null)
                     _catTxs[i].color = on ? Color.white : GsTheme.TextSoft;
+                if (_catArrows[i] != null)
+                    _catArrows[i].color = on ? Color.white : GsTheme.TextDisabled;
+                if (_catCounts[i] != null)
+                    _catCounts[i].color = on ? new Color(1f, 1f, 1f, 0.72f) : GsTheme.TextDisabled;
             }
         }
 
@@ -565,14 +681,32 @@ namespace Gamesense.UI
             _poolReady = true;
         }
 
+        bool InSelectedCat(string itemCat)
+        {
+            if (_cat == "all") return true;
+            string c = itemCat;
+            for (int guard = 0; guard < 12 && !string.IsNullOrEmpty(c); guard++)
+            {
+                if (c == _cat) return true;
+                if (!CatById.TryGetValue(c, out var node)) break;
+                c = node.Parent;
+            }
+            return false;
+        }
+
         void RebuildList()
         {
             _view.Clear();
             string q = (_q ?? "").Trim().ToLowerInvariant();
+            bool searching = q.Length > 0;
             for (int i = 0; i < Items.Count; i++)
             {
-                if (_cat != "all" && Items[i].Cat != _cat) continue;
-                if (q.Length > 0 && (Items[i].Search ?? "").IndexOf(q, StringComparison.Ordinal) < 0) continue;
+                // 搜索时跨全部分类查找，不受左侧当前选中分类影响
+                if (searching)
+                {
+                    if ((Items[i].Search ?? "").IndexOf(q, StringComparison.Ordinal) < 0) continue;
+                }
+                else if (!InSelectedCat(Items[i].Cat)) continue;
                 _view.Add(i);
             }
             if (_sel >= _view.Count) _sel = 0;
@@ -584,7 +718,9 @@ namespace Gamesense.UI
                 _empty.gameObject.SetActive(none);
                 if (none)
                 {
-                    _empty.text = string.IsNullOrEmpty(_loadErr) ? L("No items match", "没有匹配的物品") : _loadErr;
+                    _empty.text = (Items.Count == 0 && !string.IsNullOrEmpty(_loadErr))
+                        ? _loadErr
+                        : L("No items match", "没有匹配的物品");
                     _empty.rectTransform.anchorMin = Vector2.zero;
                     _empty.rectTransform.anchorMax = Vector2.one;
                     _empty.rectTransform.offsetMin = new Vector2(10f, -120f);
@@ -705,11 +841,20 @@ namespace Gamesense.UI
             }
         }
 
-        static string CatZh(string id)
+        string CatPath(string id)
         {
-            for (int i = 0; i < Cats.Length; i++)
-                if (Cats[i][0] == id) return Cats[i][2];
-            return id;
+            if (string.IsNullOrEmpty(id)) return L("Other", "其他");
+            var parts = new List<string>();
+            string c = id;
+            for (int guard = 0; guard < 12 && !string.IsNullOrEmpty(c); guard++)
+            {
+                if (!CatById.TryGetValue(c, out var node)) break;
+                if (!string.IsNullOrEmpty(node.Name)) parts.Add(node.Name);
+                c = node.Parent;
+            }
+            if (parts.Count == 0) return id == OtherCat ? L("Other", "其他") : id;
+            parts.Reverse();
+            return string.Join(" / ", parts.ToArray());
         }
 
         // ---------------------------------------------------------------- 详情
@@ -730,9 +875,17 @@ namespace Gamesense.UI
             ApplyIconToDetail(it.Tpl, it.Letter);
             _dName.text = it.Name;
             _dId.text = it.Tpl;
-            string catLabel = L(it.Cat, CatZh(it.Cat));
+            string catLabel = CatPath(it.Cat);
             string shortLine = (string.IsNullOrEmpty(it.Short) || it.Short == it.Name) ? "" : L("Short name: ", "短名：") + it.Short + "\n";
-            _dText.text = shortLine + L("Category: ", "分类：") + catLabel + "\n" + L("Template ID: ", "模板 ID：") + it.Tpl;
+            string sizeLine = L("Size: ", "尺寸：") + Math.Max(1, it.W) + "×" + Math.Max(1, it.H) + "\n";
+            string priceLine = "";
+            if (it.Price > 0.5)
+                priceLine = L("Handbook price: ", "手册参考价：") + Math.Round(it.Price).ToString("0") + L(" roubles", " 卢布") + "\n";
+            _dText.text = shortLine
+                        + L("Category: ", "分类：") + catLabel + "\n"
+                        + sizeLine
+                        + priceLine
+                        + L("Template ID: ", "模板 ID：") + it.Tpl;
         }
 
         void RefreshFir()
@@ -742,9 +895,37 @@ namespace Gamesense.UI
             _firTx.color = _fir ? GsTheme.Accent : GsTheme.TextDisabled;
         }
 
+        static Sprite DecodeIcon(string b64)
+        {
+            if (string.IsNullOrEmpty(b64)) return null;
+            try
+            {
+                byte[] bytes = Convert.FromBase64String(b64);
+                var tex = new Texture2D(2, 2, TextureFormat.RGBA32, false);
+                tex.hideFlags = HideFlags.HideAndDontSave;
+                if (!ImageConversion.LoadImage(tex, bytes, false))
+                {
+                    UnityEngine.Object.Destroy(tex);
+                    return null;
+                }
+                tex.wrapMode = TextureWrapMode.Clamp;
+                tex.filterMode = FilterMode.Bilinear;
+                var sp = Sprite.Create(tex, new Rect(0f, 0f, tex.width, tex.height), new Vector2(0.5f, 0.5f), 100f);
+                sp.hideFlags = HideFlags.HideAndDontSave;
+                return sp;
+            }
+            catch
+            {
+                return null;
+            }
+        }
+
         void ReloadItems()
         {
             Items.Clear();
+            CatNodes.Clear();
+            CatRoots.Clear();
+            CatById.Clear();
             _loadErr = null;
             _itemsLang = GsI18n.Lang;
             try
@@ -757,6 +938,65 @@ namespace Gamesense.UI
                     return;
                 }
                 var root = GsJson.Obj(GsJson.Parse(resp ?? ""));
+
+                // 1) 分类树（服务端按先序排列，父节点总在子节点前）
+                var catArr = GsJson.ListOf(root, "categories");
+                if (catArr != null)
+                {
+                    for (int i = 0; i < catArr.Count; i++)
+                    {
+                        var d = GsJson.Obj(catArr[i]);
+                        if (d == null) continue;
+                        string id = GsJson.Str(d, "id", "");
+                        if (string.IsNullOrEmpty(id) || CatById.ContainsKey(id)) continue;
+                        var node = new CatNode
+                        {
+                            Id = id,
+                            Parent = GsJson.Str(d, "parent", ""),
+                            Name = GsFonts.Sanitize(GsJson.Str(d, "name", id)),
+                            Icon = GsJson.Str(d, "icon", ""),
+                            Count = GsJson.Int(d, "count", 0)
+                        };
+                        CatById[id] = node;
+                        CatNodes.Add(node);
+                        if (!string.IsNullOrEmpty(node.Parent) && CatById.TryGetValue(node.Parent, out var parent))
+                        {
+                            node.Depth = parent.Depth + 1;
+                            parent.Children.Add(node);
+                        }
+                        else
+                        {
+                            node.Parent = "";
+                            node.Depth = 0;
+                            CatRoots.Add(node);
+                        }
+                    }
+                }
+
+                // 默认展开所有顶层分类，子分类保持折叠
+                if (!_catExpInit && CatNodes.Count > 0)
+                {
+                    _catExpInit = true;
+                    for (int i = 0; i < CatNodes.Count; i++)
+                    {
+                        if (CatNodes[i].Depth == 0 && CatNodes[i].HasChildren)
+                            CatExpanded.Add(CatNodes[i].Id);
+                    }
+                }
+
+                // 2) 分类图标（base64 PNG → Sprite，跨语言缓存）
+                var icons = GsJson.StrMap(root, "icons");
+                if (icons != null)
+                {
+                    foreach (var kv in icons)
+                    {
+                        if (string.IsNullOrEmpty(kv.Key) || CatIconSprites.ContainsKey(kv.Key)) continue;
+                        var sp = DecodeIcon(kv.Value);
+                        if (sp != null) CatIconSprites[kv.Key] = sp;
+                    }
+                }
+
+                // 3) 物品列表
                 var arr = GsJson.ListOf(root, "items");
                 if (arr == null)
                 {
@@ -770,11 +1010,23 @@ namespace Gamesense.UI
                     string tpl = GsJson.Str(d, "tpl", "");
                     string name = GsJson.Str(d, "name", tpl);
                     string sh = GsJson.Str(d, "short", name);
-                    string cat = GsJson.Str(d, "cat", "barter");
+                    string cat = GsJson.Str(d, "cat", OtherCat);
                     string letter = string.IsNullOrEmpty(name) ? "?" : name.Substring(0, 1);
-                    string search = ((name ?? "") + "\n" + (sh ?? "") + "\n" + (tpl ?? "")).ToLowerInvariant();
-                    Items.Add(new It { Cat = cat, Name = name, Short = sh, Letter = letter, Tpl = tpl, Search = search });
+                    int w = Math.Max(1, GsJson.Int(d, "w", 1));
+                    int h = Math.Max(1, GsJson.Int(d, "h", 1));
+                    double price = 0d;
+                    if (d.TryGetValue("price", out var pv) && pv is double pd) price = pd;
+                    string catPath = CatPath(cat);
+                    string search = ((name ?? "") + "\n" + (sh ?? "") + "\n" + (tpl ?? "") + "\n" + catPath).ToLowerInvariant();
+                    Items.Add(new It
+                    {
+                        Cat = cat, Name = name, Short = sh, Letter = letter, Tpl = tpl,
+                        Search = search, W = w, H = h, Price = price
+                    });
                 }
+
+                if (_cat != "all" && !CatById.ContainsKey(_cat))
+                    _cat = "all";
             }
             catch (Exception e)
             {

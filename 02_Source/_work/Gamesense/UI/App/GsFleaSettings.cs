@@ -11,6 +11,7 @@ namespace Gamesense.UI
         static string Lang => GsI18n.IsZh ? "zh" : "en";
         static readonly CultureInfo Inv = CultureInfo.InvariantCulture;
         static bool _busy;
+        static bool _pending;
 
         const float LimitMinM = 1f, LimitMaxM = 500f, LimitDefM = 100f;
 
@@ -56,18 +57,26 @@ namespace Gamesense.UI
         public static void OnRowChanged(RowDef r)
         {
             if (r == null || !Mine(r.Key)) return;
-            if (_busy) return;
+            if (_busy) { _pending = true; return; }
+            PushCurrent();
+        }
+
+        /// <summary>把当前界面状态推给服务端；请求期间又有改动则记 pending，完成后按最新界面再推一次，不丢操作。</summary>
+        static void PushCurrent()
+        {
             _busy = true;
             try
             {
                 string resp, err;
                 if (!GsServerClient.Post("/gamesense/flea/settings", BuildBody(), out resp, out err))
                 {
+                    if (_pending) return;
                     RenderLast();
                     Toast(GsServerClient.Describe(err), 3.8f);
                     return;
                 }
                 var d = GsJson.Obj(GsJson.Parse(resp ?? ""));
+                if (_pending) return; // 丢弃过期响应，马上推最新界面状态
                 if (d == null) { RenderLast(); Toast(L("Invalid server response", "服务端返回异常"), 2.8f); return; }
 
                 bool ok = GsJson.Bool(d, "ok", false);
@@ -79,10 +88,19 @@ namespace Gamesense.UI
             }
             catch (Exception e)
             {
+                if (_pending) return;
                 RenderLast();
                 Toast(L("Flea settings failed: ", "跳蚤设置失败：") + e.Message, 3.2f);
             }
-            finally { _busy = false; }
+            finally
+            {
+                _busy = false;
+                if (_pending)
+                {
+                    _pending = false;
+                    PushCurrent();
+                }
+            }
         }
 
         /// <summary>进入杂项页时从服务端回填；服务端缺失或旧版没有该字段时静默跳过。</summary>

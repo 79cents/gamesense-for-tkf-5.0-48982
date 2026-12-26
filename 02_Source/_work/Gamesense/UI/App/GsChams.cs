@@ -82,8 +82,26 @@ namespace Gamesense.UI
             if (slot != null)
             {
                 try { slot.hideFlags = HideFlags.HideAndDontSave; } catch { }
+                // 明确排在透明队列后段：世界空间骨骼(3030)排在 Chams 之后，避免骨骼被透明身体颜色盖住
+                try { slot.renderQueue = 3020; } catch { }
             }
             return slot;
+        }
+
+        /// <summary>活人是否正走透明 Chams 壳体（ShowVis 打开、材质已替换）。
+        /// 只有这种状态下内部骨骼才能透过身体显示并被身体颜色包裹；否则骨骼回退 UI 覆盖层。</summary>
+        public static bool AliveTransparentShell
+        {
+            get
+            {
+                try
+                {
+                    if (!_lastWantValid || !_lastWantAlive || !_cfgValid) return false;
+                    if (!_lastAlive.ShowVis) return false;
+                    return GetShader() != null;
+                }
+                catch { return false; }
+            }
         }
 
         static void LoadBundleAssets(AssetBundle b)
@@ -551,6 +569,7 @@ namespace Gamesense.UI
             if (m == null) return;
             try
             {
+                try { m.renderQueue = 3020; } catch { }
                 if (m.HasProperty("_VisibleColor")) m.SetColor("_VisibleColor", c.Vis);
                 if (m.HasProperty("_HiddenColor")) m.SetColor("_HiddenColor", c.Hid);
                 if (m.HasProperty("_Style")) m.SetFloat("_Style", c.Style);
